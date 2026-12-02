@@ -457,3 +457,45 @@ paths:
   /admin/intercity-routes/{id}:
     put: { summary: Admin update, parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Updated } } }
     delete: { summary: Admin delete, parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Deleted } } }
+  /emergency-contacts:
+    get: { summary: My emergency contacts (max 5), responses: { '200': { description: "[{id,name,phone}]" } } }
+    post:
+      summary: Add an emergency contact
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [name, phone], properties: { name: { type: string }, phone: { type: string } } }
+      responses: { '201': { description: Created }, '422': { description: Invalid or limit reached } }
+  /emergency-contacts/{id}:
+    delete: { summary: Remove a contact, parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Deleted } } }
+  /trips/{rideId}/share:
+    post: { summary: Create a live trip share link for an active ride you are on (returns url and token), parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: "{url,token,expires_at}" }, '422': { description: Ride not active } } }
+    delete: { summary: Revoke the share link, parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Revoked } } }
+  /trip-share/{token}:
+    get: { summary: Public, no auth. Live position, driver first name, vehicle, status. Stops working when the trip ends or the link is revoked., parameters: [{ name: token, in: path, required: true, schema: { type: string } }], responses: { '200': { description: Trip snapshot }, '404': { description: Unknown or expired } } }
+  /sos:
+    post:
+      summary: Raise an SOS during a ride. Alerts admins, texts emergency contacts with a share link. Response includes emergency numbers 122 and 123.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [latitude, longitude], properties: { ride_id: { type: integer }, latitude: { type: number }, longitude: { type: number }, note: { type: string } } }
+      responses: { '201': { description: SOS alert }, '422': { description: Validation } }
+  /sos/me:
+    get: { summary: "My SOS alerts", responses: { '200': { description: List } } }
+  /admin/sos:
+    get: { summary: "SOS alerts (filter by status)", responses: { '200': { description: List } } }
+  /admin/sos/{id}/acknowledge:
+    post: { summary: "Acknowledge", parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Updated } } }
+  /admin/sos/{id}/resolve:
+    post: { summary: "Resolve", parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Updated } } }
+  /referrals/me:
+    get: { summary: "My referral code and stats. Register accepts optional referral_code.", responses: { '200': { description: "{code,invited,qualified,rewarded,reward_amount,qualify_min_fare}" } } }
+  /admin/referrals:
+    get: { summary: "List referrals (?status=pending|qualified|rewarded)", responses: { '200': { description: List } } }
+  /admin/referrals/{id}/reward:
+    post: { summary: "Mark a qualified referral as paid out (paid manually). Body reward_amount optional. 409 unless qualified.", parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Rewarded }, '409': { description: Not qualified } } }
+  /rides/scheduled:
+    get: { summary: "My scheduled rides. Book one with POST /rides and scheduled_at (ISO 8601, 15 min to 7 days ahead). Status 'scheduled' until about 10 min before pickup, then 'searching_driver'. Cancel with POST /rides/{id}/cancel. 422 SCHEDULE_OUT_OF_RANGE or TOO_MANY_SCHEDULED (max 5).", responses: { '200': { description: List of rides } } }
+  /ratings/rider/{riderId}:
+    get: { summary: "Ratings a rider received. Only that rider or admins (403 otherwise). One rating per ride per side (409 on repeat).", parameters: [{ name: riderId, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: List }, '403': { description: Forbidden } } }
