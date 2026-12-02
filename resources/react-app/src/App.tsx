@@ -28,6 +28,8 @@ import AdminHexZonesPage from './pages/admin/AdminHexZonesPage'
 import AdminToursPage from './pages/admin/AdminToursPage'
 import AdminIntercityPage from './pages/admin/AdminIntercityPage'
 import AdminFinanceOpsPage from './pages/admin/AdminFinanceOpsPage'
+import AdminRewardsPage from './pages/admin/AdminRewardsPage'
+import AdminInstapayPage from './pages/admin/AdminInstapayPage'
 import AdminReportsPage from './pages/admin/AdminReportsPage'
 import AdminSupportPage from './pages/admin/AdminSupportPage'
 import AdminNotificationsPage from './pages/admin/AdminNotificationsPage'
@@ -151,6 +153,8 @@ export default function App() {
         <Route path="tours" element={<AdminToursPage />} />
         <Route path="intercity" element={<AdminIntercityPage />} />
         <Route path="finance-ops" element={<AdminFinanceOpsPage />} />
+        <Route path="rewards" element={<AdminRewardsPage />} />
+        <Route path="instapay" element={<AdminInstapayPage />} />
         <Route path="reports" element={<AdminReportsPage />} />
         <Route path="support" element={<AdminSupportPage />} />
         <Route path="notifications" element={<AdminNotificationsPage />} />

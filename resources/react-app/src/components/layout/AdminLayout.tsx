@@ -35,6 +35,8 @@ const navItems = [
   { icon: RouteIcon, label: 'Intercity', href: '/admin/intercity' },
   { icon: MapIcon, label: 'Tourism and VIP', href: '/admin/tours' },
   { icon: Landmark, label: 'Finance and compliance', href: '/admin/finance-ops' },
+  { icon: Landmark, label: 'InstaPay disputes', href: '/admin/instapay' },
+  { icon: Landmark, label: 'Bonuses and loyalty', href: '/admin/rewards' },
   { icon: BarChart3, label: 'Reports', href: '/admin/reports' },
   { icon: LifeBuoy, label: 'Support', href: '/admin/support' },
   { icon: Bell, label: 'Notifications', href: '/admin/notifications' },

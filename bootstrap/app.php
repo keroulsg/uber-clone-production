@@ -4,6 +4,7 @@ use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\CheckFeatureFlag;
 use App\Http\Middleware\EnsureUserNotSuspended;
 use App\Http\Middleware\Idempotent;
+use App\Http\Middleware\LimitJsonBodySize;
 use App\Http\Middleware\RoleOrProfile;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Database\QueryException;
@@ -24,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeadersMiddleware::class);
-        $middleware->append(\App\Http\Middleware\LimitJsonBodySize::class);
+        $middleware->append(LimitJsonBodySize::class);
 
         if ($proxies = env('TRUSTED_PROXIES')) {
             $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
