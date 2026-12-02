@@ -195,6 +195,19 @@ class RideController extends Controller
             'surge_multiplier' => $quote['surge_multiplier'],
             'estimated_distance' => $distance,
             'estimated_duration' => $duration,
+            // What the rider was quoted and why, frozen at booking so later rate changes never rewrite history
+            'pricing_snapshot' => [
+                'kind' => 'metered',
+                'quoted_at' => now()->toIso8601String(),
+                'breakdown' => $fare,
+                'distance_km' => $distance,
+                'duration_min' => $duration,
+                'surge_multiplier' => $quote['surge_multiplier'],
+                'vehicle_type' => $vehicleType->only(['id', 'slug', 'base_fare', 'per_km_rate', 'per_minute_rate', 'minimum_fare', 'commission_rate']),
+                'fare_mode' => $negotiated ? 'negotiated' : 'fixed',
+                'offered_fare' => $offered,
+                'scheduled_at' => $scheduledAt?->toIso8601String(),
+            ],
         ]);
 
         \App\Models\RideStatusHistory::create([
@@ -301,6 +314,13 @@ class RideController extends Controller
             'surge_multiplier' => 1,
             'estimated_distance' => $route->distance_km,
             'estimated_duration' => $route->distance_km ? (int) round((float) $route->distance_km / 70 * 60) : null,
+            'pricing_snapshot' => [
+                'kind' => 'intercity_route',
+                'quoted_at' => now()->toIso8601String(),
+                'route_id' => $route->id,
+                'route_price' => $price,
+                'distance_km' => $route->distance_km,
+            ],
         ]);
 
         \App\Models\RideStatusHistory::create([

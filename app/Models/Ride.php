@@ -30,6 +30,7 @@ class Ride extends Model
         'fare_mode',
         'offered_fare',
         'trip_type',
+        'pricing_snapshot',
         'scheduled_at',
         'dispatch_started_at',
         'intercity_route_id',
@@ -66,6 +67,7 @@ class Ride extends Model
         return [
             'status' => RideStatus::class,
             'scheduled_at' => 'datetime',
+            'pricing_snapshot' => 'array',
             'dispatch_started_at' => 'datetime',
             'estimated_distance' => 'decimal:2',
             'estimated_duration' => 'integer',
