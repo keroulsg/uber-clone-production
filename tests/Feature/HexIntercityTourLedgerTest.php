@@ -200,4 +200,15 @@ class HexIntercityTourLedgerTest extends TestCase
         $this->expectException(\LogicException::class);
         \App\Models\JournalLine::first()->update(['debit' => 1]);
     }
+
+    public function test_completing_a_departure_books_commission_debt_and_journal(): void
+    {
+        $this->driver->update(['payout_phone' => '01012345678']);
+        $t = $this->trip();
+        $this->actAsRider()->postJson("/api/v1/intercity/trips/{$t->id}/book", ['kind' => 'seat', 'seats' => 2, 'payment_method' => 'cash'])->assertStatus(201);
+        $this->actAsDriver()->postJson("/api/v1/driver/intercity-trips/{$t->id}/complete")->assertOk();
+        $this->assertEquals(40, (float) \App\Models\DriverDebt::where('driver_id', $this->driver->id)->where('type', 'commission')->sum('amount')); // 10% of 400
+        $this->assertTrue(app(LedgerPostingService::class)->trialBalance()['balanced']);
+        $this->assertEquals('completed', \App\Models\IntercityBooking::first()->status);
+    }
 }

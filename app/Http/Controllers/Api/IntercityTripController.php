@@ -226,7 +226,12 @@ class IntercityTripController extends Controller
                     ['account' => "driver_earnings:{$dUser}", 'type' => 'liability', 'debit' => bcsub($total, $comm, 2), 'user_id' => $dUser ?: null],
                     ['account' => $held, 'type' => 'asset', 'credit' => bcsub($total, $comm, 2), 'user_id' => $dUser ?: null],
                 ], 'intercity_booking', $b->id);
+                // The captain holds the money, so the commission is owed like on a normal ride (counts toward the account lock)
+                \App\Models\DriverDebt::create(['driver_id' => $t->driver_id, 'ride_id' => null, 'type' => 'commission', 'amount' => $comm]);
                 $b->update(['status' => 'completed']);
+            }
+            if ($t->driver) {
+                app(\App\Services\DriverDebtService::class)->refreshDriverState($t->driver);
             }
             $t->update(['status' => 'completed']);
 
