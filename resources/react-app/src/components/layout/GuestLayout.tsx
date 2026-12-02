@@ -1,4 +1,4 @@
-import { APP_NAME, APP_NAME_AR } from '@/lib/constants'
+import { APP_NAME } from '@/lib/constants'
 import { Link, Outlet } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 
@@ -15,7 +15,7 @@ export function GuestLayout({ children, showBackground = true }: GuestLayoutProp
           <div className="absolute inset-0 bg-grid-white/10 [mask-image:radial-gradient(ellipse_at_center,transparent_20%,black)]" />
           <div className="relative z-10 text-center max-w-md">
             <div className="h-16 w-16 rounded-2xl bg-[#0B0B0F] border-2 border-[#8A1424] flex items-center justify-center mx-auto mb-6">
-              <span className="text-3xl font-bold text-brand">ت</span>
+              <span className="text-3xl font-bold text-brand">G</span>
             </div>
             <h1 className="text-4xl font-bold mb-4">Welcome to {APP_NAME}</h1>
             <p className="text-lg text-primary-foreground/80">
@@ -33,9 +33,9 @@ export function GuestLayout({ children, showBackground = true }: GuestLayoutProp
           <div className="flex justify-center mb-8 lg:hidden">
             <Link to="/" className="flex items-center gap-2">
               <div className="h-10 w-10 rounded-xl bg-[#0B0B0F] border-2 border-[#8A1424] flex items-center justify-center">
-                <span className="text-brand font-bold text-lg">ت</span>
+                <span className="text-brand font-bold text-lg">G</span>
               </div>
-              <span className="font-bold text-2xl whitespace-nowrap text-brand">{APP_NAME_AR} <span className="font-normal opacity-70">{APP_NAME}</span></span>
+              <span className="font-bold text-2xl whitespace-nowrap text-brand">{APP_NAME}</span>
             </Link>
           </div>
           {children ?? <Outlet />}

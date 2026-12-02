@@ -1,5 +1,4 @@
-export const APP_NAME = 'Tamam'
-export const APP_NAME_AR = 'تمام'
+export const APP_NAME = 'Go'
 
 export const RIDE_STATUS = {
   pending: { label: 'Pending', color: 'yellow', icon: 'Clock' },

@@ -72,7 +72,7 @@ export default function LoginPage() {
         <CardHeader className="text-center pb-2">
           <div className="flex justify-center mb-6">
             <div className="h-16 w-16 rounded-2xl bg-[#0B0B0F] border-2 border-[#8A1424] flex items-center justify-center shadow-lg shadow-primary/25 ring-1 ring-primary/10">
-              <span className="text-brand font-bold text-3xl">ت</span>
+              <span className="text-brand font-bold text-3xl">G</span>
             </div>
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">Welcome back</CardTitle>
