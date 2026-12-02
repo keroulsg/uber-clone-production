@@ -112,24 +112,32 @@ class RideController extends Controller
             return response()->json(['success' => false, 'message' => 'Vehicle type not found'], 422);
         }
 
-        $distance = $this->calculateDistance(
+        $areas = app(\App\Services\ServiceAreaService::class);
+        foreach ([[$dto->pickupLatitude, $dto->pickupLongitude, 'Pickup'], [$dto->destinationLatitude, $dto->destinationLongitude, 'Destination']] as [$lat, $lng, $label]) {
+            if (!$areas->contains($lat, $lng)) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => 'OUTSIDE_SERVICE_AREA',
+                    'message' => "{$label} is outside our service area (Cairo and Giza).",
+                ], 422);
+            }
+        }
+
+        $quote = app(\App\Services\FareQuoteService::class)->quote(
+            $vehicleType,
             $dto->pickupLatitude,
             $dto->pickupLongitude,
             $dto->destinationLatitude,
-            $dto->destinationLongitude
+            $dto->destinationLongitude,
+            (bool) $dto->femaleDriverPreferred,
         );
+        $distance = $quote['distance_km'];
+        $duration = $quote['duration_min'];
+        $fare = $quote['fare'];
 
-        if ($distance > 80) {
-            Log::warning('Suspiciously large distance for ride', [
-                'pickup' => [$dto->pickupLatitude, $dto->pickupLongitude],
-                'destination' => [$dto->destinationLatitude, $dto->destinationLongitude],
-                'distance_km' => $distance,
-            ]);
+        if ($distance > (float) config('routing.max_local_trip_km', 80)) {
             return response()->json(['success' => false, 'message' => 'Pickup and destination are too far apart'], 422);
         }
-
-        $duration = (int) ($distance / 40 * 60);
-        $fare = $this->fareCalc->calculateEstimatedFare($vehicleType, $distance, $duration);
 
         $ride = Ride::create([
             'booking_id' => 'RIDE-' . str_pad((string) (Ride::max('id') + 1), 6, '0', STR_PAD_LEFT),
@@ -145,6 +153,8 @@ class RideController extends Controller
             'status' => \App\Enums\RideStatus::SearchingDriver,
             'female_driver_preferred' => $dto->femaleDriverPreferred,
             'estimated_fare' => $fare['total_fare'],
+            'agreed_fare' => $fare['total_fare'],
+            'surge_multiplier' => $quote['surge_multiplier'],
             'estimated_distance' => $distance,
             'estimated_duration' => $duration,
         ]);
@@ -251,20 +261,14 @@ class RideController extends Controller
 
     public function estimateFare(Request $request): JsonResponse
     {
+        // Distance, duration, surge and surcharges are computed on the server. Any
+        // distance/duration/surge/fuel fields a client still sends are ignored.
         $request->validate([
             'vehicle_type_id' => 'required|exists:vehicle_types,id',
-            'pickup_latitude' => 'required|numeric',
-            'pickup_longitude' => 'required|numeric',
-            'destination_latitude' => 'required|numeric',
-            'destination_longitude' => 'required|numeric',
-            'distance' => 'nullable|numeric|min:0',
-            'duration' => 'nullable|integer|min:0',
-            'pickup_distance' => 'nullable|numeric|min:0',
-            'fuel_price' => 'nullable|numeric|min:0',
-            'fuel_consumption' => 'nullable|numeric|min:0',
-            'surge_multiplier' => 'nullable|numeric|min:1',
-            'is_peak' => 'nullable|boolean',
-            'is_night' => 'nullable|boolean',
+            'pickup_latitude' => 'required|numeric|between:-90,90',
+            'pickup_longitude' => 'required|numeric|between:-180,180',
+            'destination_latitude' => 'required|numeric|between:-90,90',
+            'destination_longitude' => 'required|numeric|between:-180,180',
             'is_female' => 'nullable|boolean',
         ]);
 
@@ -274,44 +278,37 @@ class RideController extends Controller
             return response()->json(['success' => false, 'message' => 'Vehicle type not found'], 404);
         }
 
-        $distance = $request->input('distance');
-        if ($distance === null) {
-            $distance = $this->calculateDistance(
-                $request->input('pickup_latitude'),
-                $request->input('pickup_longitude'),
-                $request->input('destination_latitude'),
-                $request->input('destination_longitude')
-            );
+        $areas = app(\App\Services\ServiceAreaService::class);
+        foreach (['pickup', 'destination'] as $point) {
+            if (!$areas->contains((float) $request->input("{$point}_latitude"), (float) $request->input("{$point}_longitude"))) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => 'OUTSIDE_SERVICE_AREA',
+                    'message' => ucfirst($point) . ' is outside our service area (Cairo and Giza).',
+                ], 422);
+            }
         }
 
-        if ($distance > 80) {
+        $quote = app(\App\Services\FareQuoteService::class)->quote(
+            $vehicleType,
+            (float) $request->input('pickup_latitude'),
+            (float) $request->input('pickup_longitude'),
+            (float) $request->input('destination_latitude'),
+            (float) $request->input('destination_longitude'),
+            (bool) $request->input('is_female', false),
+        );
+
+        if ($quote['distance_km'] > (float) config('routing.max_local_trip_km', 80)) {
             return response()->json(['success' => false, 'message' => 'Pickup and destination are too far apart for a local trip'], 422);
         }
-
-        $duration = $request->input('duration');
-        if ($duration === null) {
-            $duration = (int) ($distance / 40 * 60);
-        }
-
-        $fare = $this->fareCalc->calculateEstimatedFare(
-            $vehicleType,
-            $distance,
-            $duration,
-            null,
-            $request->input('pickup_distance'),
-            (float) ($request->input('surge_multiplier', 1)),
-            (bool) $request->input('is_peak', false),
-            (bool) $request->input('is_night', false),
-            (bool) $request->input('is_female', false),
-            $request->input('fuel_price'),
-            $request->input('fuel_consumption'),
-        );
 
         return response()->json([
             'success' => true,
             'data' => [
-                'fare' => $fare['total_fare'],
-                'breakdown' => $fare,
+                'fare' => $quote['fare']['total_fare'],
+                'distance_km' => $quote['distance_km'],
+                'duration_min' => $quote['duration_min'],
+                'breakdown' => $quote['fare'],
             ],
         ]);
     }
@@ -471,9 +468,13 @@ class RideController extends Controller
         ]);
     }
 
-    public function acceptAnyDriver(int $id): JsonResponse
+    public function acceptAnyDriver(int $id, Request $request): JsonResponse
     {
-        Ride::where('id', $id)->update(['fallback_to_any_driver_accepted' => true]);
+        $updated = Ride::where('id', $id)->where('rider_id', $request->user()->id)
+            ->update(['fallback_to_any_driver_accepted' => true]);
+        if (!$updated) {
+            return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
+        }
 
         return response()->json([
             'success' => true,

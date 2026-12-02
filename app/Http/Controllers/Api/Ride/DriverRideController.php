@@ -272,7 +272,7 @@ class DriverRideController extends Controller
                 $vehicleType = $ride->vehicleType ?? ($ride->vehicle_type_id ? $this->vehicleTypeRepo->findById($ride->vehicle_type_id) : null);
                 if ($vehicleType) {
                     $estimatedFare = $this->fareCalc->calculateEstimatedFare($vehicleType, $actualDistance, $actualDuration, $ride->vehicle);
-                    $requiredAmount = (float) ($estimatedFare['total_fare'] ?? 0);
+                    $requiredAmount = $ride->agreed_fare !== null ? (float) $ride->agreed_fare : (float) ($estimatedFare['total_fare'] ?? 0);
                     $currentBalance = $this->walletRepo->getBalance($ride->rider_id);
                     if ($currentBalance < $requiredAmount) {
                         return response()->json([
@@ -295,7 +295,7 @@ class DriverRideController extends Controller
                 $vehicleType = $ride->vehicleType ?? ($ride->vehicle_type_id ? $this->vehicleTypeRepo->findById($ride->vehicle_type_id) : null);
                 if ($vehicleType) {
                     $estimatedFare = $this->fareCalc->calculateEstimatedFare($vehicleType, $actualDistance, $actualDuration, $ride->vehicle);
-                    $totalFare = round(max($estimatedFare['total_fare'] ?? 0, 0), 2);
+                    $totalFare = $ride->agreed_fare !== null ? round((float) $ride->agreed_fare, 2) : round(max($estimatedFare['total_fare'] ?? 0, 0), 2);
                     $cashReceived = (float) $cashReceived;
                     if ($cashReceived < $totalFare) {
                         return response()->json([
@@ -348,8 +348,9 @@ class DriverRideController extends Controller
             return response()->json(['success' => false, 'message' => 'This ride is not assigned to you'], 403);
         }
 
-        $actualDistance = (float) $request->input('actual_distance', $ride->estimated_distance ?? 0);
-        $actualDuration = (int) $request->input('actual_duration', $ride->estimated_duration ?? 0);
+        // Server values only: a client-sent distance must never feed the fare
+        $actualDistance = (float) ($ride->estimated_distance ?? 0);
+        $actualDuration = (int) ($ride->estimated_duration ?? 0);
 
         $vehicleType = $ride->vehicleType ?? ($ride->vehicle_type_id ? $this->vehicleTypeRepo->findById($ride->vehicle_type_id) : null);
         $vehicle = $ride->vehicle;
@@ -359,6 +360,13 @@ class DriverRideController extends Controller
         }
 
         $fareBreakdown = $this->fareCalc->calculateEstimatedFare($vehicleType, $actualDistance, $actualDuration, $vehicle);
+
+        if ($ride->agreed_fare !== null) {
+            $rate = (float) ($fareBreakdown['commission_rate'] ?? 0) / 100;
+            $fareBreakdown['total_fare'] = round((float) $ride->agreed_fare, 2);
+            $fareBreakdown['company_commission'] = round($fareBreakdown['total_fare'] * $rate, 2);
+            $fareBreakdown['driver_amount'] = round($fareBreakdown['total_fare'] - $fareBreakdown['company_commission'], 2);
+        }
 
         $outstandingDebt = \App\Models\DriverDebt::where('driver_id', $driver->id)
             ->whereNull('paid_at')

@@ -7,6 +7,9 @@ use App\Models\User;
 use App\Models\Setting;
 use App\Models\VehicleType;
 use App\Services\FareCalculationService;
+use App\Services\Routing\RouteResult;
+use App\Services\Routing\RoutingProvider;
+use App\Services\Routing\RoutingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class PricingEngineTest extends TestCase
@@ -23,6 +26,15 @@ class PricingEngineTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Server-side routing is fixed at 10 km / 20 min; the clock is midday Cairo (no peak, no night)
+        $this->app->bind(RoutingService::class, fn () => new RoutingService(new class implements RoutingProvider {
+            public function route(float $a, float $b, float $c, float $d): RouteResult
+            {
+                return new RouteResult(10.0, 20, 'fake');
+            }
+        }));
+        \Illuminate\Support\Carbon::setTestNow('2026-12-02T12:00:00+02:00');
 
         $this->fareCalc = $this->app->make(FareCalculationService::class);
 
@@ -58,8 +70,6 @@ class PricingEngineTest extends TestCase
                 'pickup_longitude' => 31.24,
                 'destination_latitude' => 30.05 + (10 * 0.009), // Approx 10km
                 'destination_longitude' => 31.24 + (10 * 0.009),
-                'distance' => 10.0,
-                'duration' => 20,
             ]);
 
         $response->assertOk();
@@ -91,8 +101,6 @@ class PricingEngineTest extends TestCase
                 'pickup_longitude' => 31.24,
                 'destination_latitude' => 30.05 + (10 * 0.009),
                 'destination_longitude' => 31.24 + (10 * 0.009),
-                'distance' => 10.0,
-                'duration' => 20,
             ]);
 
         $response->assertOk();
@@ -111,8 +119,6 @@ class PricingEngineTest extends TestCase
                 'pickup_longitude' => 31.24,
                 'destination_latitude' => 30.05 + (10 * 0.009),
                 'destination_longitude' => 31.24 + (10 * 0.009),
-                'distance' => 10.0,
-                'duration' => 20,
             ]);
 
         $response->assertOk();
@@ -131,8 +137,6 @@ class PricingEngineTest extends TestCase
                 'pickup_longitude' => 31.24,
                 'destination_latitude' => 30.05 + (10 * 0.009),
                 'destination_longitude' => 31.24 + (10 * 0.009),
-                'distance' => 10.0,
-                'duration' => 20,
             ]);
 
         $response->assertOk();
@@ -159,6 +163,7 @@ class PricingEngineTest extends TestCase
 
     public function test_peak_surcharge_calculation(): void
     {
+        \Illuminate\Support\Carbon::setTestNow('2026-12-02T08:00:00+02:00');
         $response = $this->actingAs($this->riderUser, 'sanctum')
             ->postJson('/api/v1/rides/estimate-fare', [
                 'vehicle_type_id' => $this->economyType->id,
@@ -166,9 +171,6 @@ class PricingEngineTest extends TestCase
                 'pickup_longitude' => 31.24,
                 'destination_latitude' => 30.05 + (10 * 0.009),
                 'destination_longitude' => 31.24 + (10 * 0.009),
-                'distance' => 10.0,
-                'duration' => 20,
-                'is_peak' => true,
             ]);
 
         $response->assertOk();
@@ -183,6 +185,7 @@ class PricingEngineTest extends TestCase
 
     public function test_night_surcharge_calculation(): void
     {
+        \Illuminate\Support\Carbon::setTestNow('2026-12-02T23:00:00+02:00');
         $response = $this->actingAs($this->riderUser, 'sanctum')
             ->postJson('/api/v1/rides/estimate-fare', [
                 'vehicle_type_id' => $this->economyType->id,
@@ -190,9 +193,6 @@ class PricingEngineTest extends TestCase
                 'pickup_longitude' => 31.24,
                 'destination_latitude' => 30.05 + (10 * 0.009),
                 'destination_longitude' => 31.24 + (10 * 0.009),
-                'distance' => 10.0,
-                'duration' => 20,
-                'is_night' => true,
             ]);
 
         $response->assertOk();
@@ -221,5 +221,24 @@ class PricingEngineTest extends TestCase
         $data = $response->json('data.breakdown');
         $this->assertGreaterThan(0.00, $data['distance_fare']);
         $this->assertGreaterThan(0.00, $data['time_fare']);
+    }
+
+    public function test_client_cannot_set_distance_duration_or_surcharges(): void
+    {
+        $honest = $this->actingAs($this->riderUser, 'sanctum')->postJson('/api/v1/rides/estimate-fare', [
+            'vehicle_type_id' => $this->economyType->id,
+            'pickup_latitude' => 30.05, 'pickup_longitude' => 31.24,
+            'destination_latitude' => 30.14, 'destination_longitude' => 31.33,
+        ])->json('data.fare');
+
+        $cheating = $this->actingAs($this->riderUser, 'sanctum')->postJson('/api/v1/rides/estimate-fare', [
+            'vehicle_type_id' => $this->economyType->id,
+            'pickup_latitude' => 30.05, 'pickup_longitude' => 31.24,
+            'destination_latitude' => 30.14, 'destination_longitude' => 31.33,
+            'distance' => 0.1, 'duration' => 1, 'surge_multiplier' => 1, 'is_peak' => false,
+            'fuel_price' => 0, 'fuel_consumption' => 0,
+        ])->json('data.fare');
+
+        $this->assertEquals($honest, $cheating);
     }
 }

@@ -21,6 +21,12 @@ class ServiceArea extends Model
         'is_active',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => \App\Services\ServiceAreaService::flush());
+        static::deleted(fn () => \App\Services\ServiceAreaService::flush());
+    }
+
     protected function casts(): array
     {
         return [

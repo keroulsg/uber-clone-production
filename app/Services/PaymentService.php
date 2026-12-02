@@ -40,7 +40,9 @@ class PaymentService
             ? $this->fareCalc->calculateWaitingFee(now()->diffInMinutes($ride->waiting_started_at))
             : 0;
 
-        $totalFare = round(max($freshFare['total_fare'] ?? 0, 0) + $waitingFee, 2);
+        // A fare agreed at booking is charged as is. Only legacy rides are re-priced.
+        $baseFare = $ride->agreed_fare !== null ? (float) $ride->agreed_fare : max($freshFare['total_fare'] ?? 0, 0);
+        $totalFare = round($baseFare + $waitingFee, 2);
         $commission = round($totalFare * $commissionRate, 2);
         $driverAmount = round($totalFare - $commission, 2);
 
