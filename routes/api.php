@@ -69,6 +69,10 @@ Route::prefix('v1')->group(function () {
             Route::delete('avatar', [AuthController::class, 'deleteAvatar']);
         });
 
+        // Intercity routes and driver opt-in
+        Route::get('intercity/routes', [\App\Http\Controllers\Api\IntercityRouteController::class, 'index']);
+        Route::post('driver/intercity', [\App\Http\Controllers\Api\IntercityRouteController::class, 'driverOptIn']);
+
         // Push device tokens (registry only, no sender yet)
         Route::post('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'store']);
         Route::delete('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'destroy']);
@@ -275,6 +279,12 @@ Route::prefix('v1')->group(function () {
             Route::get('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'show']);
             Route::put('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'update']);
             Route::delete('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'destroy']);
+
+            // Intercity routes (fixed price per route)
+            Route::get('intercity-routes', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'index']);
+            Route::post('intercity-routes', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'store']);
+            Route::put('intercity-routes/{id}', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'update']);
+            Route::delete('intercity-routes/{id}', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'destroy']);
 
             // Service Areas
             Route::get('service-areas', [\App\Http\Controllers\Api\Admin\AdminServiceAreaController::class, 'index']);

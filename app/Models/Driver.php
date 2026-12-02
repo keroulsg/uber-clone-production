@@ -13,6 +13,7 @@ class Driver extends Model
         'user_id',
         'license_number',
         'is_online',
+        'accepts_intercity',
         'is_approved',
         'is_verified',
         'is_active',
@@ -46,6 +47,7 @@ class Driver extends Model
     {
         return [
             'is_online' => 'boolean',
+            'accepts_intercity' => 'boolean',
             'is_approved' => 'boolean',
             'is_verified' => 'boolean',
             'is_active' => 'boolean',

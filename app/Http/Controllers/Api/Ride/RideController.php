@@ -96,6 +96,9 @@ class RideController extends Controller
     public function store(CreateRideRequest $request): JsonResponse
     {
         $rider = Rider::where('user_id', $request->user()->id)->firstOrFail();
+        if ($request->input('trip_type') === 'intercity') {
+            return $this->storeIntercity($request);
+        }
         $dto = CreateRideDTO::fromRequest($request->validated(), $request->user()->id);
 
         $paymentMethod = $dto->paymentMethod ?? config('payments.default_method', 'cash');
@@ -207,6 +210,83 @@ class RideController extends Controller
             'data' => new RideResource($ride->fresh()->load('vehicleType', 'rider')),
         ];
 
+        if (!$offer && config('queue.default') === 'sync') {
+            $responseData['no_driver_message'] = 'No nearby eligible drivers available';
+        }
+
+        return response()->json($responseData, 201);
+    }
+
+    /** Inter-governorate trip: priced from the route table, destination fixed by the route. */
+    private function storeIntercity(CreateRideRequest $request): JsonResponse
+    {
+        $route = \App\Models\IntercityRoute::with('originArea')->find($request->input('intercity_route_id'));
+        if (!$route || !$route->is_active) {
+            return response()->json(['success' => false, 'error_code' => 'ROUTE_UNAVAILABLE', 'message' => 'This route is not available'], 422);
+        }
+        if ($request->filled('vehicle_type_id') && (int) $request->input('vehicle_type_id') !== (int) $route->vehicle_type_id) {
+            return response()->json(['success' => false, 'error_code' => 'ROUTE_VEHICLE_MISMATCH', 'message' => 'This route is priced for a different vehicle type'], 422);
+        }
+
+        $pLat = (float) $request->input('pickup_latitude');
+        $pLng = (float) $request->input('pickup_longitude');
+        $area = app(\App\Services\ServiceAreaService::class)->areaFor($pLat, $pLng);
+        if (!$area || $area->id !== $route->origin_area_id) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'PICKUP_OUTSIDE_ROUTE_ORIGIN',
+                'message' => 'Pickup must be inside ' . ($route->originArea?->name ?? 'the route origin') . ' for this route.',
+            ], 422);
+        }
+
+        $paymentMethod = $request->input('payment_method') ?? config('payments.default_method', 'cash');
+        $featureService = app(FeatureFlagService::class);
+        if ($paymentMethod === 'cash' && !$featureService->isEnabled('cash_payments')) {
+            return response()->json(['success' => false, 'message' => 'Cash payments are currently disabled'], 403);
+        }
+
+        $price = round((float) $route->price, 2);
+        $ride = Ride::create([
+            'booking_id' => 'RIDE-' . strtoupper(\Illuminate\Support\Str::random(10)),
+            'rider_id' => $request->user()->id,
+            'pickup_latitude' => $pLat,
+            'pickup_longitude' => $pLng,
+            'pickup_address' => $request->input('pickup_address'),
+            'destination_latitude' => $route->destination_latitude,
+            'destination_longitude' => $route->destination_longitude,
+            'destination_address' => $request->input('destination_address') ?: $route->destination_name,
+            'vehicle_type_id' => $route->vehicle_type_id,
+            'payment_method' => $paymentMethod,
+            'status' => \App\Enums\RideStatus::SearchingDriver,
+            'estimated_fare' => $price,
+            'agreed_fare' => $price,
+            'fare_mode' => 'route',
+            'trip_type' => 'intercity',
+            'intercity_route_id' => $route->id,
+            'surge_multiplier' => 1,
+            'estimated_distance' => $route->distance_km,
+            'estimated_duration' => $route->distance_km ? (int) round((float) $route->distance_km / 70 * 60) : null,
+        ]);
+
+        \App\Models\RideStatusHistory::create([
+            'ride_id' => $ride->id,
+            'status' => \App\Enums\RideStatus::SearchingDriver->value,
+            'created_at' => now(),
+        ]);
+
+        $offer = null;
+        if (config('queue.default') === 'sync') {
+            $offer = $this->rideService->dispatchRide($ride);
+        } else {
+            \App\Jobs\DispatchRide::dispatch($ride->id)->afterCommit();
+        }
+        event(new RideRequested($ride));
+
+        $responseData = [
+            'success' => true,
+            'message' => 'Ride created',
+            'data' => new RideResource($ride->fresh()->load('vehicleType', 'rider')),
+        ];
         if (!$offer && config('queue.default') === 'sync') {
             $responseData['no_driver_message'] = 'No nearby eligible drivers available';
         }

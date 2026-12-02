@@ -67,6 +67,7 @@ class RideService
             (float) $ride->pickup_longitude,
             (int) $ride->vehicle_type_id,
             $ride->id,
+            ($ride->trip_type ?? 'local') === 'intercity',
         );
 
         if ($eligible->isEmpty()) {

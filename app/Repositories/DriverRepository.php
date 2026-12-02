@@ -39,7 +39,7 @@ class DriverRepository
             ->get();
     }
 
-    public function findEligibleForRide(float $pickupLat, float $pickupLng, int $vehicleTypeId, ?int $excludeRideId = null): Collection
+    public function findEligibleForRide(float $pickupLat, float $pickupLng, int $vehicleTypeId, ?int $excludeRideId = null, bool $intercity = false): Collection
     {
         $radiusKm = (float) config('dispatch.search_radius_km', 50);
         $locations = app(\App\Services\Location\DriverLocationService::class);
@@ -49,6 +49,10 @@ class DriverRepository
             ->where('status', 'approved')
             ->whereHas('user', fn($q) => $q->where('is_active', true))
             ->whereHas('vehicles', fn($q) => $q->where('vehicle_type_id', $vehicleTypeId)->where('is_active', true)->where('status', 'active'));
+
+        if ($intercity) {
+            $query->where('accepts_intercity', true);
+        }
 
         $distances = null;
         if ($locations->usesRedis()) {

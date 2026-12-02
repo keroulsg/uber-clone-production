@@ -215,7 +215,11 @@ paths:
         '422': { description: 'error_code OUTSIDE_SERVICE_AREA, or too far for a local trip' }
   /rides:
     post:
-      summary: Book a ride (fixed upfront price). 5 per minute.
+      description: >
+        Phase 2 fields. fare_mode negotiated + offered_fare (inside estimate-fare data.negotiation band, else 422 OFFER_OUT_OF_RANGE).
+        trip_type intercity + intercity_route_id (price and destination come from the route; 422 ROUTE_UNAVAILABLE, ROUTE_VEHICLE_MISMATCH, PICKUP_OUTSIDE_ROUTE_ORIGIN; destination and vehicle_type_id then optional).
+        Ride resource adds offeredFare, tripType, intercityRouteId. estimate-fare adds data.negotiation {min,max,suggested}.
+      summary: Book a ride (fixed upfront price by default). 5 per minute.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody:
         required: true
@@ -389,3 +393,67 @@ paths:
     get:
       summary: Notifications. Types include new_ride_request, debt_warning, debt_locked, debt_unlocked, ride_*.
       responses: { '200': { description: List } }
+  /devices:
+    post:
+      summary: Register a push token (registry only, no sender yet)
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [token, platform], properties: { token: { type: string }, platform: { type: string, enum: [android, ios] } } }
+      responses: { '201': { description: Registered } }
+    delete:
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [token], properties: { token: { type: string } } }
+      responses: { '200': { description: Removed } }
+  /rides/{id}/bids:
+    get:
+      summary: Rider. Pending bids, cheapest first.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: "{offered_fare,status,bids:[{id,amount,kind,created_at,driver}]}" } }
+  /rides/{id}/bids/{bidId}/select:
+    post:
+      summary: Rider picks a bid. Ride becomes driver_assigned with agreedFare = bid amount. 409 if the driver is no longer available.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: bidId, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses: { '200': { description: Ride } }
+  /rides/{id}/bids/{bidId}/reject:
+    post:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: bidId, in: path, required: true, schema: { type: integer } }
+      responses: { '200': { description: Rejected } }
+  /driver/rides/{rideId}/bid:
+    post:
+      summary: Driver bids on a negotiated ride. No amount = take the rider's price. accept on a negotiated ride does the same.
+      parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { amount: { type: number } } }
+      responses:
+        '201': { description: "{id,ride_id,amount,kind: accept|counter,status}" }
+        '403': { description: Not offered, or DEBT_LIMIT_REACHED }
+        '409': { description: Fixed-price ride, no longer available, or driver has an active ride }
+        '422': { description: Amount outside the allowed band }
+  /intercity/routes:
+    get:
+      summary: Active inter-governorate routes with fixed prices. Optional ?origin_area_id.
+      responses: { '200': { description: "[{id,origin,destination{name,governorate,lat,lng},vehicle_type,distance_km,price}]" } }
+  /driver/intercity:
+    post:
+      summary: Driver opts in or out of intercity offers (off by default)
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } }
+      responses: { '200': { description: "{accepts_intercity}" } }
+  /admin/intercity-routes:
+    get: { summary: Admin list, responses: { '200': { description: List } } }
+    post: { summary: Admin create (origin_area_id, destination_name, destination_latitude/longitude, vehicle_type_id, price, distance_km), responses: { '201': { description: Created } } }
+  /admin/intercity-routes/{id}:
+    put: { summary: Admin update, parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Updated } } }
+    delete: { summary: Admin delete, parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: Deleted } } }

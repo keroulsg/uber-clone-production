@@ -29,6 +29,8 @@ class Ride extends Model
         'agreed_fare',
         'fare_mode',
         'offered_fare',
+        'trip_type',
+        'intercity_route_id',
         'actual_distance',
         'actual_duration',
         'actual_fare',
