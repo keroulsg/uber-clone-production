@@ -72,6 +72,8 @@ Route::prefix('v1')->group(function () {
             Route::delete('avatar', [AuthController::class, 'deleteAvatar']);
         });
 
+        Route::get('referrals/me', [\App\Http\Controllers\Api\ReferralController::class, 'me']);
+
         // Safety: emergency contacts, trip sharing, SOS
         Route::get('emergency-contacts', [\App\Http\Controllers\Api\SafetyController::class, 'contacts']);
         Route::post('emergency-contacts', [\App\Http\Controllers\Api\SafetyController::class, 'addContact']);
@@ -291,6 +293,9 @@ Route::prefix('v1')->group(function () {
             Route::get('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'show']);
             Route::put('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'update']);
             Route::delete('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'destroy']);
+
+            Route::get('referrals', [\App\Http\Controllers\Api\ReferralController::class, 'adminIndex']);
+            Route::post('referrals/{id}/reward', [\App\Http\Controllers\Api\ReferralController::class, 'adminReward']);
 
             // SOS alerts
             Route::get('sos', [\App\Http\Controllers\Api\SafetyController::class, 'adminIndex']);

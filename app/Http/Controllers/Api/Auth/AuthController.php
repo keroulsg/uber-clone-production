@@ -29,6 +29,7 @@ class AuthController extends Controller
     {
         $dto = RegisterUserDTO::fromRequest($request->validated());
         $result = $this->authService->register($dto);
+        app(\App\Services\ReferralService::class)->attach($result['user'], $request->input('referral_code'));
 
         return response()->json([
             'success' => true,

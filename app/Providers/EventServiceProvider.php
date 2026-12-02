@@ -43,6 +43,7 @@ class EventServiceProvider extends ServiceProvider
         RideCompleted::class => [
             ProcessRidePayment::class,
             SendRideCompletedNotification::class,
+            \App\Listeners\QualifyReferrals::class,
         ],
         RideCancelled::class => [
             SendRideCancelledNotification::class,
