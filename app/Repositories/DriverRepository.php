@@ -61,7 +61,8 @@ class DriverRepository
             ->whereBetween('latitude', [$pickupLat - $latDelta, $pickupLat + $latDelta])
             ->whereBetween('longitude', [$pickupLng - $lngDelta, $pickupLng + $lngDelta])
             ->get()
-            ->reject(fn(Driver $d) => in_array($d->id, $activeRideDriverIds));
+            ->reject(fn(Driver $d) => in_array($d->id, $activeRideDriverIds))
+            ->reject(fn(Driver $d) => $d->debt_locked_at !== null || app(\App\Services\DriverDebtService::class)->isLocked($d->id));
 
         if ($excludeRideId) {
             $excludedDriverIds = \App\Models\RideDriverOffer::where('ride_id', $excludeRideId)

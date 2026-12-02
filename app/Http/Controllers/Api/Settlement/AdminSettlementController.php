@@ -68,18 +68,26 @@ class AdminSettlementController extends Controller
                 ->lockForUpdate()
                 ->get();
 
-            $remaining = (float) $settlement->amount;
+            $remaining = round((float) $settlement->amount, 2);
 
             foreach ($unpaidDebts as $debt) {
                 if ($remaining <= 0) break;
 
-                $debtAmount = (float) $debt->amount;
+                $debtAmount = round((float) $debt->amount, 2);
                 if ($debtAmount <= $remaining) {
                     $debt->update(['paid_at' => now()]);
-                    $remaining -= $debtAmount;
+                    $remaining = round($remaining - $debtAmount, 2);
                 } else {
-                    // Partial payment not supported in MVP — settle full debts in order
-                    break;
+                    // Partial payment: split the debt into a paid part and the unpaid rest
+                    DriverDebt::create([
+                        'driver_id' => $debt->driver_id,
+                        'ride_id' => $debt->ride_id,
+                        'type' => $debt->type,
+                        'amount' => $remaining,
+                        'paid_at' => now(),
+                    ]);
+                    $debt->update(['amount' => round($debtAmount - $remaining, 2)]);
+                    $remaining = 0;
                 }
             }
 
@@ -88,6 +96,11 @@ class AdminSettlementController extends Controller
                 'reviewed_by' => $request->user()->id,
                 'reviewed_at' => now(),
             ]);
+
+            $driver = Driver::find($settlement->driver_id);
+            if ($driver) {
+                app(\App\Services\DriverDebtService::class)->refreshDriverState($driver);
+            }
 
             \App\Services\AuditLogService::log(
                 'settlement_approved',
@@ -101,7 +114,7 @@ class AdminSettlementController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Settlement approved. Applicable debts marked as paid.',
+                'message' => 'Settlement approved. Debts marked as paid.',
             ]);
         });
     }

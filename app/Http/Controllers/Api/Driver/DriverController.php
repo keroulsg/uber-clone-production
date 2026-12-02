@@ -50,6 +50,19 @@ class DriverController extends Controller
         ]);
     }
 
+    public function debtStatus(Request $request): JsonResponse
+    {
+        $driver = $this->driverRepo->findByUserId($request->user()->id);
+        if (!$driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => app(\App\Services\DriverDebtService::class)->status($driver->id),
+        ]);
+    }
+
     public function toggleOnlineStatus(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -70,13 +83,15 @@ class DriverController extends Controller
             return response()->json(['success' => false, 'message' => 'Your account is suspended. You cannot perform this action.'], 403);
         }
 
-        // Debt limit blocking (configurable limit)
-        $outstandingDebt = (float) \App\Models\DriverDebt::where('driver_id', $driver->id)->whereNull('paid_at')->sum('amount');
-        $debtLimit = (float) config('driver.debt_limit', 500.00);
-        if (!$driver->is_online && $outstandingDebt >= $debtLimit) {
+        // Debt limit blocking (configurable limit): locked until commission is paid
+        $debtService = app(\App\Services\DriverDebtService::class);
+        if (!$driver->is_online && $debtService->isLocked($driver->id)) {
+            $status = $debtService->status($driver->id);
             return response()->json([
                 'success' => false,
-                'message' => 'Cannot go online. Your outstanding commission debt (' . $outstandingDebt . ' EGP) exceeds the limit of ' . $debtLimit . ' EGP. Please settle your dues.'
+                'error_code' => 'DEBT_LIMIT_REACHED',
+                'message' => 'Cannot go online. Your outstanding commission debt (' . $status['outstanding'] . ' EGP) exceeds the limit of ' . $status['limit'] . ' EGP. Please settle your dues.',
+                'data' => $status,
             ], 403);
         }
 

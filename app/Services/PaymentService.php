@@ -214,6 +214,8 @@ class PaymentService
                         'reference_id' => $payment->id,
                         'description' => "Commission debt for ride #{$ride->id}",
                     ]);
+
+                    app(DriverDebtService::class)->refreshDriverState($ride->driver->fresh());
                 }
             }
 

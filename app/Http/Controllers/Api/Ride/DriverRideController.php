@@ -70,6 +70,10 @@ class DriverRideController extends Controller
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
+        if (app(\App\Services\DriverDebtService::class)->isLocked($driver->id)) {
+            return response()->json(['success' => false, 'error_code' => 'DEBT_LIMIT_REACHED', 'message' => 'Your account is locked until you pay the platform commission.'], 403);
+        }
+
         $activeRide = $this->rideRepo->findActiveByDriver($driver->id);
         if ($activeRide) {
             return response()->json(['success' => false, 'message' => 'You already have an active ride'], 409);

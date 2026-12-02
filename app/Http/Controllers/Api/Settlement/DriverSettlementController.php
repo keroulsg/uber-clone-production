@@ -97,6 +97,19 @@ class DriverSettlementController extends Controller
                 ], 422);
             }
 
+            if (!empty($validated['reference'])) {
+                $duplicate = DriverSettlement::where('method', $validated['method'])
+                    ->where('reference', $validated['reference'])
+                    ->whereIn('status', ['pending', 'approved'])
+                    ->exists();
+                if ($duplicate) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'This transfer reference was already submitted.',
+                    ], 422);
+                }
+            }
+
             $attachmentPath = null;
             if ($request->hasFile('attachment')) {
                 $attachmentPath = $request->file('attachment')->store('settlements', 'public');

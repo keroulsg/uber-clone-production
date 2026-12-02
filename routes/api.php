@@ -124,6 +124,7 @@ Route::prefix('v1')->group(function () {
             Route::get('payout', [DriverController::class, 'payout']);
             Route::post('payout', [DriverController::class, 'updatePayout']);
             Route::get('wallet', [DriverController::class, 'wallet']);
+            Route::get('debt', [DriverController::class, 'debtStatus']);
 
             // Driver Settlements
             Route::get('settlements', [DriverSettlementController::class, 'index']);
