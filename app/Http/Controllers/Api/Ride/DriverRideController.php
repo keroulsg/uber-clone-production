@@ -83,6 +83,11 @@ class DriverRideController extends Controller
             return response()->json(['success' => false, 'error_code' => 'DEBT_LIMIT_REACHED', 'message' => 'Your account is locked until you pay the platform commission.'], 403);
         }
 
+        $rideForPay = \App\Models\Ride::find($rideId);
+        if ($rideForPay && $rideForPay->payment_method === 'instapay' && !$driver->payout_phone) {
+            return response()->json(['success' => false, 'error_code' => 'INSTAPAY_NUMBER_MISSING', 'message' => 'This rider pays by InstaPay. Add your InstaPay number in your profile first.'], 422);
+        }
+
         $activeRide = $this->rideRepo->findActiveByDriver($driver->id);
         if ($activeRide) {
             return response()->json(['success' => false, 'message' => 'You already have an active ride'], 409);

@@ -508,3 +508,5 @@ paths:
     get:
       summary: "Anonymous cars for the rider map. ?latitude&longitude&vehicle_type_id?. Returns up to 20 [{lat,lng}], no ids."
       responses: { '200': { description: OK } }
+  /driver/payout:
+    get: { summary: "Captain's InstaPay number. Returns {payout_method, payout_phone, payout_account_name}. POST the same fields to save (payout_method=instapay, payout_phone=the InstaPay number). There is no payout system: the rider pays this number directly.", responses: { '200': { description: OK } } }

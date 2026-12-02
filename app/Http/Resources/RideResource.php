@@ -47,6 +47,11 @@ class RideResource extends JsonResource
             'surgeMultiplier' => $this->surge_multiplier ? (float) $this->surge_multiplier : null,
             'paymentMethod' => $this->payment_method,
             'paymentStatus' => $this->payment_status,
+            // Rider pays the captain directly. Shown only for InstaPay trips once a captain is assigned.
+            'instapayNumber' => $this->when(
+                $this->payment_method === 'instapay' && $this->driver_id,
+                fn () => $this->relationLoaded('driver') ? $this->driver?->payout_phone : \App\Models\Driver::where('id', $this->driver_id)->value('payout_phone')
+            ),
             'routePolyline' => $this->route_polyline,
             'createdAt' => $this->created_at?->toISOString(),
             'pickedUpAt' => $this->picked_up_at?->toISOString(),
