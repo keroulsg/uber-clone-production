@@ -269,7 +269,7 @@ paths:
         '200': {description: Series list}
     post:
       summary: Create a daily or weekly series (rides are scheduled up to 7 days ahead, hourly generator)
-      description: Body: pickup/destination fields, vehicle_type_id, payment_method (cash|instapay), frequency (daily|weekly), weekdays[] (weekly), time_of_day HH:MM Cairo, starts_on, ends_on.
+      description: "Body - pickup/destination fields, vehicle_type_id, payment_method (cash or instapay), frequency (daily or weekly), weekdays[] (weekly), time_of_day HH:MM Cairo, starts_on, ends_on."
       responses:
         '201': {description: Created, returns data and scheduled_rides count}
   /recurring-rides/{id}:
