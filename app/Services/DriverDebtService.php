@@ -44,6 +44,22 @@ class DriverDebtService
         return round($this->limit() * (float) config('driver.debt_warning_ratio', 0.7), 2);
     }
 
+    /** Of the given drivers, the ids whose outstanding debt is at or over the limit. One query. */
+    public function lockedAmong(array $driverIds): array
+    {
+        $limit = $this->limit();
+        if ($limit <= 0 || !$driverIds) {
+            return [];
+        }
+
+        return DriverDebt::whereIn('driver_id', $driverIds)
+            ->whereNull('paid_at')
+            ->groupBy('driver_id')
+            ->havingRaw('SUM(amount) >= ' . number_format($limit, 2, '.', ''))
+            ->pluck('driver_id')
+            ->all();
+    }
+
     public function isLocked(int $driverId): bool
     {
         $limit = $this->limit();

@@ -41,12 +41,6 @@ class DriverRepository
 
     public function findEligibleForRide(float $pickupLat, float $pickupLng, int $vehicleTypeId, ?int $excludeRideId = null): Collection
     {
-        $activeRideDriverIds = Ride::whereIn('status', [
-            RideStatus::DriverAssigned,
-            RideStatus::DriverArrived,
-            RideStatus::RideStarted,
-        ])->pluck('driver_id')->filter()->toArray();
-
         $radiusKm = (float) config('dispatch.search_radius_km', 50);
         $locations = app(\App\Services\Location\DriverLocationService::class);
 
@@ -70,9 +64,17 @@ class DriverRepository
                 ->whereBetween('longitude', [$pickupLng - $lngDelta, $pickupLng + $lngDelta]);
         }
 
-        $drivers = $query->get()
-            ->reject(fn(Driver $d) => in_array($d->id, $activeRideDriverIds))
-            ->reject(fn(Driver $d) => $d->debt_locked_at !== null || app(\App\Services\DriverDebtService::class)->isLocked($d->id));
+        $drivers = $query->get()->reject(fn(Driver $d) => $d->debt_locked_at !== null);
+
+        // Two set queries for the whole candidate list instead of one per driver
+        $ids = $drivers->pluck('id')->all();
+        $busy = $ids ? Ride::whereIn('status', [
+            RideStatus::DriverAssigned,
+            RideStatus::DriverArrived,
+            RideStatus::RideStarted,
+        ])->whereIn('driver_id', $ids)->pluck('driver_id')->all() : [];
+        $locked = app(\App\Services\DriverDebtService::class)->lockedAmong($ids);
+        $drivers = $drivers->reject(fn(Driver $d) => in_array($d->id, $busy) || in_array($d->id, $locked));
 
         if ($excludeRideId) {
             $excludedDriverIds = \App\Models\RideDriverOffer::where('ride_id', $excludeRideId)

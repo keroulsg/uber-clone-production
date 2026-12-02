@@ -140,7 +140,7 @@ class RideController extends Controller
         }
 
         $ride = Ride::create([
-            'booking_id' => 'RIDE-' . str_pad((string) (Ride::max('id') + 1), 6, '0', STR_PAD_LEFT),
+            'booking_id' => 'RIDE-' . strtoupper(\Illuminate\Support\Str::random(10)),
             'rider_id' => $request->user()->id,
             'pickup_latitude' => $dto->pickupLatitude,
             'pickup_longitude' => $dto->pickupLongitude,
@@ -165,8 +165,14 @@ class RideController extends Controller
             'created_at' => now(),
         ]);
 
-        // Single dispatch path: nearest eligible driver now, queued expiry and re-dispatch after
-        $offer = $this->rideService->dispatchRide($ride);
+        // Single dispatch path. On a real queue the search runs in a worker so the booking request
+        // returns at once; with the sync driver (tests, local) it still runs inline.
+        $offer = null;
+        if (config('queue.default') === 'sync') {
+            $offer = $this->rideService->dispatchRide($ride);
+        } else {
+            \App\Jobs\DispatchRide::dispatch($ride->id)->afterCommit();
+        }
 
         // Broadcast ride requested event
         event(new RideRequested($ride));
@@ -185,7 +191,7 @@ class RideController extends Controller
             'data' => new RideResource($ride->fresh()->load('vehicleType', 'rider')),
         ];
 
-        if (!$offer) {
+        if (!$offer && config('queue.default') === 'sync') {
             $responseData['no_driver_message'] = 'No nearby eligible drivers available';
         }
 
