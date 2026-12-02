@@ -10,6 +10,7 @@ use App\Models\Ride;
 use App\Models\RiderPenalty;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -50,7 +51,7 @@ class InstaPayController extends Controller
         return InstapayConfirmation::firstOrCreate(['ride_id' => $ride->id], [
             'rider_id' => $ride->rider_id,
             'driver_id' => $ride->driver_id,
-            'amount' => (float) ($ride->actual_fare ?? $ride->agreed_fare ?? 0),
+            'amount' => max(0, (float) ($ride->actual_fare ?? $ride->agreed_fare ?? 0) - LoyaltyService::discountFor($ride)),
             'payee_number' => (string) Driver::where('id', $ride->driver_id)->value('payout_phone'),
         ]);
     }

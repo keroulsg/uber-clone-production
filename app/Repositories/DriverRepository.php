@@ -106,6 +106,9 @@ class DriverRepository
 
         return $drivers->sortBy(fn (Driver $d) => [
             min($grid->distance($origin, $grid->cell((float) $d->latitude, (float) $d->longitude)), $maxRing),
+            // Within the same 300 m band a higher loyalty tier is offered the trip first
+            (int) floor($km($d) / 0.3),
+            -((int) $d->loyalty_tier),
             $km($d),
         ])->values();
     }

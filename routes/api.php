@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\AdminController;
 use App\Http\Controllers\Api\Admin\AdminDriverController;
 use App\Http\Controllers\Api\Admin\AdminFeatureController;
 use App\Http\Controllers\Api\Admin\AdminIntercityRouteController;
+use App\Http\Controllers\Api\Admin\AdminLoyaltyController;
 use App\Http\Controllers\Api\Admin\AdminPromoCodeController;
 use App\Http\Controllers\Api\Admin\AdminRiderController;
 use App\Http\Controllers\Api\Admin\AdminServiceAreaController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Api\HexController;
 use App\Http\Controllers\Api\InstaPayController;
 use App\Http\Controllers\Api\IntercityRouteController;
 use App\Http\Controllers\Api\IntercityTripController;
+use App\Http\Controllers\Api\LoyaltyController;
 use App\Http\Controllers\Api\Notification\NotificationController;
 use App\Http\Controllers\Api\Payment\PaymentController;
 use App\Http\Controllers\Api\Rating\RatingController;
@@ -97,6 +99,13 @@ Route::prefix('v1')->group(function () {
         Route::post('rides/{id}/instapay/received', [InstaPayController::class, 'received'])->middleware('throttle:10,1,instapay');
         Route::post('rides/{id}/instapay/dispute', [InstaPayController::class, 'dispute'])->middleware('throttle:5,1,instapay-dispute');
         Route::get('rides/{id}/instapay/proof', [InstaPayController::class, 'proof']);
+
+        // Loyalty (rider and captain) and captain trip bonuses
+        Route::get('loyalty/me', [LoyaltyController::class, 'rider']);
+        Route::get('loyalty/history', [LoyaltyController::class, 'history']);
+        Route::get('driver/loyalty', [LoyaltyController::class, 'captain'])->middleware('role_or_profile:driver,App\Models\Driver');
+        Route::get('driver/bonuses/progress', [LoyaltyController::class, 'bonusProgress'])->middleware('role_or_profile:driver,App\Models\Driver');
+        Route::get('driver/bonuses/history', [LoyaltyController::class, 'bonusHistory'])->middleware('role_or_profile:driver,App\Models\Driver');
 
         Route::get('referrals/me', [ReferralController::class, 'me']);
 
@@ -368,6 +377,13 @@ Route::prefix('v1')->group(function () {
             Route::get('driver-documents/expiring', [ComplianceController::class, 'adminExpiring']);
             // Hex zones and tourism packages
             Route::get('hex-zones', [HexController::class, 'adminZones']);
+            Route::get('loyalty/config', [AdminLoyaltyController::class, 'config']);
+            Route::put('loyalty/config', [AdminLoyaltyController::class, 'updateConfig']);
+            Route::get('bonus-rules', [AdminLoyaltyController::class, 'rules']);
+            Route::post('bonus-rules', [AdminLoyaltyController::class, 'storeRule']);
+            Route::put('bonus-rules/{id}', [AdminLoyaltyController::class, 'updateRule']);
+            Route::delete('bonus-rules/{id}', [AdminLoyaltyController::class, 'deleteRule']);
+            Route::get('bonus-awards', [AdminLoyaltyController::class, 'awards']);
             Route::get('instapay-disputes', [InstaPayController::class, 'adminIndex']);
             Route::get('instapay-disputes/{id}', [InstaPayController::class, 'adminShow']);
             Route::post('instapay-disputes/{id}/resolve', [InstaPayController::class, 'adminResolve']);

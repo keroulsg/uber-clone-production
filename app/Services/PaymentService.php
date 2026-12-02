@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Repositories\RideRepository;
 use App\Repositories\VehicleTypeRepository;
 use App\Repositories\WalletRepository;
+use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Support\Facades\DB;
 
 class PaymentService
@@ -36,6 +37,8 @@ class PaymentService
         $freshFare = $this->fareCalc->calculateEstimatedFare($vehicleType, $actualDistanceKm, $actualDurationMin, $vehicle);
 
         $commissionRate = $this->fareCalc->getCommissionRate($ride->driver_pickup_distance_km);
+        // Loyalty tier: a captain with a higher tier pays fewer points of commission
+        $commissionRate = max(0.0, $commissionRate - app(LoyaltyService::class)->commissionReductionPct($ride->driver) / 100);
         $waitingFee = $ride->waiting_started_at
             ? $this->fareCalc->calculateWaitingFee(now()->diffInMinutes($ride->waiting_started_at))
             : 0;

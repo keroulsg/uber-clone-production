@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
+use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -353,6 +354,8 @@ class RideService
 
             return $lockedRide->fresh();
         });
+
+        app(LoyaltyService::class)->onRideCompleted($ride);
 
         return $ride;
     }

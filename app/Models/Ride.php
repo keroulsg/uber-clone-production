@@ -3,12 +3,24 @@
 namespace App\Models;
 
 use App\Enums\RideStatus;
+use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Ride extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::creating(function (Ride $ride) {
+            try {
+                app(LoyaltyService::class)->snapshotDiscount($ride);
+            } catch (\Throwable) {
+                // a loyalty problem must never block booking
+            }
+        });
+    }
 
     protected $fillable = [
         'booking_id',

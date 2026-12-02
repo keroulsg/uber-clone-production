@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\RideStatus;
 use App\Models\Driver;
 use App\Services\EtaService;
+use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -61,9 +62,13 @@ class RideResource extends JsonResource
                 fn () => [
                     'number' => $this->relationLoaded('driver') ? $this->driver?->payout_phone : Driver::where('id', $this->driver_id)->value('payout_phone'),
                     'accountName' => $this->relationLoaded('driver') ? $this->driver?->payout_account_name : Driver::where('id', $this->driver_id)->value('payout_account_name'),
-                    'amount' => (float) ($this->actual_fare ?? $this->agreed_fare ?? 0),
+                    'amount' => max(0, (float) ($this->actual_fare ?? $this->agreed_fare ?? 0) - LoyaltyService::discountFor($this->resource)),
                     'currency' => 'EGP',
                 ]
+            ),
+            'loyalty' => $this->when(
+                (float) $this->loyalty_discount_pct > 0,
+                fn () => ['discount' => LoyaltyService::discountFor($this->resource), 'discountPct' => (float) $this->loyalty_discount_pct]
             ),
             'routePolyline' => $this->route_polyline,
             'createdAt' => $this->created_at?->toISOString(),
