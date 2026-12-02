@@ -6,6 +6,7 @@ use App\Enums\RideStatus;
 use App\Models\Driver;
 use App\Models\HexSurgeOverride;
 use App\Models\Ride;
+use Illuminate\Support\Facades\Cache;
 
 class HexSurgeService
 {
@@ -13,6 +14,17 @@ class HexSurgeService
 
     /** Live demand (open requests) and supply (online drivers) per cell. */
     public function stats(): array
+    {
+        $ttl = (int) config('hex.stats_ttl_seconds', 0);
+        if ($ttl <= 0) {
+            return $this->computeStats();
+        }
+
+        // Many riders open the map at once: share one computed snapshot instead of hitting the database per request
+        return Cache::remember('hex:stats', $ttl, fn () => $this->computeStats());
+    }
+
+    private function computeStats(): array
     {
         $since = now()->subMinutes((int) config('hex.demand_window_min', 10));
         $cells = [];

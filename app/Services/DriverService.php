@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use App\DTOs\UpdateDriverLocationDTO;
 use App\Models\Driver;
 use App\Repositories\DriverRepository;
 use App\Repositories\VehicleRepository;
 use App\Services\Location\DriverLocationService;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class DriverService
 {

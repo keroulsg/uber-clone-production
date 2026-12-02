@@ -9,6 +9,7 @@ use App\Events\RideOfferedToDriver;
 use App\Events\RideStarted;
 use App\Jobs\DispatchRide;
 use App\Jobs\ExpireRideOffer;
+use App\Models\Driver;
 use App\Models\Notification;
 use App\Models\Ride;
 use App\Models\RideDriverOffer;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -51,6 +53,21 @@ class RideService
      * then cancels the ride.
      */
     public function dispatchRide(Ride $ride): ?RideDriverOffer
+    {
+        // One dispatcher per ride at a time, so two workers can never create two live offers
+        $lock = Cache::lock("dispatch:ride:{$ride->id}", 15);
+        if (! $lock->get()) {
+            return null;
+        }
+
+        try {
+            return $this->dispatchRideLocked($ride);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function dispatchRideLocked(Ride $ride): ?RideDriverOffer
     {
         $ride = Ride::find($ride->id);
         if (! $ride || $ride->status !== RideStatus::SearchingDriver) {
@@ -184,6 +201,22 @@ class RideService
 
     /** A driver takes the ride. Caller holds the ride lock when it needs one. */
     public function acceptRide(Ride $ride, int $driverId): Ride
+    {
+        return DB::transaction(function () use ($ride, $driverId) {
+            // Serialise on the driver row: a captain can never be assigned two live rides by racing accepts
+            Driver::where('id', $driverId)->lockForUpdate()->first();
+            $busy = Ride::where('driver_id', $driverId)->where('id', '!=', $ride->id)
+                ->whereIn('status', [RideStatus::DriverAssigned, RideStatus::DriverArrived, RideStatus::RideStarted])
+                ->exists();
+            if ($busy) {
+                throw new \RuntimeException('You already have an active ride', 409);
+            }
+
+            return $this->assignDriver($ride, $driverId);
+        });
+    }
+
+    private function assignDriver(Ride $ride, int $driverId): Ride
     {
         RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', $driverId)->update(['status' => 'accepted']);
         RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', '!=', $driverId)->update(['status' => 'rejected']);

@@ -5,8 +5,12 @@ namespace Tests\Feature;
 use App\Enums\RideStatus;
 use App\Models\AuditLog;
 use App\Models\Ride;
+use App\Models\RideDriverOffer;
+use App\Models\Rider;
 use App\Models\User;
+use App\Services\RideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Sanctum\Sanctum;
@@ -57,7 +61,7 @@ class SecurityPassTest extends TestCase
     public function test_stranger_cannot_track_a_driver_but_the_assigned_rider_can(): void
     {
         $stranger = User::factory()->create();
-        \App\Models\Rider::factory()->create(['user_id' => $stranger->id]);
+        Rider::factory()->create(['user_id' => $stranger->id]);
         Sanctum::actingAs($stranger);
         $this->getJson("/api/v1/rides/track-driver/{$this->driver->id}")->assertStatus(403);
 
@@ -67,7 +71,7 @@ class SecurityPassTest extends TestCase
     public function test_other_rider_cannot_read_or_cancel_someone_elses_ride(): void
     {
         $stranger = User::factory()->create();
-        \App\Models\Rider::factory()->create(['user_id' => $stranger->id]);
+        Rider::factory()->create(['user_id' => $stranger->id]);
         Sanctum::actingAs($stranger);
         foreach (['', '/receipt', '/bids'] as $suffix) {
             $this->assertContains($this->getJson("/api/v1/rides/{$this->ride->id}{$suffix}")->status(), [403, 404]);
@@ -135,5 +139,29 @@ class SecurityPassTest extends TestCase
     {
         $this->actAsRider();
         $this->getJson('/api/v1/payments/transactions?per_page=100000')->assertOk();
+    }
+
+    public function test_a_captain_cannot_be_assigned_two_live_rides(): void
+    {
+        $other = Ride::factory()->create([
+            'rider_id' => $this->riderUser->id, 'driver_id' => null, 'vehicle_type_id' => $this->vehicleType->id,
+            'status' => RideStatus::SearchingDriver, 'payment_method' => 'cash',
+        ]);
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionCode(409);
+        app(RideService::class)->acceptRide($other, $this->driver->id);
+    }
+
+    public function test_a_second_dispatcher_cannot_create_a_second_offer_while_the_first_holds_the_lock(): void
+    {
+        $ride = Ride::factory()->create([
+            'rider_id' => $this->riderUser->id, 'driver_id' => null, 'vehicle_type_id' => $this->vehicleType->id,
+            'status' => RideStatus::SearchingDriver, 'payment_method' => 'cash',
+        ]);
+        $held = Cache::lock("dispatch:ride:{$ride->id}", 15);
+        $this->assertTrue($held->get());
+        $this->assertNull(app(RideService::class)->dispatchRide($ride));
+        $this->assertSame(0, RideDriverOffer::where('ride_id', $ride->id)->count());
+        $held->release();
     }
 }

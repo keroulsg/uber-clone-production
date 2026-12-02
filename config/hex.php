@@ -11,6 +11,7 @@ return [
     // [demand/supply ratio at least, multiplier]. Highest matching step wins.
     'steps' => [[1.5, 1.2], [2.5, 1.5], [4.0, 1.8], [6.0, 2.2]],
     // Offer order follows hex rings around the pickup (nearest ring first). Off = pure distance order.
+    'stats_ttl_seconds' => (int) env('HEX_STATS_TTL', 10),
     'dispatch_enabled' => (bool) env('HEX_DISPATCH_ENABLED', true),
     'dispatch_rings' => 3,
 ];
