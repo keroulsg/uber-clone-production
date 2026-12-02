@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_profile' => \App\Http\Middleware\RoleOrProfile::class,
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'feature' => \App\Http\Middleware\CheckFeatureFlag::class,
+            'idempotent' => \App\Http\Middleware\Idempotent::class,
             'not_suspended' => \App\Http\Middleware\EnsureUserNotSuspended::class,
         ]);
 

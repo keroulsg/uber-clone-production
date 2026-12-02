@@ -79,11 +79,11 @@ Route::prefix('v1')->group(function () {
         // Rides (rider only via role or rider profile)
         Route::prefix('rides')->middleware('role_or_profile:rider,App\Models\Rider')->group(function () {
             Route::get('/', [RideController::class, 'index']);
-            Route::post('/', [RideController::class, 'store'])->middleware('throttle:5,1,book-ride');
+            Route::post('/', [RideController::class, 'store'])->middleware(['throttle:5,1,book-ride', 'idempotent']);
             Route::get('current', [RideController::class, 'current']);
             Route::get('track-driver/{driverId}', [RideController::class, 'trackDriver']);
             Route::get('{id}', [RideController::class, 'show']);
-            Route::post('{id}/cancel', [RideController::class, 'cancel']);
+            Route::post('{id}/cancel', [RideController::class, 'cancel'])->middleware('idempotent');
             Route::post('{id}/accept-any-driver', [RideController::class, 'acceptAnyDriver']);
         });
 
@@ -104,7 +104,7 @@ Route::prefix('v1')->group(function () {
             Route::post('{rideId}/start', [DriverRideController::class, 'start']);
             Route::post('{rideId}/arrived', [DriverRideController::class, 'arrived']);
             Route::get('{rideId}/summary', [DriverRideController::class, 'summary']);
-            Route::post('{rideId}/complete', [DriverRideController::class, 'complete']);
+            Route::post('{rideId}/complete', [DriverRideController::class, 'complete'])->middleware('idempotent');
             Route::get('current', [DriverRideController::class, 'current']);
             Route::get('history', [DriverRideController::class, 'history']);
         });
@@ -128,7 +128,7 @@ Route::prefix('v1')->group(function () {
 
             // Driver Settlements
             Route::get('settlements', [DriverSettlementController::class, 'index']);
-            Route::post('settlements', [DriverSettlementController::class, 'store']);
+            Route::post('settlements', [DriverSettlementController::class, 'store'])->middleware('idempotent');
 
             // Driver Vehicles
             Route::prefix('vehicles')->group(function () {
@@ -216,7 +216,7 @@ Route::prefix('v1')->group(function () {
             Route::get('payments/{id}', [AdminController::class, 'paymentDetail']);
             Route::get('settlements', [AdminSettlementController::class, 'index']);
             Route::get('settlements/{id}', [AdminSettlementController::class, 'show']);
-            Route::post('settlements/{id}/approve', [AdminSettlementController::class, 'approve']);
+            Route::post('settlements/{id}/approve', [AdminSettlementController::class, 'approve'])->middleware('idempotent');
             Route::post('settlements/{id}/reject', [AdminSettlementController::class, 'reject']);
             Route::get('support-tickets', [AdminController::class, 'supportTickets']);
             Route::get('users/{id}/ban-history', [AdminController::class, 'banHistory']);
