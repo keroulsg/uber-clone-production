@@ -95,4 +95,18 @@ class TwoWayRatingTest extends TestCase
         }
         $this->postJson('/api/v1/auth/login', ['email' => 'driver@test.com', 'password' => 'wrong'])->assertStatus(401);
     }
+
+    public function test_login_reports_driver_role_for_seeded_demo_accounts(): void
+    {
+        $this->app['env'] = 'local';
+        $this->seed(\Database\Seeders\DemoSeeder::class);
+        $this->seed(\Database\Seeders\DemoSeeder::class); // safe to run twice
+        $r = $this->postJson('/api/v1/auth/login', ['email' => 'driver@test.com', 'password' => 'password123'])->assertOk();
+        $this->assertContains('driver', $r->json('data.user.roles'));
+        $r->assertJsonPath('data.user.isDriver', true)->assertJsonPath('data.user.isRider', false);
+        $r = $this->postJson('/api/v1/auth/login', ['email' => 'rider@test.com', 'password' => 'password123'])->assertOk();
+        $this->assertEquals(['rider'], $r->json('data.user.roles'));
+        $r = $this->postJson('/api/v1/auth/login', ['email' => 'admin@test.com', 'password' => 'password123'])->assertOk();
+        $this->assertEquals(['admin'], $r->json('data.user.roles'));
+    }
 }

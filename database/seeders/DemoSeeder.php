@@ -35,13 +35,11 @@ class DemoSeeder extends Seeder
         ]);
 
         $admin = $this->user('admin@test.com', 'Demo Admin', '01000000001');
-        $role = Role::findOrCreate('admin', 'web');
-        if (!$admin->roles()->where('roles.id', $role->id)->exists()) {
-            $admin->roles()->attach($role->id);
-        }
+        $this->giveRole($admin, 'admin');
 
         $rider = $this->user('rider@test.com', 'Demo Rider', '01000000002');
         Rider::firstOrCreate(['user_id' => $rider->id], ['is_active' => true]);
+        $this->giveRole($rider, 'rider');
 
         $economy = VehicleType::where('slug', 'economy')->first();
         $comfort = VehicleType::where('slug', 'comfort')->first();
@@ -54,6 +52,7 @@ class DemoSeeder extends Seeder
         ];
         foreach ($drivers as [$email, $name, $phone, $lat, $lng, $type, $plate, $model]) {
             $u = $this->user($email, $name, $phone);
+            $this->giveRole($u, 'driver');
             $d = Driver::firstOrCreate(['user_id' => $u->id], [
                 'license_number' => 'LIC-' . $phone,
                 'is_online' => true, 'is_approved' => true, 'is_verified' => true, 'is_active' => true, 'status' => 'approved',
@@ -79,6 +78,14 @@ class DemoSeeder extends Seeder
                     ['destination_governorate' => $gov, 'destination_latitude' => $lat, 'destination_longitude' => $lng, 'distance_km' => $km, 'price' => $price, 'is_active' => true]
                 );
             }
+        }
+    }
+
+    private function giveRole(User $u, string $name): void
+    {
+        $role = Role::findOrCreate($name, 'web');
+        if (!$u->roles()->where('roles.id', $role->id)->exists()) {
+            $u->roles()->attach($role->id);
         }
     }
 

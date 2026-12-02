@@ -20,6 +20,14 @@ class UserResource extends JsonResource
             $avatarUrl = rtrim(config('app.url'), '/') . $path;
         }
 
+        // A user with a driver or rider profile but no role row (seeded or imported data) still reports the role
+        $roles = $this->getRoleNames()->values();
+        foreach (['driver' => \App\Models\Driver::class, 'rider' => \App\Models\Rider::class] as $name => $model) {
+            if (!$roles->contains($name) && $model::where('user_id', $this->id)->exists()) {
+                $roles->push($name);
+            }
+        }
+
         return [
             'id' => (string) $this->id,
             'name' => $this->name,
@@ -30,7 +38,9 @@ class UserResource extends JsonResource
             'gender' => $this->gender,
             'avatarUrl' => $avatarUrl,
             'isActive' => $this->is_active,
-            'roles' => $this->getRoleNames(),
+            'roles' => $roles,
+            'isDriver' => $roles->contains('driver'),
+            'isRider' => $roles->contains('rider'),
             'emailVerifiedAt' => $this->email_verified_at?->toISOString(),
             'phoneVerifiedAt' => $this->phone_verified_at?->toISOString(),
             'createdAt' => $this->created_at?->toISOString(),
