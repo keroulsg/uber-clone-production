@@ -76,6 +76,8 @@ class PaymentService
                 ['ride_id' => $ride->id, 'payment_method' => $ride->payment_method]
             );
 
+            $this->postJournal($ride, $payment, $totalFare, $commission, $driverAmount);
+
             if ($ride->payment_method === 'wallet') {
                 $riderWallet = $this->walletRepo->findByUser($ride->rider_id, true);
                 $riderBalanceBefore = $riderWallet ? (float) $riderWallet->balance : 0;
@@ -230,5 +232,33 @@ class PaymentService
         });
 
         return $payment;
+    }
+
+    /** Double-entry record of the payment, next to the existing per-user ledger. Idempotent by payment id. */
+    private function postJournal(Ride $ride, Payment $payment, float $total, float $commission, float $driverAmount): void
+    {
+        $j = app(\App\Services\LedgerPostingService::class);
+        $f = fn (float $v) => number_format($v, 2, '.', '');
+        $driverUser = $ride->driver?->user_id ?? 0;
+        if ($ride->payment_method === 'wallet') {
+            $j->post("payment-{$payment->id}", "Ride #{$ride->id} paid from wallet", [
+                ['account' => 'rider_wallets', 'type' => 'liability', 'debit' => $f($total)],
+                ['account' => 'driver_wallets', 'type' => 'liability', 'credit' => $f($driverAmount)],
+                ['account' => 'platform_commission', 'type' => 'revenue', 'credit' => $f($commission)],
+            ], 'payment', $payment->id);
+
+            return;
+        }
+        // Cash or InstaPay: the captain holds the money. He keeps his share and owes the commission.
+        $held = "cash_held_by_driver:{$driverUser}";
+        $j->post("payment-{$payment->id}", "Ride #{$ride->id} collected by captain ({$ride->payment_method})", [
+            ['account' => $held, 'type' => 'asset', 'debit' => $f($total), 'user_id' => $driverUser ?: null],
+            ['account' => 'platform_commission', 'type' => 'revenue', 'credit' => $f($commission)],
+            ['account' => "driver_earnings:{$driverUser}", 'type' => 'liability', 'credit' => $f($driverAmount), 'user_id' => $driverUser ?: null],
+        ], 'payment', $payment->id);
+        $j->post("payment-{$payment->id}-driver-share", "Ride #{$ride->id} captain keeps his share", [
+            ['account' => "driver_earnings:{$driverUser}", 'type' => 'liability', 'debit' => $f($driverAmount), 'user_id' => $driverUser ?: null],
+            ['account' => $held, 'type' => 'asset', 'credit' => $f($driverAmount), 'user_id' => $driverUser ?: null],
+        ], 'payment', $payment->id);
     }
 }

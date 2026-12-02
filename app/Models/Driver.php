@@ -11,6 +11,9 @@ class Driver extends Model
 
     protected $fillable = [
         'user_id',
+        'license_expires_at',
+        'vehicle_registration_expires_at',
+        'insurance_expires_at',
         'license_number',
         'is_online',
         'accepts_intercity',
@@ -47,6 +50,10 @@ class Driver extends Model
     {
         return [
             'is_online' => 'boolean',
+            'license_expires_at' => 'date',
+            'vehicle_registration_expires_at' => 'date',
+            'insurance_expires_at' => 'date',
+            'expiry_notices' => 'array',
             'accepts_intercity' => 'boolean',
             'is_approved' => 'boolean',
             'is_verified' => 'boolean',

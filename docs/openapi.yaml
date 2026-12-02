@@ -384,6 +384,35 @@ paths:
       summary: Double-entry trial balance (total debit equals total credit)
       responses:
         '200': {description: Balance}
+  /penalties/me:
+    get:
+      summary: Cancellation fees the rider owes (cash/InstaPay launch records the fee instead of blocking the cancel)
+      responses:
+        '200': {description: "{owed, items[]}"}
+  /driver/documents/expiry:
+    get:
+      summary: Captain document expiry dates and days left
+      responses:
+        '200': {description: Dates}
+    post:
+      summary: Set license_expires_at, vehicle_registration_expires_at, insurance_expires_at. Reminders at 30, 7, 1 days and once expired (notification type document_expiry).
+      responses:
+        '200': {description: Saved}
+  /admin/rider-penalties:
+    get:
+      summary: Rider cancellation fees (filter status)
+      responses:
+        '200': {description: List}
+  /admin/rider-penalties/{id}/settle:
+    post:
+      summary: Mark a fee collected or waived (body status)
+      responses:
+        '200': {description: Settled}
+  /admin/driver-documents/expiring:
+    get:
+      summary: Captains with a document expiring within days (default 30) or expired
+      responses:
+        '200': {description: List}
   /rides/{id}/cancel:
     post:
       summary: Rider cancels

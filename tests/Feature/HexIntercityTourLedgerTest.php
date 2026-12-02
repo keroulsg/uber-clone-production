@@ -114,6 +114,13 @@ class HexIntercityTourLedgerTest extends TestCase
         $this->getJson('/api/v1/intercity/trips')->assertOk()->assertJsonPath('data.0.seats_left', 2);
     }
 
+    public function test_instapay_booking_refused_when_captain_has_no_number(): void
+    {
+        $t = $this->trip();
+        $this->actAsRider()->postJson("/api/v1/intercity/trips/{$t->id}/book", ['kind' => 'seat', 'payment_method' => 'instapay'])->assertStatus(422)->assertJsonPath('code', 'INSTAPAY_NUMBER_MISSING');
+        $this->assertEquals(0, $t->fresh()->seats_booked);
+    }
+
     public function test_instapay_booking_shows_captain_number_and_late_cancel_is_refused(): void
     {
         $this->driver->update(['payout_phone' => '01012345678']);

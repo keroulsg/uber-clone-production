@@ -72,6 +72,17 @@ class HexGrid
         return $out;
     }
 
+    /** Number of hex steps between two cells. */
+    public function distance(string $a, string $b): int
+    {
+        [$q1, $r1] = $this->parse($a);
+        [$q2, $r2] = $this->parse($b);
+        $dq = $q1 - $q2;
+        $dr = $r1 - $r2;
+
+        return (int) max(abs($dq), abs($dr), abs($dq + $dr));
+    }
+
     public function isValid(string $cell): bool
     {
         return (bool) preg_match('/^-?\d{1,6}:-?\d{1,6}$/', $cell);

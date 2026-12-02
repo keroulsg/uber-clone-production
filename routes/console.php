@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 
 \Illuminate\Support\Facades\Schedule::command('rides:release-scheduled')->everyMinute()->withoutOverlapping();
 \Illuminate\Support\Facades\Schedule::command('rides:generate-recurring')->hourly()->withoutOverlapping();
+\Illuminate\Support\Facades\Schedule::command('drivers:expiry-reminders')->dailyAt('09:00')->timezone('Africa/Cairo')->withoutOverlapping();

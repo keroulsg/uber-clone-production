@@ -64,6 +64,9 @@ class IntercityTripController extends Controller
                 if ((int) $trip->driver_id === (int) Driver::where('user_id', $request->user()->id)->value('id')) {
                     abort(response()->json(['success' => false, 'message' => 'You cannot book your own trip'], 422));
                 }
+                if ($d['payment_method'] === 'instapay' && !Driver::where('id', $trip->driver_id)->value('payout_phone')) {
+                    abort(response()->json(['success' => false, 'code' => 'INSTAPAY_NUMBER_MISSING', 'message' => 'This captain has no InstaPay number. Pay by cash.'], 422));
+                }
                 if ($d['kind'] === 'seat') {
                     if ($trip->seats_booked + $qty > $trip->seats_total) {
                         abort(response()->json(['success' => false, 'code' => 'NO_SEATS', 'message' => 'Not enough seats left'], 409));
@@ -169,7 +172,7 @@ class IntercityTripController extends Controller
         if ((float) $d['price_per_seat'] > (float) $route->price) {
             return response()->json(['success' => false, 'message' => 'Seat price cannot exceed the whole-car price for the route'], 422);
         }
-        $t = IntercityTrip::create($d + ['driver_id' => $driver->id]);
+        $t = IntercityTrip::create($d + ['driver_id' => $driver->id])->refresh();
 
         return response()->json(['success' => true, 'data' => $this->fmt($t->load('route.originArea', 'driver.user'))], 201);
     }
@@ -203,11 +206,28 @@ class IntercityTripController extends Controller
     public function driverComplete(int $id, Request $request): JsonResponse
     {
         return DB::transaction(function () use ($id, $request) {
-            $t = IntercityTrip::where('id', $id)->where('driver_id', $this->driver($request)?->id)->lockForUpdate()->first();
+            $t = IntercityTrip::with('driver')->where('id', $id)->where('driver_id', $this->driver($request)?->id)->lockForUpdate()->first();
             if (!$t || $t->status !== 'open') {
                 return response()->json(['success' => false, 'message' => 'Trip not found or closed'], 404);
             }
-            $t->bookings()->where('status', 'confirmed')->update(['status' => 'completed']);
+            $rate = (float) (\App\Models\Setting::cached('intercity_commission_rate', 10)) / 100;
+            $dUser = (int) ($t->driver?->user_id ?? 0);
+            foreach ($t->bookings()->where('status', 'confirmed')->get() as $b) {
+                $total = (string) $b->price;
+                $comm = bcmul($total, (string) $rate, 2);
+                $j = app(\App\Services\LedgerPostingService::class);
+                $held = "cash_held_by_driver:{$dUser}";
+                $j->post("intercity-booking-{$b->id}", "Intercity {$b->kind} booking #{$b->id} collected by captain", [
+                    ['account' => $held, 'type' => 'asset', 'debit' => $total, 'user_id' => $dUser ?: null],
+                    ['account' => 'platform_commission', 'type' => 'revenue', 'credit' => $comm],
+                    ['account' => "driver_earnings:{$dUser}", 'type' => 'liability', 'credit' => bcsub($total, $comm, 2), 'user_id' => $dUser ?: null],
+                ], 'intercity_booking', $b->id);
+                $j->post("intercity-booking-{$b->id}-driver-share", "Intercity booking #{$b->id} captain keeps his share", [
+                    ['account' => "driver_earnings:{$dUser}", 'type' => 'liability', 'debit' => bcsub($total, $comm, 2), 'user_id' => $dUser ?: null],
+                    ['account' => $held, 'type' => 'asset', 'credit' => bcsub($total, $comm, 2), 'user_id' => $dUser ?: null],
+                ], 'intercity_booking', $b->id);
+                $b->update(['status' => 'completed']);
+            }
             $t->update(['status' => 'completed']);
 
             return response()->json(['success' => true]);

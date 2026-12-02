@@ -91,6 +91,13 @@ class AdminSettlementController extends Controller
                 }
             }
 
+            $driverUserId = Driver::where('id', $settlement->driver_id)->value('user_id') ?? 0;
+            $amt = number_format((float) $settlement->amount, 2, '.', '');
+            app(\App\Services\LedgerPostingService::class)->post("settlement-{$settlement->id}", "Captain commission settlement #{$settlement->id}", [
+                ['account' => 'platform_instapay', 'type' => 'asset', 'debit' => $amt],
+                ['account' => "cash_held_by_driver:{$driverUserId}", 'type' => 'asset', 'credit' => $amt, 'user_id' => $driverUserId ?: null],
+            ], 'settlement', $settlement->id);
+
             $settlement->update([
                 'status' => 'approved',
                 'reviewed_by' => $request->user()->id,

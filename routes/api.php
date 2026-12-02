@@ -99,6 +99,8 @@ Route::prefix('v1')->group(function () {
         Route::get('tours/bookings', [\App\Http\Controllers\Api\TourController::class, 'mine'])->middleware('role_or_profile:rider,App\Models\Rider');
         Route::post('tours/bookings/{id}/cancel', [\App\Http\Controllers\Api\TourController::class, 'cancel'])->middleware('role_or_profile:rider,App\Models\Rider');
 
+        Route::get('penalties/me', [\App\Http\Controllers\Api\ComplianceController::class, 'myPenalties']);
+
         // Push device tokens (registry only, no sender yet)
         Route::post('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'store']);
         Route::delete('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'destroy']);
@@ -162,6 +164,8 @@ Route::prefix('v1')->group(function () {
             Route::post('intercity-trips/{id}/cancel', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverCancel']);
             Route::post('intercity-trips/{id}/complete', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverComplete']);
             Route::get('tour-bookings', [\App\Http\Controllers\Api\TourController::class, 'driverMine']);
+            Route::get('documents/expiry', [\App\Http\Controllers\Api\ComplianceController::class, 'myExpiry']);
+            Route::post('documents/expiry', [\App\Http\Controllers\Api\ComplianceController::class, 'setExpiry']);
             Route::get('profile', [DriverController::class, 'show']);
             Route::post('profile', [DriverController::class, 'update']);
             Route::post('toggle-online', [DriverController::class, 'toggleOnlineStatus']);
@@ -333,6 +337,9 @@ Route::prefix('v1')->group(function () {
             Route::put('intercity-routes/{id}', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'update']);
             Route::delete('intercity-routes/{id}', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'destroy']);
 
+            Route::get('rider-penalties', [\App\Http\Controllers\Api\ComplianceController::class, 'adminPenalties']);
+            Route::post('rider-penalties/{id}/settle', [\App\Http\Controllers\Api\ComplianceController::class, 'adminSettlePenalty']);
+            Route::get('driver-documents/expiring', [\App\Http\Controllers\Api\ComplianceController::class, 'adminExpiring']);
             // Hex zones and tourism packages
             Route::get('hex-zones', [\App\Http\Controllers\Api\HexController::class, 'adminZones']);
             Route::post('hex-zones/override', [\App\Http\Controllers\Api\HexController::class, 'adminOverride']);

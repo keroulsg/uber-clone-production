@@ -608,6 +608,19 @@ class RideController extends Controller
                             ]);
 
                             // Record penalty via wallet/ledger
+                            if (!config('payments.wallet_enabled')) {
+                                // Cash and InstaPay launch: no wallet to charge. Record the fee as owed, never trap the rider in the ride.
+                                \App\Models\RiderPenalty::create([
+                                    'rider_id' => $request->user()->id, 'ride_id' => $lockedRide->id,
+                                    'amount' => $penaltyAmount, 'reason' => 'Late cancellation, captain at pickup',
+                                ]);
+                                $penaltyApplied = true;
+                                Notification::create([
+                                    'type' => 'cancellation_fee', 'notifiable_type' => \App\Models\User::class, 'notifiable_id' => $request->user()->id,
+                                    'data' => ['ride_id' => $lockedRide->id, 'amount' => $penaltyAmount, 'message' => "A cancellation fee of {$penaltyAmount} EGP is owed for ride #{$lockedRide->booking_id}."],
+                                ]);
+                                goto cancel_now;
+                            }
                             $wallet = \App\Models\Wallet::where('user_id', $request->user()->id)->lockForUpdate()->first();
                             if (!$wallet || $wallet->balance < $penaltyAmount) {
                                 throw new \RuntimeException('Insufficient wallet balance to cover the cancellation fee.', 422);
@@ -657,6 +670,7 @@ class RideController extends Controller
                     }
                 }
 
+                cancel_now:
                 $updatedRide = $this->rideService->cancelRide(
                     $id,
                     $reasonText,

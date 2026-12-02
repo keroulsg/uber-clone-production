@@ -182,8 +182,13 @@ class RideService
         RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', $driverId)->update(['status' => 'accepted']);
         RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', '!=', $driverId)->update(['status' => 'rejected']);
 
+        // The rider must see which car is coming: prefer the active car of the requested class
+        $vehicles = \App\Models\Vehicle::where('driver_id', $driverId)->where('is_active', true)->where('status', 'active')->get();
+        $vehicle = $vehicles->firstWhere('vehicle_type_id', $ride->vehicle_type_id) ?? $vehicles->first();
+
         $ride->update([
             'driver_id' => $driverId,
+            'vehicle_id' => $vehicle?->id,
             'status' => RideStatus::DriverAssigned,
         ]);
 

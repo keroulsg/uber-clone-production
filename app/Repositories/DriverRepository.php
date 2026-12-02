@@ -88,7 +88,21 @@ class DriverRepository
             $drivers = $drivers->reject(fn(Driver $d) => in_array($d->id, $excludedDriverIds));
         }
 
-        return $drivers->sortBy(fn(Driver $d) => $distances[$d->id] ?? $this->haversine($pickupLat, $pickupLng, $d->latitude, $d->longitude))->values();
+        $km = fn(Driver $d) => $distances[$d->id] ?? $this->haversine($pickupLat, $pickupLng, $d->latitude, $d->longitude);
+        if (!config('hex.dispatch_enabled', true)) {
+            return $drivers->sortBy($km)->values();
+        }
+
+        // Hex dispatch: captains in the pickup hex first, then ring by ring, nearest first inside a ring.
+        // Anyone farther than the ring limit still follows, so the old radius search stays the fallback.
+        $grid = app(\App\Services\Hex\HexGrid::class);
+        $origin = $grid->cell($pickupLat, $pickupLng);
+        $maxRing = (int) config('hex.dispatch_rings', 3) + 1;
+
+        return $drivers->sortBy(fn(Driver $d) => [
+            min($grid->distance($origin, $grid->cell((float) $d->latitude, (float) $d->longitude)), $maxRing),
+            $km($d),
+        ])->values();
     }
 
     private function haversine(float $lat1, float $lng1, float $lat2, float $lng2): float
