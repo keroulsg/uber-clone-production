@@ -424,6 +424,84 @@ class RideController extends Controller
         ]);
     }
 
+    /** One call for the ride-type cards: fare, pickup ETA and driver count for every active vehicle type. */
+    public function estimateAll(Request $request): JsonResponse
+    {
+        $request->validate([
+            'pickup_latitude' => 'required|numeric|between:-90,90',
+            'pickup_longitude' => 'required|numeric|between:-180,180',
+            'destination_latitude' => 'required|numeric|between:-90,90',
+            'destination_longitude' => 'required|numeric|between:-180,180',
+            'is_female' => 'nullable|boolean',
+        ]);
+        $pLat = (float) $request->input('pickup_latitude');
+        $pLng = (float) $request->input('pickup_longitude');
+        $dLat = (float) $request->input('destination_latitude');
+        $dLng = (float) $request->input('destination_longitude');
+
+        $areas = app(\App\Services\ServiceAreaService::class);
+        foreach ([['Pickup', $pLat, $pLng], ['Destination', $dLat, $dLng]] as [$label, $lat, $lng]) {
+            if (!$areas->contains($lat, $lng)) {
+                return response()->json(['success' => false, 'error_code' => 'OUTSIDE_SERVICE_AREA', 'message' => "{$label} is outside our service area (Cairo and Giza)."], 422);
+            }
+        }
+
+        $quotes = app(\App\Services\FareQuoteService::class);
+        $eta = app(\App\Services\EtaService::class);
+        $neg = app(\App\Services\NegotiationService::class);
+        $types = [];
+        $tooFar = false;
+        foreach (\App\Models\VehicleType::where('is_active', true)->orderBy('id')->get() as $vt) {
+            $q = $quotes->quote($vt, $pLat, $pLng, $dLat, $dLng, (bool) $request->input('is_female', false));
+            if ($q['distance_km'] > (float) config('routing.max_local_trip_km', 80)) {
+                $tooFar = true;
+                break;
+            }
+            $near = $eta->nearestFor($pLat, $pLng, $vt->id);
+            $types[] = [
+                'vehicle_type_id' => $vt->id,
+                'name' => $vt->name,
+                'slug' => $vt->slug,
+                'seating_capacity' => $vt->seating_capacity,
+                'fare' => $q['fare']['total_fare'],
+                'distance_km' => $q['distance_km'],
+                'duration_min' => $q['duration_min'],
+                'surge_multiplier' => $q['surge_multiplier'],
+                'eta_min' => $near['eta_min'],
+                'nearby_drivers' => $near['nearby_count'],
+                'negotiation' => $neg->bounds((float) $q['fare']['total_fare']),
+            ];
+        }
+        if ($tooFar) {
+            return response()->json(['success' => false, 'message' => 'Pickup and destination are too far apart for a local trip'], 422);
+        }
+
+        return response()->json(['success' => true, 'data' => ['vehicle_types' => $types]]);
+    }
+
+    /** Anonymous nearby cars for the rider's map. No ids, names or plates. */
+    public function nearbyDrivers(Request $request): JsonResponse
+    {
+        $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'vehicle_type_id' => 'nullable|exists:vehicle_types,id',
+        ]);
+        $lat = (float) $request->input('latitude');
+        $lng = (float) $request->input('longitude');
+        $radius = (float) config('dispatch.eta_radius_km', 10);
+
+        $drivers = $request->filled('vehicle_type_id')
+            ? app(\App\Repositories\DriverRepository::class)->findEligibleForRide($lat, $lng, (int) $request->input('vehicle_type_id'))
+            : app(\App\Repositories\DriverRepository::class)->findNearby($lat, $lng, $radius);
+
+        $cars = $drivers->filter(fn ($d) => $d->latitude !== null)->take(20)->map(fn ($d) => [
+            'lat' => round((float) $d->latitude, 4), 'lng' => round((float) $d->longitude, 4),
+        ])->values();
+
+        return response()->json(['success' => true, 'data' => $cars]);
+    }
+
     public function cancel(int $id, CancelRideRequest $request): JsonResponse
     {
         try {

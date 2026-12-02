@@ -26,16 +26,35 @@ class RideOfferedToDriver implements ShouldBroadcast
         return 'ride.offer';
     }
 
+    /** Everything the driver's request card needs: pickup distance/ETA, trip size, rider, countdown. */
+    public static function payloadFor(\App\Models\Ride $ride, ?\App\Models\Driver $driver, int $expiresIn): array
+    {
+        $eta = $driver && $driver->latitude !== null
+            ? app(\App\Services\EtaService::class)->minutes((float) $driver->latitude, (float) $driver->longitude, (float) $ride->pickup_latitude, (float) $ride->pickup_longitude)
+            : null;
+        $rider = $ride->rider;
+        $riderProfile = $rider ? \App\Models\Rider::where('user_id', $rider->id)->first() : null;
+
+        return [
+            'ride_id' => $ride->id,
+            'pickup' => ['address' => $ride->pickup_address, 'lat' => (float) $ride->pickup_latitude, 'lng' => (float) $ride->pickup_longitude],
+            'destination' => ['address' => $ride->destination_address, 'lat' => (float) $ride->destination_latitude, 'lng' => (float) $ride->destination_longitude],
+            'trip_type' => $ride->trip_type ?? 'local',
+            'fare_mode' => $ride->fare_mode ?? 'fixed',
+            'fare' => (float) ($ride->fare_mode === 'negotiated' ? $ride->offered_fare : $ride->agreed_fare),
+            'payment_method' => $ride->payment_method,
+            'trip_distance_km' => $ride->estimated_distance !== null ? (float) $ride->estimated_distance : null,
+            'trip_duration_min' => $ride->estimated_duration,
+            'pickup_distance_km' => $eta['km'] ?? null,
+            'pickup_eta_min' => $eta['min'] ?? null,
+            'rider' => $rider ? ['name' => $rider->name, 'rating' => $riderProfile?->average_rating !== null ? (float) $riderProfile->average_rating : null] : null,
+            'expires_in_seconds' => $expiresIn,
+            'expires_at' => now()->addSeconds($expiresIn)->toIso8601String(),
+        ];
+    }
+
     public function broadcastWith(): array
     {
-        return [
-            'ride_id' => $this->ride->id,
-            'pickup' => ['address' => $this->ride->pickup_address, 'lat' => (float) $this->ride->pickup_latitude, 'lng' => (float) $this->ride->pickup_longitude],
-            'destination' => ['address' => $this->ride->destination_address, 'lat' => (float) $this->ride->destination_latitude, 'lng' => (float) $this->ride->destination_longitude],
-            'fare_mode' => $this->ride->fare_mode ?? 'fixed',
-            'fare' => (float) ($this->ride->fare_mode === 'negotiated' ? $this->ride->offered_fare : $this->ride->agreed_fare),
-            'payment_method' => $this->ride->payment_method,
-            'expires_in_seconds' => $this->expiresInSeconds,
-        ];
+        return self::payloadFor($this->ride, \App\Models\Driver::find($this->driverId), $this->expiresInSeconds);
     }
 }

@@ -92,6 +92,8 @@ Route::prefix('v1')->group(function () {
         Route::delete('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'destroy']);
 
         // Fare estimate (available to all authenticated users)
+        Route::post('rides/estimate-all', [RideController::class, 'estimateAll'])->middleware('throttle:30,1,estimate-all');
+        Route::get('rides/nearby-drivers', [RideController::class, 'nearbyDrivers'])->middleware('throttle:60,1,nearby-drivers');
         Route::post('rides/estimate-fare', [RideController::class, 'estimateFare'])->middleware('throttle:30,1,estimate-fare');
 
         // Recent completed ride pending rating (rider or driver)

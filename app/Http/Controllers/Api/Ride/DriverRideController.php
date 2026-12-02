@@ -51,6 +51,9 @@ class DriverRideController extends Controller
             ->where('status', 'pending')
             ->pluck('ride_id');
 
+        $offerAges = \App\Models\RideDriverOffer::where('driver_id', $driver->id)->where('status', 'pending')->get()
+            ->mapWithKeys(fn ($o) => [$o->ride_id => (int) $o->created_at->diffInSeconds(now())])->all();
+
         $rides = \App\Models\Ride::with('rider', 'vehicleType')
             ->whereIn('id', $offerRideIds)
             ->where('status', \App\Enums\RideStatus::SearchingDriver)
@@ -60,6 +63,12 @@ class DriverRideController extends Controller
         return response()->json([
             'success' => true,
             'data' => RideResource::collection($rides),
+            // Same card payload the realtime ride.offer event carries, so a restarted app can rebuild its request screen
+            'offers' => $rides->map(function ($r) use ($driver) {
+                $left = (int) max(1, $this->rideService->offerTtl($r) - ($offerAges[$r->id] ?? 0));
+
+                return \App\Events\RideOfferedToDriver::payloadFor($r, $driver, $left);
+            })->values(),
         ]);
     }
 

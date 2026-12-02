@@ -499,3 +499,12 @@ paths:
     get: { summary: "My scheduled rides. Book one with POST /rides and scheduled_at (ISO 8601, 15 min to 7 days ahead). Status 'scheduled' until about 10 min before pickup, then 'searching_driver'. Cancel with POST /rides/{id}/cancel. 422 SCHEDULE_OUT_OF_RANGE or TOO_MANY_SCHEDULED (max 5).", responses: { '200': { description: List of rides } } }
   /ratings/rider/{riderId}:
     get: { summary: "Ratings a rider received. Only that rider or admins (403 otherwise). One rating per ride per side (409 on repeat).", parameters: [{ name: riderId, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: List }, '403': { description: Forbidden } } }
+
+  /rides/estimate-all:
+    post:
+      summary: "Ride-type cards in one call. Body pickup_latitude/longitude, destination_latitude/longitude, is_female?. Returns data.vehicle_types[{vehicle_type_id,name,slug,seating_capacity,fare,distance_km,duration_min,surge_multiplier,eta_min (null when no driver),nearby_drivers,negotiation{min,max}}]."
+      responses: { '200': { description: OK }, '422': { description: OUTSIDE_SERVICE_AREA or too far } }
+  /rides/nearby-drivers:
+    get:
+      summary: "Anonymous cars for the rider map. ?latitude&longitude&vehicle_type_id?. Returns up to 20 [{lat,lng}], no ids."
+      responses: { '200': { description: OK } }

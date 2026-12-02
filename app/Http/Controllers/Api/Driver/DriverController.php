@@ -145,7 +145,7 @@ class DriverController extends Controller
 
         $now = now();
         $todayEarnings = (float) (clone $allPayments)->whereDate('paid_at', $now->toDateString())->sum('driver_amount');
-        $weekEarnings = (float) (clone $allPayments)->whereBetween('paid_at', [$now->startOfWeek()->toDateString(), $now->endOfWeek()->toDateString()])->sum('driver_amount');
+        $weekEarnings = (float) (clone $allPayments)->whereBetween('paid_at', [$now->copy()->startOfWeek()->toDateString(), $now->copy()->endOfWeek()->toDateString()])->sum('driver_amount');
         $monthEarnings = (float) (clone $allPayments)->whereMonth('paid_at', $now->month)->whereYear('paid_at', $now->year)->sum('driver_amount');
 
         $recentTransactions = $allPayments->latest()->take(10)->get()->map(fn($p) => [
@@ -171,6 +171,9 @@ class DriverController extends Controller
                 'weekly' => $weekEarnings,
                 'monthly' => $monthEarnings,
                 'total' => $totalEarnings,
+                'todayTrips' => (clone $allPayments)->whereDate('paid_at', $now->toDateString())->count(),
+                'weeklyTrips' => (clone $allPayments)->whereBetween('paid_at', [$now->copy()->startOfWeek()->toDateString(), $now->copy()->endOfWeek()->toDateString()])->count(),
+                'totalTrips' => (clone $allPayments)->count(),
                 'cashCollected' => $cashCollected,
                 'walletEarnings' => $walletEarnings,
                 'currentBalance' => (float) $driver->current_balance,
@@ -436,7 +439,7 @@ class DriverController extends Controller
 
         $now = now();
         $todayEarnings = (float) (clone $allCompletedPayments)->whereDate('paid_at', $now->toDateString())->sum('driver_amount');
-        $weekEarnings = (float) (clone $allCompletedPayments)->whereBetween('paid_at', [$now->startOfWeek()->toDateString(), $now->endOfWeek()->toDateString()])->sum('driver_amount');
+        $weekEarnings = (float) (clone $allCompletedPayments)->whereBetween('paid_at', [$now->copy()->startOfWeek()->toDateString(), $now->copy()->endOfWeek()->toDateString()])->sum('driver_amount');
 
         $unpaidDebts = DriverDebt::where('driver_id', $driver->id)->whereNull('paid_at');
         $debts = [
@@ -444,7 +447,7 @@ class DriverController extends Controller
             'unpaid_commission' => (float) (clone $unpaidDebts)->where('type', 'commission')->sum('amount'),
             'cash_change_liability' => (float) (clone $unpaidDebts)->where('type', 'cash_change_liability')->sum('amount'),
             'today_commission' => (float) (clone $unpaidDebts)->where('type', 'commission')->whereDate('created_at', $now->toDateString())->sum('amount'),
-            'weekly_commission' => (float) (clone $unpaidDebts)->where('type', 'commission')->whereBetween('created_at', [$now->startOfWeek()->toDateString(), $now->endOfWeek()->toDateString()])->sum('amount'),
+            'weekly_commission' => (float) (clone $unpaidDebts)->where('type', 'commission')->whereBetween('created_at', [$now->copy()->startOfWeek()->toDateString(), $now->copy()->endOfWeek()->toDateString()])->sum('amount'),
             'monthly_commission' => (float) (clone $unpaidDebts)->where('type', 'commission')->whereMonth('created_at', $now->month)->sum('amount'),
             'last_debt_at' => DriverDebt::where('driver_id', $driver->id)->latest()->first()?->created_at?->toISOString(),
         ];
