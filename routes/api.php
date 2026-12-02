@@ -27,8 +27,8 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->name('login')->middleware('throttle:10,1,login');
     Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1,forgot-password');
     Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1,reset-password');
-    Route::post('auth/send-otp', [AuthController::class, 'sendOtp']);
-    Route::post('auth/verify-otp', [AuthController::class, 'verifyOtp']);
+    Route::post('auth/send-otp', [AuthController::class, 'sendOtp'])->middleware('throttle:5,1,send-otp');
+    Route::post('auth/verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1,verify-otp');
 
     // Vehicle types (public)
     Route::get('vehicle-types', [VehicleController::class, 'types']);

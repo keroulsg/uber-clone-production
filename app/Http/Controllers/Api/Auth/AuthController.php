@@ -12,6 +12,8 @@ use App\Http\Requests\ChangePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Services\AuthService;
+use App\Services\Otp\OtpService;
+use App\Services\Otp\OtpProviderUnavailable;
 use App\DTOs\RegisterUserDTO;
 use App\DTOs\LoginDTO;
 use Illuminate\Http\JsonResponse;
@@ -96,14 +98,38 @@ class AuthController extends Controller
 
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
+        [$channel, $identifier] = OtpService::normalizeIdentifier($request->input('phone'), $request->input('email'));
+
+        try {
+            app(OtpService::class)->sender($channel); // 503 for everyone when no provider exists
+            if ($this->findUser($channel, $identifier)) {
+                app(OtpService::class)->send($channel, $identifier, 'password_reset');
+            }
+        } catch (OtpProviderUnavailable $e) {
+            return $this->otpUnavailable($e);
+        }
+
+        // Same answer whether or not the account exists
         return response()->json([
             'success' => true,
-            'message' => 'If the account exists, a reset link has been sent',
+            'message' => 'If the account exists, a verification code has been sent',
         ]);
     }
 
     public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
+        [$channel, $identifier] = OtpService::normalizeIdentifier($request->input('phone'), $request->input('email'));
+
+        $user = $this->findUser($channel, $identifier);
+        $valid = app(OtpService::class)->verify($identifier, 'password_reset', (string) $request->input('token'));
+
+        if (!$user || !$valid) {
+            return response()->json(['success' => false, 'message' => 'Invalid or expired code'], 422);
+        }
+
+        $user->update(['password' => $request->input('password')]);
+        $user->tokens()->delete();
+
         return response()->json([
             'success' => true,
             'message' => 'Password reset successfully',
@@ -112,18 +138,68 @@ class AuthController extends Controller
 
     public function sendOtp(Request $request): JsonResponse
     {
+        $request->validate([
+            'phone' => 'required_without:email|string|max:32',
+            'email' => 'required_without:phone|email',
+        ]);
+
+        [$channel, $identifier] = OtpService::normalizeIdentifier($request->input('phone'), $request->input('email'));
+
+        try {
+            app(OtpService::class)->sender($channel);
+            if ($this->findUser($channel, $identifier)) {
+                app(OtpService::class)->send($channel, $identifier, 'phone_verification');
+            }
+        } catch (OtpProviderUnavailable $e) {
+            return $this->otpUnavailable($e);
+        }
+
         return response()->json([
             'success' => true,
-            'message' => 'OTP sent successfully',
+            'message' => 'If the account exists, a verification code has been sent',
         ]);
     }
 
     public function verifyOtp(VerifyOtpRequest $request): JsonResponse
     {
+        [$channel, $identifier] = OtpService::normalizeIdentifier($request->input('phone'), $request->input('email'));
+
+        $valid = app(OtpService::class)->verify($identifier, 'phone_verification', (string) $request->input('otp'));
+        $user = $valid ? $this->findUser($channel, $identifier) : null;
+
+        if (!$valid || !$user) {
+            return response()->json(['success' => false, 'message' => 'Invalid or expired code'], 422);
+        }
+
+        if ($channel === 'phone' && !$user->phone_verified_at) {
+            $user->forceFill(['phone_verified_at' => now()])->save();
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'OTP verified successfully',
         ]);
+    }
+
+    private function findUser(string $channel, string $identifier): ?\App\Models\User
+    {
+        if ($channel === 'email') {
+            return \App\Models\User::where('email', $identifier)->first();
+        }
+
+        $variants = array_unique([$identifier, ltrim($identifier, '+'), substr($identifier, 2)]);
+
+        return \App\Models\User::whereIn('phone', $variants)->first();
+    }
+
+    private function otpUnavailable(OtpProviderUnavailable $e): JsonResponse
+    {
+        \Illuminate\Support\Facades\Log::error('OTP provider unavailable', ['error' => $e->getMessage()]);
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Verification codes are temporarily unavailable. Please try again later.',
+        ], 503);
     }
 
     public function getSettings(Request $request): JsonResponse
