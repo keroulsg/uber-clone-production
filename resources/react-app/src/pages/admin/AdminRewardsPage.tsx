@@ -56,8 +56,8 @@ export default function AdminRewardsPage() {
         <CardHeader><CardTitle>Add a rule</CardTitle></CardHeader>
         <CardContent className="grid gap-2 md:grid-cols-4 text-sm">
           {[['name', 'Name'], ['name_ar', 'Arabic name'], ['target_trips', 'Trips needed'], ['reward_amount', 'Reward (EGP)'], ['peak_start', 'Peak from (HH:MM)'], ['peak_end', 'Peak to (HH:MM)'], ['min_rating', 'Min rating'], ['min_acceptance_rate', 'Min acceptance %']].map(([k, label]) => (
-            <label key={k} className="flex flex-col gap-1">{label}<input className="rounded border px-2 py-1" value={form[k]} onChange={num(k)} /></label>))}
-          <label className="flex flex-col gap-1">Period<select className="rounded border px-2 py-1" value={form.period} onChange={num('period')}><option value="daily">Daily</option><option value="weekly">Weekly (Sat to Fri)</option></select></label>
+            <label key={k} className="flex flex-col gap-1">{label}<input className="rounded border bg-background text-foreground px-2 py-1" value={form[k]} onChange={num(k)} /></label>))}
+          <label className="flex flex-col gap-1">Period<select className="rounded border bg-background text-foreground px-2 py-1" value={form.period} onChange={num('period')}><option value="daily">Daily</option><option value="weekly">Weekly (Sat to Fri)</option></select></label>
           <div className="flex items-end"><Button onClick={() => addRule.mutate()}>Add rule</Button></div>
         </CardContent>
       </Card>

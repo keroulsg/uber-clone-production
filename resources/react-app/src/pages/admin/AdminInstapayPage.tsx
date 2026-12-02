@@ -46,7 +46,7 @@ export default function AdminInstapayPage() {
                   {r.status === 'disputed' && <><Button size="sm" onClick={() => resolve.mutate({ id: r.id, outcome: 'paid' })}>Paid</Button>
                     <Button size="sm" variant="outline" onClick={() => resolve.mutate({ id: r.id, outcome: 'unpaid' })}>Not paid</Button></>}</td></tr>))}
               {!rows.length && <tr><td colSpan={7} className="py-3 text-muted-foreground">Nothing here.</td></tr>}</tbody></table>
-          <label className="mt-3 flex flex-col gap-1 text-sm">Note for the decision (optional)<input className="rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></label>
+          <label className="mt-3 flex flex-col gap-1 text-sm">Note for the decision (optional)<input className="rounded border bg-background text-foreground px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></label>
         </CardContent>
       </Card>
       {proof && <Card><CardHeader><CardTitle>Proof <Button size="sm" variant="outline" onClick={() => setProof(null)}>Close</Button></CardTitle></CardHeader><CardContent><img src={proof} alt="InstaPay proof" className="max-h-[480px]" /></CardContent></Card>}
