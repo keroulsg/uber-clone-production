@@ -213,16 +213,42 @@ return [
     ],
 
     'environments' => [
+        // Separate worker pools so a burst of location broadcasts or reports can never
+        // starve ride dispatch. Scale maxProcesses per server size.
         'production' => [
-            'supervisor-1' => [
-                'maxProcesses' => 10,
-                'balanceMaxShift' => 1,
-                'balanceCooldown' => 3,
+            'dispatch' => [
+                'connection' => 'redis',
+                'queue' => ['dispatch'],
+                'balance' => 'auto',
+                'minProcesses' => 2,
+                'maxProcesses' => 12,
+                'tries' => 3,
+                'timeout' => 30,
+            ],
+            'broadcasts' => [
+                'connection' => 'redis',
+                'queue' => ['broadcasts'],
+                'balance' => 'auto',
+                'minProcesses' => 1,
+                'maxProcesses' => 8,
+                'tries' => 1,
+                'timeout' => 10,
+            ],
+            'default' => [
+                'connection' => 'redis',
+                'queue' => ['default'],
+                'balance' => 'auto',
+                'minProcesses' => 1,
+                'maxProcesses' => 6,
+                'tries' => 3,
+                'timeout' => 60,
             ],
         ],
 
         'local' => [
             'supervisor-1' => [
+                'connection' => 'redis',
+                'queue' => ['dispatch', 'broadcasts', 'default'],
                 'maxProcesses' => 3,
             ],
         ],

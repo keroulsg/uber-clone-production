@@ -22,6 +22,7 @@ class RideTest extends TestCase
 
     protected User $rider;
     protected User $driver;
+    protected VehicleType $vehicleType;
 
     protected function setUp(): void
     {
@@ -29,13 +30,13 @@ class RideTest extends TestCase
         $this->rider = User::factory()->create();
         $this->driver = User::factory()->create();
         Rider::factory()->create(['user_id' => $this->rider->id]);
-        VehicleType::factory()->create(['slug' => 'economy']);
+        $this->vehicleType = VehicleType::factory()->create(['slug' => 'economy']);
     }
 
     public function test_rider_can_estimate_fare(): void
     {
         $response = $this->actingAs($this->rider)->postJson('/api/v1/rides/estimate-fare', [
-            'vehicle_type_id' => 1,
+            'vehicle_type_id' => $this->vehicleType->id,
             'pickup_latitude' => 40.7128,
             'pickup_longitude' => -74.0060,
             'destination_latitude' => 40.7580,
@@ -54,7 +55,7 @@ class RideTest extends TestCase
             'destination_latitude' => 40.7580,
             'destination_longitude' => -73.9855,
             'destination_address' => '456 Park Ave, New York, NY',
-            'vehicle_type_id' => 1,
+            'vehicle_type_id' => $this->vehicleType->id,
         ]);
 
         $response->assertCreated()

@@ -16,7 +16,7 @@ class RideFactory extends Factory
     public function definition(): array
     {
         return [
-            'rider_id' => Rider::factory(),
+            'rider_id' => \App\Models\User::factory(),
             'vehicle_type_id' => VehicleType::factory(),
             'pickup_latitude' => fake()->latitude(),
             'pickup_longitude' => fake()->longitude(),

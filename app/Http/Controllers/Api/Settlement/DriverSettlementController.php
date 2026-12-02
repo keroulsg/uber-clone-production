@@ -69,12 +69,10 @@ class DriverSettlementController extends Controller
 
             $outstandingDebt = (float) DriverDebt::where('driver_id', $lockedDriver->id)
                 ->whereNull('paid_at')
-                ->lockForUpdate()
-                ->sum('amount');
+                ->sum('amount'); // the driver row lock above serialises settlements (Postgres forbids FOR UPDATE on aggregates)
 
             $pendingSum = (float) DriverSettlement::where('driver_id', $lockedDriver->id)
                 ->where('status', 'pending')
-                ->lockForUpdate()
                 ->sum('amount');
 
             $availableToSettle = $outstandingDebt - $pendingSum;
