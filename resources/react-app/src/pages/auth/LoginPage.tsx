@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/lib/constants'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -168,7 +169,7 @@ export default function LoginPage() {
                 <span className="w-full border-t border-border/60" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-3 text-muted-foreground">New to Go?</span>
+                <span className="bg-card px-3 text-muted-foreground">New to {APP_NAME}?</span>
               </div>
             </div>
             <Link

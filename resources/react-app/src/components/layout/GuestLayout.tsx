@@ -1,3 +1,4 @@
+import { APP_NAME, APP_NAME_AR } from '@/lib/constants'
 import { Link, Outlet } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 
@@ -16,7 +17,7 @@ export function GuestLayout({ children, showBackground = true }: GuestLayoutProp
             <div className="h-16 w-16 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center mx-auto mb-6">
               <span className="text-3xl font-bold">G</span>
             </div>
-            <h1 className="text-4xl font-bold mb-4">Welcome to Go</h1>
+            <h1 className="text-4xl font-bold mb-4">Welcome to {APP_NAME}</h1>
             <p className="text-lg text-primary-foreground/80">
               Your reliable ride-hailing platform. Fast, safe, and affordable transportation at your fingertips.
             </p>
@@ -34,7 +35,7 @@ export function GuestLayout({ children, showBackground = true }: GuestLayoutProp
               <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
                 <span className="text-primary-foreground font-bold text-lg">G</span>
               </div>
-              <span className="font-bold text-2xl">Go</span>
+              <span className="font-bold text-2xl">{APP_NAME_AR} <span className="font-normal opacity-70">{APP_NAME}</span></span>
             </Link>
           </div>
           {children ?? <Outlet />}

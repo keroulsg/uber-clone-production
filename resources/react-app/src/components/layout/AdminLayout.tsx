@@ -1,3 +1,4 @@
+import { APP_NAME, APP_NAME_AR } from '@/lib/constants'
 import { useState } from 'react'
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -66,7 +67,7 @@ export function AdminLayout() {
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
             <span className="text-primary-foreground font-bold">G</span>
           </div>
-          <span className="font-bold text-xl">Go</span>
+          <span className="font-bold text-xl">{APP_NAME_AR} <span className="font-normal opacity-70">{APP_NAME}</span></span>
           <Badge variant="secondary" className="ml-1">Admin</Badge>
         </Link>
       </div>
