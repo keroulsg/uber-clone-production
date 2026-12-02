@@ -11,7 +11,9 @@ class ServiceAreaService
     /** @return \Illuminate\Support\Collection<int, ServiceArea> */
     public function activeAreas()
     {
-        return Cache::remember('service_areas:active', 60, fn () => ServiceArea::where('is_active', true)->get());
+        $rows = Cache::remember('service_areas:active', 60, fn () => ServiceArea::where('is_active', true)->get()->map->getAttributes()->all());
+
+        return ServiceArea::hydrate($rows);
     }
 
     public static function flush(): void

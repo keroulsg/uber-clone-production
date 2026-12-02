@@ -33,3 +33,5 @@ resources/react-app/dist/
 storage/framework/testing/
 storage/framework/views/
 
+.env.load
+loadtest/tokens.json
