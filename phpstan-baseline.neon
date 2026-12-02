@@ -1,0 +1,3229 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Cannot call method toDateString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Console/Commands/SendDocumentExpiryReminders.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Events/DriverArrived.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Events/RideAccepted.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Events/RideCancelled.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Events/RideCompleted.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Events/RideOfferedToDriver.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Events/RideRequested.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Events/RideStarted.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BanHistory\:\:\$actedBy\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$payment\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$statusHistories\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\SurgeZone\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Property App\\Http\\Controllers\\Api\\Admin\\AdminController\:\:\$rideRepo is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''actedBy'' is not found in App\\Models\\BanHistory model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\DriverDebt model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\DriverSettlement model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''latestBan'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''messages'' is not found in App\\Models\\Ticket model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''offers'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''ride'' is not found in App\\Models\\Payment model\.$#'
+			identifier: larastan.relationExistence
+			count: 9
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''statusHistories'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Rider model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Ticket model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''vehicle'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''vehicles'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>booking_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 13
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Driver\:\:\$debts\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments string, array\{App\\Enums\\RideStatus\:\:Cancelled, App\\Enums\\RideStatus\:\:CancelledByRider, App\\Enums\\RideStatus\:\:CancelledByDriver\} and true will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Payment\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''debts'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''issuedBy'' is not found in App\\Models\\DriverPenalty model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''issuedBy'' is not found in App\\Models\\DriverWarning model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''penalties'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''ride'' is not found in App\\Models\\Payment model\.$#'
+			identifier: larastan.relationExistence
+			count: 10
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''vehicle'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''vehicles'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''warnings'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\RideStatus\:\:RideCompleted will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>booking_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
+
+		-
+			message: '#^Relation ''originArea'' is not found in App\\Models\\IntercityRoute model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminIntercityRouteController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\IntercityRoute model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminIntercityRouteController.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments string, array\{App\\Enums\\RideStatus\:\:Cancelled, App\\Enums\\RideStatus\:\:CancelledByRider, App\\Enums\\RideStatus\:\:CancelledByDriver\} and true will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
+
+		-
+			message: '#^Relation ''ride'' is not found in App\\Models\\Payment model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Rider model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
+
+		-
+			message: '#^Relation ''vehicle'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\RideStatus\:\:RideCompleted will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Vehicle model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminVehicleController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Vehicle model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminVehicleController.php
+
+		-
+			message: '#^Offset ''appearance'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/Auth/AuthController.php
+
+		-
+			message: '#^Offset ''language'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/Auth/AuthController.php
+
+		-
+			message: '#^Offset ''notifications'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/Api/Auth/AuthController.php
+
+		-
+			message: '#^Offset ''preferredVehicle'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/Auth/AuthController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/Chat/ChatController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ChatMessage model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Chat/ChatController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Chat/ChatController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Driver\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ComplianceController.php
+
+		-
+			message: '#^Cannot call method toDateString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/Api/ComplianceController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ComplianceController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Models\\User and ''hasRole'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Controllers/Api/Driver/DriverController.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Driver/DriverController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Driver/DriverController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Payment\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/Driver/DriverController.php
+
+		-
+			message: '#^Relation ''ride'' is not found in App\\Models\\Payment model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/Driver/DriverController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Driver/DriverController.php
+
+		-
+			message: '#^Relation ''vehicles'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Driver/DriverController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\IntercityRoute\:\:\$originArea\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/IntercityRouteController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\IntercityRoute\:\:\$vehicleType\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/IntercityRouteController.php
+
+		-
+			message: '#^Relation ''originArea'' is not found in App\\Models\\IntercityRoute model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/IntercityRouteController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\IntercityRoute model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/IntercityRouteController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\IntercityTrip\:\:\$bookings\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\IntercityTrip\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\IntercityTrip\:\:\$route\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Cannot call method lt\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Relation ''bookings'' is not found in App\\Models\\IntercityTrip model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\IntercityTrip model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Relation ''route'' is not found in App\\Models\\IntercityTrip model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>user_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Payment\:\:\$ride\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Payment/PaymentController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Payment model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Payment/PaymentController.php
+
+		-
+			message: '#^Relation ''ride'' is not found in App\\Models\\Payment model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/Payment/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Rating/RatingController.php
+
+		-
+			message: '#^Relation ''referred'' is not found in App\\Models\\Referral model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ReferralController.php
+
+		-
+			message: '#^Relation ''referrer'' is not found in App\\Models\\Referral model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ReferralController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Report/ReportController.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Report/ReportController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Report/ReportController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Report/ReportController.php
+
+		-
+			message: '#^Relation ''vehicles'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Report/ReportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$vehicle\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Anonymous function has an unused use \$driver\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Cannot access property \$id on null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Cannot access property \$rider_id on null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Cannot call method fresh\(\) on null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Parameter \#1 \$ride of class App\\Events\\RideAccepted constructor expects App\\Models\\Ride, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Property App\\Http\\Controllers\\Api\\Ride\\DriverRideController\:\:\$paymentService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Relation ''vehicle'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Result of static method Illuminate\\Database\\Connection\:\:transaction\(\) \(void\) is used\.$#'
+			identifier: staticMethod.void
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RideStatus\:\:SearchingDriver will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\RideStatus\:\:RideCompleted will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\RideStatus\:\:SearchingDriver will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Variable \$offerAges on left side of \?\? is never defined\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Http/Controllers/Api/Ride/DriverRideController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\RideBid\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/Ride/RideBidController.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideBidController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideBidController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\RideBid model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Ride/RideBidController.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideBidController.php
+
+		-
+			message: '#^Relation ''vehicle'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideBidController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideBidController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>average_rating" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideBidController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments string, array\{App\\Enums\\RideStatus\:\:RideCompleted, App\\Enums\\RideStatus\:\:Completed\} and true will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Call to function in_array\(\) with string and array\{App\\Enums\\RideStatus\:\:RideCompleted, App\\Enums\\RideStatus\:\:Completed, App\\Enums\\RideStatus\:\:RideStarted\} will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Property App\\Http\\Controllers\\Api\\Ride\\RideController\:\:\$driverRepo is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Property App\\Http\\Controllers\\Api\\Ride\\RideController\:\:\$fareCalc is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Relation ''originArea'' is not found in App\\Models\\IntercityRoute model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Relation ''vehicle'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\RideStatus\:\:Cancelled will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>cancellation_fee" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SafetyController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/SafetyController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/SafetyController.php
+
+		-
+			message: '#^Relation ''ride'' is not found in App\\Models\\SosAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/SafetyController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\SosAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/SafetyController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\DriverSettlement model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Settlement/AdminSettlementController.php
+
+		-
+			message: '#^Relation ''reviewer'' is not found in App\\Models\\DriverSettlement model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Settlement/AdminSettlementController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Settlement/DriverSettlementController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\DriverSettlement\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/Settlement/DriverSettlementController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Ticket model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Support/TicketController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\TicketMessage model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Support/TicketController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TourBooking\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/TourController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TourBooking\:\:\$package\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/TourController.php
+
+		-
+			message: '#^Cannot call method lt\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/TourController.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/TourController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\TourBooking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/TourController.php
+
+		-
+			message: '#^Relation ''package'' is not found in App\\Models\\TourBooking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/TourController.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Vehicle model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Vehicle/VehicleController.php
+
+		-
+			message: '#^Call to function is_object\(\) with \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Middleware/AdminMiddleware.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Models\\User and ''hasRole'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Middleware/AdminMiddleware.php
+
+		-
+			message: '#^Instanceof between array\|string and Illuminate\\Support\\Collection will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: app/Http/Middleware/AdminMiddleware.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/EnsureUserNotSuspended.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/EnsureUserNotSuspended.php
+
+		-
+			message: '#^Call to function is_object\(\) with \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Middleware/EnsureUserNotSuspended.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Models\\User and ''hasRole'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Middleware/EnsureUserNotSuspended.php
+
+		-
+			message: '#^Instanceof between array\|string and Illuminate\\Support\\Collection will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: app/Http/Middleware/EnsureUserNotSuspended.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Middleware/Idempotent.php
+
+		-
+			message: '#^Call to function is_object\(\) with \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Middleware/RoleOrProfile.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Models\\User and ''hasRole'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Middleware/RoleOrProfile.php
+
+		-
+			message: '#^Instanceof between array\|string and Illuminate\\Support\\Collection will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: app/Http/Middleware/RoleOrProfile.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverBriefResource\:\:\$average_rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverBriefResource\:\:\$female_only\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverBriefResource\:\:\$gender\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverBriefResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverBriefResource\:\:\$profile_photo_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverBriefResource\:\:\$total_rides\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverBriefResource\:\:\$vehicles\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$acceptance_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$accepts_intercity\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$average_rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$city\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$completion_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$criminal_record\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$current_balance\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$female_only\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$gender\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$identity_back_image\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$identity_front_image\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$is_approved\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$is_online\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$is_verified\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$latitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$license_back_image\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$license_front_image\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$license_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$longitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$profile_photo_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$state\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$total_earnings\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$total_rides\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$vehicles\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$verification_document\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$data\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$read_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Resources/NotificationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$applied_commission_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$company_commission\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$currency\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$driver_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$paid_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$payment_method\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$platform_fee\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$refunded_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$ride\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$ride_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$tax_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$transaction_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\PaymentResource\:\:relationLoaded\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$max_discount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$min_ride_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$usage_limit\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$used_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PromoCodeResource\:\:\$value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PromoCodeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RatingResource\:\:\$comment\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RatingResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RatingResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RatingResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RatingResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RatingResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RatingResource\:\:\$rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RatingResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RatingResource\:\:\$ride_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RatingResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$actual_distance\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$actual_duration\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$actual_fare\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$cancellation_comment\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$cancellation_reason\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$cancellation_reason_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$cancelled_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$cancelled_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$completed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$destination_address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$destination_latitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$destination_longitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$estimated_distance\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$estimated_duration\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$payment\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$payment_method\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$payment_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$pickup_address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$pickup_latitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$pickup_longitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$rating_by_driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$rating_by_rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideBriefResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$actual_distance\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$actual_duration\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$actual_fare\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$agreed_fare\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$cancellation_comment\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$cancellation_reason\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$cancellation_reason_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$cancelled_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$cancelled_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$completed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$destination_address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$destination_latitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$destination_longitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$driver_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$dropped_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$estimated_distance\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$estimated_duration\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$fallback_available\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$fallback_to_any_driver_accepted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$female_driver_preferred\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$female_driver_unavailable\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$intercity_route_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$offered_fare\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$payment_method\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$payment_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$picked_up_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$pickup_address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$pickup_latitude\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$pickup_longitude\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$rating_by_driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$rating_by_rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$route_polyline\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$scheduled_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$surge_multiplier\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\RideResource\:\:relationLoaded\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RiderResource\:\:\$average_rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RiderResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RiderResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RiderResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RiderResource\:\:\$gender\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RiderResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RiderResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RiderResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RiderResource\:\:\$total_rides\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RiderResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RiderResource\:\:\$total_spent\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RiderResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RiderResource\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RiderResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketMessageResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketMessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketMessageResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketMessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketMessageResource\:\:\$is_staff\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketMessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketMessageResource\:\:\$message\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketMessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketMessageResource\:\:\$read_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketMessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketResource\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketResource\:\:\$message\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketResource\:\:\$priority\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketResource\:\:\$resolved_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketResource\:\:\$subject\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TicketResource\:\:\$ticket_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TicketResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TransactionResource\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TransactionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TransactionResource\:\:\$balance_after\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TransactionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TransactionResource\:\:\$balance_before\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TransactionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TransactionResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TransactionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TransactionResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TransactionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TransactionResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TransactionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TransactionResource\:\:\$reference_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TransactionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TransactionResource\:\:\$reference_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TransactionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TransactionResource\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TransactionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserBriefResource\:\:\$avatar_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserBriefResource\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserBriefResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserBriefResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserBriefResource\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserBriefResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\UserBriefResource\:\:relationLoaded\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/UserBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$avatar_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$city\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$email_verified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$gender\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$latestBan\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$phone_verified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\UserResource\:\:getRoleNames\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\UserResource\:\:relationLoaded\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleBriefResource\:\:\$color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleBriefResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleBriefResource\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleBriefResource\:\:\$license_plate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleBriefResource\:\:\$make\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleBriefResource\:\:\$model\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleBriefResource\:\:\$year\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleBriefResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$driver_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$features\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$license_plate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$make\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$model\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$registration_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleResource\:\:\$year\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$base_fare\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$cancellation_fee\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$commission_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$female_base_fare\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$female_commission_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$female_driver_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$female_multiplier\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$fuel_multiplier\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$icon\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$minimum_fare\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$per_km_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$per_minute_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$seating_capacity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$vip_base_fare\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$vip_commission_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$vip_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$vip_multiplier\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\VehicleTypeResource\:\:\$vip_priority_multiplier\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/VehicleTypeResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WalletResource\:\:\$balance\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WalletResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WalletResource\:\:\$currency\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WalletResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WalletResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WalletResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WalletResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WalletResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WalletResource\:\:\$last_transaction_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WalletResource.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Jobs/DispatchRide.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RideStatus\:\:SearchingDriver will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Jobs/DispatchRide.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Jobs/DispatchRide.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\RideDriverOffer\:\:\$ride\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/ExpireRideOffer.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SosAlert\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/NotifySosContacts.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\SosAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Jobs/NotifySosContacts.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Listeners/LogUserActivity.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Illuminate\\Contracts\\Auth\\Authenticatable\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Listeners/LogUserActivity.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Listeners/QualifyReferrals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Listeners/SendDriverArrivedNotification.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Listeners/SendRideAcceptedNotification.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Listeners/SendRideCancelledNotification.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Listeners/SendRideCompletedNotification.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Listeners/SendRideRequestedNotification.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$rider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Listeners/SendRideStartedNotification.php
+
+		-
+			message: '#^Cannot call method isFuture\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/TripShare.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Repositories/DriverRepository.php
+
+		-
+			message: '#^Relation ''vehicles'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Repositories/DriverRepository.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Payment model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Repositories/PaymentRepository.php
+
+		-
+			message: '#^Relation ''ride'' is not found in App\\Models\\Payment model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Repositories/PaymentRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\PromoCodeRepository\:\:incrementUsed\(\) should return bool but returns int\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/PromoCodeRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\RideRepository\:\:updateStatus\(\) should return bool but returns int\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/RideRepository.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 7
+			path: app/Repositories/RideRepository.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Repositories/RideRepository.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Repositories/RideRepository.php
+
+		-
+			message: '#^Relation ''vehicle'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 8
+			path: app/Repositories/RideRepository.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Repositories/RideRepository.php
+
+		-
+			message: '#^Relation ''assignedTo'' is not found in App\\Models\\Ticket model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Repositories/TicketRepository.php
+
+		-
+			message: '#^Relation ''messages'' is not found in App\\Models\\Ticket model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Repositories/TicketRepository.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Ticket model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Repositories/TicketRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\UserRepository\:\:update\(\) should return bool but returns int\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/UserRepository.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Vehicle model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Repositories/VehicleRepository.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Vehicle model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Repositories/VehicleRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\WalletRepository\:\:updateBalance\(\) should return bool but returns int\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/WalletRepository.php
+
+		-
+			message: '#^Property App\\Services\\AdminService\:\:\$driverRepo is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/AdminService.php
+
+		-
+			message: '#^Property App\\Services\\AdminService\:\:\$rideRepo is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/AdminService.php
+
+		-
+			message: '#^Property App\\Services\\AdminService\:\:\$userRepo is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/AdminService.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/AdminService.php
+
+		-
+			message: '#^Comparison operation "\>" between 0 and 0 is always false\.$#'
+			identifier: greater.alwaysFalse
+			count: 1
+			path: app/Services/AuditLogService.php
+
+		-
+			message: '#^Instanceof between array\|string and Illuminate\\Support\\Collection will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: app/Services/AuditLogService.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Laravel\\Sanctum\\PersonalAccessToken and ''delete'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/AuthService.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: app/Services/AuthService.php
+
+		-
+			message: '#^Method App\\Services\\DriverDebtService\:\:markAsPaid\(\) should return bool but returns int\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/DriverDebtService.php
+
+		-
+			message: '#^Property App\\Services\\DriverService\:\:\$vehicleRepo is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/DriverService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$latitude\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/EtaService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$longitude\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/EtaService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between float and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/Hex/HexSurgeService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$amount\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$bidId\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$driver\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Cannot access property \$agreed_fare on null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Cannot access property \$driver on null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Cannot access property \$id on null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Cannot call method refresh\(\) on null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Method App\\Services\\NegotiationService\:\:bid\(\) should return App\\Models\\RideBid but returns null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Method App\\Services\\NegotiationService\:\:select\(\) should return App\\Models\\Ride but returns null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Parameter \#1 \$bid of class App\\Events\\RideBidReceived constructor expects App\\Models\\RideBid, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Parameter \#1 \$ride of class App\\Events\\RideAccepted constructor expects App\\Models\\Ride, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Property App\\Services\\NegotiationService\:\:\$rides is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Result of static method Illuminate\\Database\\Connection\:\:transaction\(\) \(void\) is used\.$#'
+			identifier: staticMethod.void
+			count: 2
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RideStatus\:\:SearchingDriver will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 2
+			path: app/Services/NegotiationService.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/NotificationService.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Otp/OtpService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 10
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$vehicle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Parameter \#1 \$waitingMinutes of method App\\Services\\FareCalculationService\:\:calculateWaitingFee\(\) expects int, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Property App\\Services\\PaymentService\:\:\$rideRepo is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>user_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: app/Services/RatingService.php
+
+		-
+			message: '#^Relation ''raterUser'' is not found in App\\Models\\Rating model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/RatingService.php
+
+		-
+			message: '#^Relation ''ride'' is not found in App\\Models\\Rating model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Services/RatingService.php
+
+		-
+			message: '#^Cannot call method copy\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Services/RecurringRideService.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Payment\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Ride\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\DriverSettlement model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Relation ''ride'' is not found in App\\Models\\Payment model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Relation ''vehicleType'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>booking_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>company_commission" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>driver_amount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 6
+			path: app/Services/ReportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$actualDistanceKm\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$actualDurationMin\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$cashReceived\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$creditChange\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Call to function in_array\(\) with string and array\{App\\Enums\\RideStatus\:\:RideCompleted, App\\Enums\\RideStatus\:\:Cancelled, App\\Enums\\RideStatus\:\:RideStarted\} will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Method App\\Services\\RideService\:\:cancelUnmatched\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Method App\\Services\\RideService\:\:completeRide\(\) should return App\\Models\\Ride but returns null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Method App\\Services\\RideService\:\:offerToBatch\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Property App\\Services\\RideService\:\:\$driverRepo is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Property App\\Services\\RideService\:\:\$fareCalc is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Property App\\Services\\RideService\:\:\$paymentService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Result of static method Illuminate\\Database\\Connection\:\:transaction\(\) \(void\) is used\.$#'
+			identifier: staticMethod.void
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 4
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RideStatus\:\:DriverArrived will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RideStatus\:\:DriverAssigned will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RideStatus\:\:RideStarted will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RideStatus\:\:SearchingDriver will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 5
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Method App\\Services\\SupportService\:\:closeTicket\(\) should return bool but returns int\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/SupportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/TripShareService.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/TripShareService.php
