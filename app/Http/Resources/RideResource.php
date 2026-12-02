@@ -30,6 +30,8 @@ class RideResource extends JsonResource
             'estimatedDistance' => $this->estimated_distance ? (float) $this->estimated_distance : null,
             'estimatedDuration' => $this->estimated_duration,
             'estimatedFare' => (float) ($this->estimated_fare ?? 0),
+            'agreedFare' => $this->agreed_fare !== null ? (float) $this->agreed_fare : null,
+            'fareMode' => $this->fare_mode ?? 'fixed',
             'actualDistance' => $this->actual_distance ? (float) $this->actual_distance : null,
             'actualDuration' => $this->actual_duration,
             'actualFare' => $this->actual_fare ? (float) $this->actual_fare : null,

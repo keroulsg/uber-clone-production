@@ -1,0 +1,391 @@
+openapi: 3.0.3
+info:
+  title: Ride-hailing API (Cairo and Giza launch)
+  version: 1.1.0
+  description: |
+    Contract for the Laravel API, written for the Flutter client. Base path is `/api/v1`.
+
+    **Auth.** Bearer token from `POST /auth/login` or `/auth/register` (Laravel Sanctum). Send `Authorization: Bearer <token>`.
+
+    **Envelope.** Responses are `{ "success": bool, "message"?: string, "data"?: any, "error_code"?: string }`.
+    Validation errors are HTTP 422 with Laravel's `{ "message", "errors": { field: [msgs] } }`.
+
+    **Payments at launch.** Cash and InstaPay only. The rider pays the driver directly after the trip. The platform
+    commission is recorded as driver debt. At the debt limit the driver is locked from going online until the
+    commission is paid to the platform by InstaPay and an admin approves the receipt. `wallet` is disabled.
+
+    **Prices.** Distance, duration, surge, peak and night surcharges are computed by the server. Any distance,
+    duration, surge or fare a client sends is ignored. The fare shown at booking (`agreedFare`) is the fare charged.
+
+    **Retries.** Send `Idempotency-Key: <8-100 chars of A-Z a-z 0-9 . _ ->` on POST /rides, POST /rides/{id}/cancel,
+    POST /driver/rides/{id}/complete, POST /driver/settlements. A retry with the same key and same body returns the
+    stored response with header `Idempotent-Replay: true`. Same key with a different body is 422. Still processing is 409.
+
+    **Real time (WebSocket, Laravel Reverb / Pusher protocol).** Authorise private channels with
+    `POST /broadcasting/auth` (Bearer token).
+    - `private-ride.{rideId}` (rider and assigned driver): events `ride.accepted`, `driver.arrived`, `ride.started`,
+      `ride.completed`, `ride.cancelled`, `driver.location` (payload: driver_id, ride_id, latitude, longitude,
+      heading, ts; at most one every 2 seconds).
+    - `private-driver.{driverId}`: events for the driver.
+    - `private-chat.{rideId}`: ride chat messages.
+    - `private-rider.{riderId}`: events for the rider.
+    Drivers send positions with `POST /driver/location` (every 3 to 5 seconds while online).
+servers:
+  - url: https://api.example.com/api/v1
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, minLength: 8, maxLength: 100, pattern: '^[A-Za-z0-9._-]+$' }
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        error_code: { type: string, description: 'OUTSIDE_SERVICE_AREA, DEBT_LIMIT_REACHED, INSUFFICIENT_WALLET_BALANCE, CASH_UNDERPAID' }
+    LatLng:
+      type: object
+      required: [lat, lng]
+      properties: { lat: { type: number }, lng: { type: number } }
+    Ride:
+      type: object
+      properties:
+        id: { type: string }
+        bookingId: { type: string }
+        status:
+          type: string
+          enum: [searching_driver, driver_assigned, driver_arrived, ride_started, ride_completed, cancelled]
+        pickup: { type: object, properties: { address: { type: string }, lat: { type: number }, lng: { type: number } } }
+        destination: { type: object, properties: { address: { type: string }, lat: { type: number }, lng: { type: number } } }
+        estimatedDistance: { type: number, nullable: true, description: km, road distance from the server }
+        estimatedDuration: { type: integer, nullable: true, description: minutes }
+        estimatedFare: { type: number }
+        agreedFare: { type: number, nullable: true, description: 'Price fixed at booking. This is what is charged.' }
+        fareMode: { type: string, enum: [fixed, negotiated, route] }
+        actualFare: { type: number, nullable: true }
+        surgeMultiplier: { type: number, nullable: true }
+        paymentMethod: { type: string, enum: [cash, instapay] }
+        paymentStatus: { type: string, nullable: true }
+        driver: { type: object, nullable: true }
+        vehicleType: { type: object, nullable: true }
+        createdAt: { type: string, format: date-time }
+        cancelledBy: { type: string, nullable: true, description: 'rider, driver or system' }
+    DebtStatus:
+      type: object
+      properties:
+        outstanding: { type: number }
+        limit: { type: number }
+        warning_threshold: { type: number }
+        percent_used: { type: number }
+        locked: { type: boolean }
+        warning: { type: boolean, description: 'true from 70% of the limit until locked' }
+        remaining_before_lock: { type: number }
+        platform_instapay_address: { type: string, nullable: true, description: 'Where the driver pays commission' }
+paths:
+  /auth/register:
+    post:
+      security: []
+      summary: Register a rider or driver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, phone, password, password_confirmation, role, latitude, longitude]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                phone: { type: string, example: '01012345678' }
+                password: { type: string, minLength: 8 }
+                password_confirmation: { type: string }
+                role: { type: string, enum: [rider, driver] }
+                gender: { type: string }
+                latitude: { type: number }
+                longitude: { type: number }
+      responses:
+        '201': { description: 'data.user, data.token' }
+        '422': { description: Validation error }
+  /auth/login:
+    post:
+      security: []
+      summary: Login. Throttled 10 per minute.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties: { email: { type: string }, password: { type: string } }
+      responses:
+        '200': { description: 'data.user, data.token' }
+        '401': { description: Bad credentials }
+  /auth/send-otp:
+    post:
+      security: []
+      summary: Send a verification code (SMS). Same answer whether or not the account exists. 5 per minute.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { phone: { type: string }, email: { type: string } }
+      responses:
+        '200': { description: 'Always generic' }
+        '503': { description: 'No OTP provider configured' }
+  /auth/verify-otp:
+    post:
+      security: []
+      summary: Verify the 6-digit code. Marks the phone verified. 10 per minute.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [otp]
+              properties: { phone: { type: string }, email: { type: string }, otp: { type: string, minLength: 6, maxLength: 6 } }
+      responses:
+        '200': { description: Verified }
+        '422': { description: 'Invalid or expired code (5 wrong tries lock the code)' }
+  /auth/forgot-password:
+    post:
+      security: []
+      summary: Send a reset code by SMS (phone) or email. 3 per minute.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { phone: { type: string }, email: { type: string } }
+      responses:
+        '200': { description: Generic }
+        '503': { description: No provider }
+  /auth/reset-password:
+    post:
+      security: []
+      summary: Set a new password with the code. Revokes all tokens.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password, password_confirmation]
+              properties:
+                token: { type: string, description: 'The 6-digit code' }
+                phone: { type: string }
+                email: { type: string }
+                password: { type: string, minLength: 8 }
+                password_confirmation: { type: string }
+      responses:
+        '200': { description: Password changed }
+        '422': { description: Invalid or expired code }
+  /vehicle-types:
+    get:
+      security: []
+      summary: Vehicle types with base prices
+      responses: { '200': { description: List } }
+  /rides/estimate-fare:
+    post:
+      summary: Price a trip. Server computes distance, duration, surge and surcharges.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vehicle_type_id, pickup_latitude, pickup_longitude, destination_latitude, destination_longitude]
+              properties:
+                vehicle_type_id: { type: integer }
+                pickup_latitude: { type: number }
+                pickup_longitude: { type: number }
+                destination_latitude: { type: number }
+                destination_longitude: { type: number }
+                is_female: { type: boolean }
+      responses:
+        '200':
+          description: 'data: { fare, distance_km, duration_min, breakdown }'
+        '422': { description: 'error_code OUTSIDE_SERVICE_AREA, or too far for a local trip' }
+  /rides:
+    post:
+      summary: Book a ride (fixed upfront price). 5 per minute.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pickup_latitude, pickup_longitude, pickup_address, destination_latitude, destination_longitude, destination_address, vehicle_type_id]
+              properties:
+                pickup_latitude: { type: number }
+                pickup_longitude: { type: number }
+                pickup_address: { type: string }
+                destination_latitude: { type: number }
+                destination_longitude: { type: number }
+                destination_address: { type: string }
+                vehicle_type_id: { type: integer }
+                payment_method: { type: string, enum: [cash, instapay], default: cash }
+                female_driver_preferred: { type: boolean }
+      responses:
+        '201': { description: 'data: Ride. `no_driver_message` is set when nobody is nearby yet; the server keeps searching for up to 5 minutes, then cancels with cancelledBy=system.' }
+        '422': { description: 'OUTSIDE_SERVICE_AREA or validation' }
+    get:
+      summary: Rider ride history (paged)
+      responses: { '200': { description: List } }
+  /rides/current:
+    get:
+      summary: Active ride of the rider, or data=null
+      responses: { '200': { description: Ride or null } }
+  /rides/{id}:
+    get:
+      summary: Ride detail (rider only)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Ride } }
+  /rides/{id}/cancel:
+    post:
+      summary: Rider cancels
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cancellation_reason]
+              properties: { cancellation_reason: { type: string }, cancellation_reason_id: { type: integer }, cancellation_comment: { type: string } }
+      responses: { '200': { description: Cancelled } }
+  /rides/track-driver/{driverId}:
+    get:
+      summary: Last known driver position (use the WebSocket driver.location event for live updates)
+      parameters: [{ name: driverId, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: 'data: { latitude, longitude, bearing } or null' } }
+  /driver/toggle-online:
+    post:
+      summary: Go online or offline
+      responses:
+        '200': { description: 'is_online' }
+        '403': { description: 'error_code DEBT_LIMIT_REACHED (data: DebtStatus) when locked, or not approved / suspended' }
+  /driver/location:
+    post:
+      summary: Send position. 60 per minute. Stored in a Redis geo index.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [latitude, longitude]
+              properties: { latitude: { type: number }, longitude: { type: number } }
+      responses: { '200': { description: Ok } }
+  /driver/debt:
+    get:
+      summary: Commission debt, limit and lock state. Show a warning when `warning` is true.
+      responses:
+        '200':
+          description: DebtStatus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { $ref: '#/components/schemas/DebtStatus' }
+  /driver/rides/pending:
+    get:
+      summary: Ride offers waiting for this driver (one at a time). An offer expires after 60 seconds.
+      responses: { '200': { description: List of Ride } }
+  /driver/rides/{rideId}/accept:
+    post:
+      parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Ride }
+        '403': { description: 'DEBT_LIMIT_REACHED, or no pending offer' }
+        '409': { description: 'Ride no longer available, or driver already has an active ride' }
+  /driver/rides/{rideId}/reject:
+    post:
+      parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Rejected; the next driver is offered } }
+  /driver/rides/{rideId}/arrived:
+    post:
+      parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Ride } }
+  /driver/rides/{rideId}/start:
+    post:
+      parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Ride } }
+  /driver/rides/{rideId}/complete:
+    post:
+      summary: Complete the trip. Charges agreedFare. Creates the commission debt (cash and instapay).
+      parameters:
+        - { name: rideId, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cash_received: { type: number, description: 'cash rides only' }
+      responses: { '200': { description: Ride } }
+  /driver/settlements:
+    get:
+      summary: My commission payments to the platform
+      responses: { '200': { description: List } }
+    post:
+      summary: Report an InstaPay (or cash) payment of commission. Admin approves.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [amount, method]
+              properties:
+                amount: { type: number, description: 'Must not exceed outstanding debt minus pending requests' }
+                method: { type: string, enum: [instapay, cash, vodafone_cash, bank_transfer, card, fawry, paymob, other] }
+                reference: { type: string, description: 'InstaPay transfer reference. Required unless cash. A reference can be used once.' }
+                note: { type: string }
+                attachment: { type: string, format: binary, description: 'Receipt image, max 2 MB' }
+      responses:
+        '201': { description: Pending admin approval }
+        '422': { description: 'Amount too high or reference already used' }
+  /admin/settlements:
+    get:
+      summary: Admin list; filter with ?status=pending
+      responses: { '200': { description: Paged list } }
+  /admin/settlements/{id}/approve:
+    post:
+      summary: One action. Marks debts paid (a debt is split when the payment is partial), unlocks the driver and notifies them.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses: { '200': { description: Approved } }
+  /admin/settlements/{id}/reject:
+    post:
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rejection_reason]
+              properties: { rejection_reason: { type: string } }
+      responses: { '200': { description: Rejected } }
+  /payments/wallet/fund:
+    post:
+      summary: Disabled at launch
+      responses:
+        '403': { description: 'Wallet top-up is not available' }
+  /notifications:
+    get:
+      summary: Notifications. Types include new_ride_request, debt_warning, debt_locked, debt_unlocked, ride_*.
+      responses: { '200': { description: List } }
