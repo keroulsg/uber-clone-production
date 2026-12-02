@@ -29,6 +29,7 @@ class RatingService
             throw new \RuntimeException('You can only rate a completed ride');
         }
 
+        try {
         $ratingModel = DB::transaction(function () use ($rideId, $raterId, $rating, $comment) {
             $ratingModel = $this->ratingRepo->create([
                 'ride_id' => $rideId,
@@ -75,6 +76,9 @@ class RatingService
 
             return $ratingModel;
         });
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            throw new \RuntimeException('You have already rated this ride');
+        }
 
         return $ratingModel;
     }
@@ -91,6 +95,7 @@ class RatingService
             throw new \RuntimeException('You can only rate a completed ride');
         }
 
+        try {
         $ratingModel = DB::transaction(function () use ($rideId, $raterId, $rating, $comment) {
             $ratingModel = $this->ratingRepo->create([
                 'ride_id' => $rideId,
@@ -137,6 +142,9 @@ class RatingService
 
             return $ratingModel;
         });
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            throw new \RuntimeException('You have already rated this ride');
+        }
 
         return $ratingModel;
     }

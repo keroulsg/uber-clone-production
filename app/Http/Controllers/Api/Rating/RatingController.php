@@ -123,8 +123,13 @@ class RatingController extends Controller
         ]);
     }
 
-    public function riderRatings(int $riderId): JsonResponse
+    public function riderRatings(Request $request, int $riderId): JsonResponse
     {
+        // Drivers' comments about a rider are private to that rider and admins
+        if ($request->user()->id !== $riderId && !$request->user()->roles()->exists()) {
+            return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
+        }
+
         $ratings = $this->ratingService->getRiderRatings($riderId);
 
         return response()->json([
