@@ -13,6 +13,7 @@ class AdminVehicleController extends Controller
     public function index(): JsonResponse
     {
         $paginator = Vehicle::with('driver.user', 'vehicleType')->latest()->paginate(20);
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -32,7 +33,7 @@ class AdminVehicleController extends Controller
     public function show(int $id): JsonResponse
     {
         $vehicle = Vehicle::with('driver.user', 'vehicleType')->find($id);
-        if (!$vehicle) {
+        if (! $vehicle) {
             return response()->json(['success' => false, 'message' => 'Vehicle not found'], 404);
         }
 

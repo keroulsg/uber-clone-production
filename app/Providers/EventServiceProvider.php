@@ -10,14 +10,15 @@ use App\Events\RideRequested;
 use App\Events\RideStarted;
 use App\Events\UserRegistered;
 use App\Listeners\CreateUserWallet;
+use App\Listeners\LogUserActivity;
+use App\Listeners\ProcessRidePayment;
+use App\Listeners\QualifyReferrals;
 use App\Listeners\SendDriverArrivedNotification;
 use App\Listeners\SendRideAcceptedNotification;
 use App\Listeners\SendRideCancelledNotification;
 use App\Listeners\SendRideCompletedNotification;
 use App\Listeners\SendRideRequestedNotification;
 use App\Listeners\SendRideStartedNotification;
-use App\Listeners\ProcessRidePayment;
-use App\Listeners\LogUserActivity;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -43,7 +44,7 @@ class EventServiceProvider extends ServiceProvider
         RideCompleted::class => [
             ProcessRidePayment::class,
             SendRideCompletedNotification::class,
-            \App\Listeners\QualifyReferrals::class,
+            QualifyReferrals::class,
         ],
         RideCancelled::class => [
             SendRideCancelledNotification::class,

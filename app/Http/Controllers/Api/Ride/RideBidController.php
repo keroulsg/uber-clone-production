@@ -18,7 +18,7 @@ class RideBidController extends Controller
     public function index(int $id, Request $request): JsonResponse
     {
         $ride = Ride::where('id', $id)->where('rider_id', $request->user()->id)->first();
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
 
@@ -39,7 +39,7 @@ class RideBidController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => ['offered_fare' => (float) $ride->offered_fare, 'status' => $ride->status->value, 'bids' => $bids] ,
+            'data' => ['offered_fare' => (float) $ride->offered_fare, 'status' => $ride->status->value, 'bids' => $bids],
         ]);
     }
 

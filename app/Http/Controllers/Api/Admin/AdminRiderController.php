@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
-use App\Http\Controllers\Controller;
-use App\Http\Resources\RiderResource;
-use App\Models\Rider;
-use App\Models\BanHistory;
-use App\Models\Ride;
-use App\Models\Payment;
 use App\Enums\PaymentStatus;
 use App\Enums\RideStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\PaymentResource;
+use App\Http\Resources\RideResource;
+use App\Http\Resources\RiderResource;
+use App\Models\BanHistory;
+use App\Models\Payment;
+use App\Models\Ride;
+use App\Models\Rider;
+use App\Models\User;
+use App\Models\Wallet;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,6 +23,7 @@ class AdminRiderController extends Controller
     public function index(): JsonResponse
     {
         $paginator = Rider::with('user')->latest()->paginate(20);
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -35,19 +41,19 @@ class AdminRiderController extends Controller
     public function show(int $id): JsonResponse
     {
         $rider = Rider::with('user')->find($id);
-        if (!$rider) {
+        if (! $rider) {
             return response()->json(['success' => false, 'message' => 'Rider not found'], 404);
         }
 
         $rides = Ride::where('rider_id', $id)->get();
-        $completedRides = $rides->filter(fn($r) => $r->status === RideStatus::RideCompleted)->count();
-        $cancelledRides = $rides->filter(fn($r) => in_array($r->status, [
+        $completedRides = $rides->filter(fn ($r) => $r->status === RideStatus::RideCompleted)->count();
+        $cancelledRides = $rides->filter(fn ($r) => in_array($r->status, [
             RideStatus::Cancelled,
             RideStatus::CancelledByRider,
             RideStatus::CancelledByDriver,
         ], true))->count();
 
-        $wallet = \App\Models\Wallet::where('user_id', $rider->user_id)->first();
+        $wallet = Wallet::where('user_id', $rider->user_id)->first();
 
         return response()->json([
             'success' => true,
@@ -57,14 +63,14 @@ class AdminRiderController extends Controller
                     'total_rides' => (int) $rides->count(),
                     'completed_rides' => $completedRides,
                     'cancelled_rides' => $cancelledRides,
-                    'total_spent' => (float) Payment::whereHas('ride', fn($q) => $q->where('rider_id', $id))->where('status', PaymentStatus::Completed)->sum('amount'),
+                    'total_spent' => (float) Payment::whereHas('ride', fn ($q) => $q->where('rider_id', $id))->where('status', PaymentStatus::Completed)->sum('amount'),
                     'average_rating' => (float) $rider->average_rating,
                 ],
                 'wallet' => $wallet ? [
                     'balance' => (float) $wallet->balance,
                     'currency' => $wallet->currency,
                 ] : null,
-                'recent_rides' => \App\Http\Resources\RideResource::collection(
+                'recent_rides' => RideResource::collection(
                     Ride::where('rider_id', $id)
                         ->with('driver.user', 'vehicle', 'vehicleType')
                         ->latest()
@@ -78,13 +84,13 @@ class AdminRiderController extends Controller
     public function suspend(int $id, Request $request): JsonResponse
     {
         $rider = Rider::find($id);
-        if (!$rider) {
+        if (! $rider) {
             return response()->json(['success' => false, 'message' => 'Rider not found'], 404);
         }
 
         $rider->update(['is_active' => false]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'user_suspended',
             $request->user()->id,
             'admin',
@@ -103,13 +109,13 @@ class AdminRiderController extends Controller
     public function reactivate(int $id, Request $request): JsonResponse
     {
         $rider = Rider::find($id);
-        if (!$rider) {
+        if (! $rider) {
             return response()->json(['success' => false, 'message' => 'Rider not found'], 404);
         }
 
         $rider->update(['is_active' => true]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'user_reactivated',
             $request->user()->id,
             'admin',
@@ -138,11 +144,11 @@ class AdminRiderController extends Controller
 
         $rider->user()->update(['is_active' => false]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'user_blocked',
             $request->user()->id,
             'admin',
-            \App\Models\User::class,
+            User::class,
             $rider->user_id,
             null,
             ['reason' => $request->input('reason'), 'profile_type' => 'rider']
@@ -167,11 +173,11 @@ class AdminRiderController extends Controller
 
         $rider->user()->update(['is_active' => true]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'user_unblocked',
             $request->user()->id,
             'admin',
-            \App\Models\User::class,
+            User::class,
             $rider->user_id,
             null,
             ['reason' => $request->input('reason'), 'profile_type' => 'rider']
@@ -187,7 +193,7 @@ class AdminRiderController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => \App\Http\Resources\RideResource::collection(
+            'data' => RideResource::collection(
                 Ride::where('rider_id', $id)
                     ->with('rider', 'driver.user', 'vehicle', 'vehicleType', 'payment')
                     ->latest()
@@ -200,8 +206,8 @@ class AdminRiderController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => \App\Http\Resources\PaymentResource::collection(
-                \App\Models\Payment::whereHas('ride', fn($q) => $q->where('rider_id', $id))
+            'data' => PaymentResource::collection(
+                Payment::whereHas('ride', fn ($q) => $q->where('rider_id', $id))
                     ->with('ride.rider', 'ride.driver.user')
                     ->latest()
                     ->paginate(20)

@@ -2,22 +2,24 @@
 
 namespace Tests\Feature;
 
-use App\Enums\RideStatus;
 use App\Models\IntercityRoute;
 use App\Models\Ride;
 use App\Models\RideDriverOffer;
 use App\Models\ServiceArea;
 use App\Models\User;
+use App\Models\VehicleType;
 use App\Services\RideService;
+use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 class IntercityTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     private IntercityRoute $route;
 
@@ -26,7 +28,7 @@ class IntercityTest extends TestCase
         parent::setUp();
         Queue::fake();
         $this->makeActors();
-        $this->seed(\Database\Seeders\ServiceAreaSeeder::class);
+        $this->seed(ServiceAreaSeeder::class);
         $this->route = IntercityRoute::create([
             'origin_area_id' => ServiceArea::where('slug', 'cairo')->value('id'),
             'destination_name' => 'Alexandria', 'destination_governorate' => 'Alexandria',
@@ -101,7 +103,7 @@ class IntercityTest extends TestCase
 
     public function test_wrong_vehicle_type_for_the_route_is_refused(): void
     {
-        $other = \App\Models\VehicleType::factory()->create(['slug' => 'premium']);
+        $other = VehicleType::factory()->create(['slug' => 'premium']);
         $this->actAsRider()->postJson('/api/v1/rides', $this->body(['vehicle_type_id' => $other->id]))
             ->assertStatus(422)->assertJsonPath('error_code', 'ROUTE_VEHICLE_MISMATCH');
     }
@@ -125,7 +127,7 @@ class IntercityTest extends TestCase
         $this->actAsRider()->postJson('/api/v1/admin/intercity-routes', [])->assertStatus(403);
 
         $admin = User::factory()->create();
-        $admin->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
         Sanctum::actingAs($admin);
         $id = $this->postJson('/api/v1/admin/intercity-routes', [
             'origin_area_id' => $this->route->origin_area_id, 'destination_name' => 'Suez',

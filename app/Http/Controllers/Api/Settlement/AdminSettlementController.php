@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Api\Settlement;
 
 use App\Http\Controllers\Controller;
-use App\Models\DriverSettlement;
-use App\Models\DriverDebt;
 use App\Models\Driver;
+use App\Models\DriverDebt;
+use App\Models\DriverSettlement;
+use App\Services\AuditLogService;
+use App\Services\DriverDebtService;
+use App\Services\LedgerPostingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AdminSettlementController extends Controller
 {
@@ -40,7 +44,7 @@ class AdminSettlementController extends Controller
     public function show(int $id): JsonResponse
     {
         $settlement = DriverSettlement::with('driver.user', 'reviewer')->find($id);
-        if (!$settlement) {
+        if (! $settlement) {
             return response()->json(['success' => false, 'message' => 'Settlement not found'], 404);
         }
 
@@ -52,9 +56,9 @@ class AdminSettlementController extends Controller
 
     public function approve(Request $request, int $id): JsonResponse
     {
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+        return DB::transaction(function () use ($request, $id) {
             $settlement = DriverSettlement::where('id', $id)->lockForUpdate()->first();
-            if (!$settlement) {
+            if (! $settlement) {
                 return response()->json(['success' => false, 'message' => 'Settlement not found'], 404);
             }
 
@@ -71,7 +75,9 @@ class AdminSettlementController extends Controller
             $remaining = round((float) $settlement->amount, 2);
 
             foreach ($unpaidDebts as $debt) {
-                if ($remaining <= 0) break;
+                if ($remaining <= 0) {
+                    break;
+                }
 
                 $debtAmount = round((float) $debt->amount, 2);
                 if ($debtAmount <= $remaining) {
@@ -93,7 +99,7 @@ class AdminSettlementController extends Controller
 
             $driverUserId = Driver::where('id', $settlement->driver_id)->value('user_id') ?? 0;
             $amt = number_format((float) $settlement->amount, 2, '.', '');
-            app(\App\Services\LedgerPostingService::class)->post("settlement-{$settlement->id}", "Captain commission settlement #{$settlement->id}", [
+            app(LedgerPostingService::class)->post("settlement-{$settlement->id}", "Captain commission settlement #{$settlement->id}", [
                 ['account' => 'platform_instapay', 'type' => 'asset', 'debit' => $amt],
                 ['account' => "cash_held_by_driver:{$driverUserId}", 'type' => 'asset', 'credit' => $amt, 'user_id' => $driverUserId ?: null],
             ], 'settlement', $settlement->id);
@@ -106,10 +112,10 @@ class AdminSettlementController extends Controller
 
             $driver = Driver::find($settlement->driver_id);
             if ($driver) {
-                app(\App\Services\DriverDebtService::class)->refreshDriverState($driver);
+                app(DriverDebtService::class)->refreshDriverState($driver);
             }
 
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 'settlement_approved',
                 $request->user()->id,
                 'admin',
@@ -132,9 +138,9 @@ class AdminSettlementController extends Controller
             'rejection_reason' => 'required|string|max:1000',
         ]);
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+        return DB::transaction(function () use ($request, $id) {
             $settlement = DriverSettlement::where('id', $id)->lockForUpdate()->first();
-            if (!$settlement) {
+            if (! $settlement) {
                 return response()->json(['success' => false, 'message' => 'Settlement not found'], 404);
             }
 
@@ -149,7 +155,7 @@ class AdminSettlementController extends Controller
                 'reviewed_at' => now(),
             ]);
 
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 'settlement_rejected',
                 $request->user()->id,
                 'admin',

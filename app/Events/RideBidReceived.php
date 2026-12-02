@@ -17,7 +17,7 @@ class RideBidReceived implements ShouldBroadcast
 
     public function broadcastOn(): array
     {
-        return [new PrivateChannel('ride.' . $this->bid->ride_id)];
+        return [new PrivateChannel('ride.'.$this->bid->ride_id)];
     }
 
     public function broadcastAs(): string

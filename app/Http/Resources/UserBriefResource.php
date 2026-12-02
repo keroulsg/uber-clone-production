@@ -14,7 +14,7 @@ class UserBriefResource extends JsonResource
             'name' => $this->name,
             'phone' => $this->phone,
             'avatarUrl' => $this->avatar_url,
-            'rating' => $this->when($this->relationLoaded('driver'), fn() => $this->driver?->average_rating),
+            'rating' => $this->when($this->relationLoaded('driver'), fn () => $this->driver?->average_rating),
         ];
     }
 }

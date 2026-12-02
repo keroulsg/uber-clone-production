@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\RateDriverRequest;
 use App\Http\Requests\RateRiderRequest;
 use App\Http\Resources\RatingResource;
+use App\Models\Driver;
 use App\Models\Ride;
-use App\Services\RatingService;
 use App\Services\FeatureFlagService;
+use App\Services\RatingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -20,7 +21,7 @@ class RatingController extends Controller
 
     public function rateDriver(RateDriverRequest $request): JsonResponse
     {
-        if (!app(FeatureFlagService::class)->isEnabled('ratings')) {
+        if (! app(FeatureFlagService::class)->isEnabled('ratings')) {
             return response()->json(['success' => false, 'message' => 'Ratings are currently disabled'], 403);
         }
 
@@ -29,13 +30,13 @@ class RatingController extends Controller
 
         // Validate ride exists and belongs to this rider
         $ride = Ride::find($rideId);
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
         if ($ride->rider_id !== $raterId) {
             return response()->json(['success' => false, 'message' => 'You can only rate rides you took'], 403);
         }
-        if (!$ride->driver_id) {
+        if (! $ride->driver_id) {
             return response()->json(['success' => false, 'message' => 'Cannot rate this ride because no driver was assigned'], 422);
         }
 
@@ -68,7 +69,7 @@ class RatingController extends Controller
 
     public function rateRider(RateRiderRequest $request): JsonResponse
     {
-        if (!app(FeatureFlagService::class)->isEnabled('ratings')) {
+        if (! app(FeatureFlagService::class)->isEnabled('ratings')) {
             return response()->json(['success' => false, 'message' => 'Ratings are currently disabled'], 403);
         }
 
@@ -76,13 +77,13 @@ class RatingController extends Controller
         $raterId = $request->user()->id;
 
         $ride = Ride::find($rideId);
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
-        if (!$ride->driver || $ride->driver->user_id !== $raterId) {
+        if (! $ride->driver || $ride->driver->user_id !== $raterId) {
             return response()->json(['success' => false, 'message' => 'You can only rate rides you drove'], 403);
         }
-        if (!$ride->rider_id) {
+        if (! $ride->rider_id) {
             return response()->json(['success' => false, 'message' => 'Cannot rate this ride because no rider was assigned'], 422);
         }
 
@@ -126,7 +127,7 @@ class RatingController extends Controller
     public function riderRatings(Request $request, int $riderId): JsonResponse
     {
         // Drivers' comments about a rider are private to that rider and admins
-        if ($request->user()->id !== $riderId && !$request->user()->roles()->exists()) {
+        if ($request->user()->id !== $riderId && ! $request->user()->roles()->exists()) {
             return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
         }
 
@@ -141,8 +142,8 @@ class RatingController extends Controller
     public function myDriverRatings(Request $request): JsonResponse
     {
         $user = $request->user();
-        $driver = \App\Models\Driver::where('user_id', $user->id)->first();
-        if (!$driver) {
+        $driver = Driver::where('user_id', $user->id)->first();
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver profile not found'], 404);
         }
 

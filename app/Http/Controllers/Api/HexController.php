@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\HexSurgeOverride;
+use App\Services\FareQuoteService;
 use App\Services\Hex\HexGrid;
 use App\Services\Hex\HexSurgeService;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +33,7 @@ class HexController extends Controller
         $d = $request->validate(['latitude' => 'required|numeric|between:-90,90', 'longitude' => 'required|numeric|between:-180,180']);
         $lat = (float) $d['latitude'];
         $lng = (float) $d['longitude'];
-        $m = app(\App\Services\FareQuoteService::class)->surgeAt($lat, $lng);
+        $m = app(FareQuoteService::class)->surgeAt($lat, $lng);
 
         return response()->json(['success' => true, 'data' => [
             'cell' => $this->grid->cell($lat, $lng), 'multiplier' => $m, 'is_surge' => $m > 1.0,
@@ -59,10 +60,10 @@ class HexController extends Controller
     {
         $d = $request->validate([
             'cell' => 'nullable|string|max:32', 'latitude' => 'nullable|numeric|between:-90,90', 'longitude' => 'nullable|numeric|between:-180,180',
-            'multiplier' => 'required|numeric|min:1|max:' . (float) config('pricing.max_surge', 3.0), 'minutes' => 'nullable|integer|min:5|max:1440',
+            'multiplier' => 'required|numeric|min:1|max:'.(float) config('pricing.max_surge', 3.0), 'minutes' => 'nullable|integer|min:5|max:1440',
         ]);
         $cell = $d['cell'] ?? (isset($d['latitude'], $d['longitude']) ? $this->grid->cell((float) $d['latitude'], (float) $d['longitude']) : null);
-        if (!$cell || !$this->grid->isValid($cell)) {
+        if (! $cell || ! $this->grid->isValid($cell)) {
             return response()->json(['success' => false, 'message' => 'Give a valid cell or latitude and longitude'], 422);
         }
         $o = HexSurgeOverride::updateOrCreate(['cell' => $cell], [

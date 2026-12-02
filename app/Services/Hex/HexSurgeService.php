@@ -36,7 +36,7 @@ class HexSurgeService
 
     public function computed(int $demand, int $supply): float
     {
-        if (!config('hex.surge_enabled', true) || $demand < (int) config('hex.min_demand', 3)) {
+        if (! config('hex.surge_enabled', true) || $demand < (int) config('hex.min_demand', 3)) {
             return 1.0;
         }
         $ratio = $demand / max($supply, 1);
@@ -99,7 +99,7 @@ class HexSurgeService
         $near = array_flip($this->grid->disk($this->grid->cell($lat, $lng), $rings));
         $out = [];
         foreach ($this->multipliers() as $cell => $info) {
-            if (!isset($near[$cell]) || (!$all && $info['multiplier'] <= 1.0)) {
+            if (! isset($near[$cell]) || (! $all && $info['multiplier'] <= 1.0)) {
                 continue;
             }
             $out[] = ['cell' => $cell, 'multiplier' => $info['multiplier'], 'boundary' => $this->grid->boundary($cell)];

@@ -2,25 +2,32 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Setting;
+use App\Models\User;
 use App\Models\VehicleType;
 use App\Services\FareCalculationService;
 use App\Services\Routing\RouteResult;
 use App\Services\Routing\RoutingProvider;
 use App\Services\Routing\RoutingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class PricingEngineTest extends TestCase
 {
     use RefreshDatabase;
 
     protected User $riderUser;
+
     protected FareCalculationService $fareCalc;
+
     protected VehicleType $economyType;
+
     protected VehicleType $comfortType;
+
     protected VehicleType $premiumType;
+
     protected VehicleType $motorcycleType;
 
     protected function setUp(): void
@@ -28,19 +35,20 @@ class PricingEngineTest extends TestCase
         parent::setUp();
 
         // Server-side routing is fixed at 10 km / 20 min; the clock is midday Cairo (no peak, no night)
-        $this->app->bind(RoutingService::class, fn () => new RoutingService(new class implements RoutingProvider {
+        $this->app->bind(RoutingService::class, fn () => new RoutingService(new class implements RoutingProvider
+        {
             public function route(float $a, float $b, float $c, float $d): RouteResult
             {
                 return new RouteResult(10.0, 20, 'fake');
             }
         }));
-        \Illuminate\Support\Carbon::setTestNow('2026-12-02T12:00:00+02:00');
+        Carbon::setTestNow('2026-12-02T12:00:00+02:00');
 
         $this->fareCalc = $this->app->make(FareCalculationService::class);
 
         // Rider User
         $this->riderUser = User::factory()->create();
-        $this->riderUser->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('rider')->id);
+        $this->riderUser->roles()->attach(Role::findOrCreate('rider')->id);
 
         // Seed Vehicle Types
         $this->economyType = VehicleType::create(['name' => 'Economy', 'slug' => 'economy', 'description' => 'Affordable everyday rides', 'icon' => 'car', 'base_fare' => 15.00, 'per_km_rate' => 8.00, 'per_minute_rate' => 1.00, 'minimum_fare' => 35.00, 'commission_rate' => 10, 'cancellation_fee' => 10.00, 'seating_capacity' => 4, 'is_active' => true]);
@@ -58,7 +66,7 @@ class PricingEngineTest extends TestCase
             ['key' => 'waiting_fee_per_minute', 'value' => '0.50'],
             ['key' => 'peak_surcharge_rate', 'value' => '10'],
             ['key' => 'night_surcharge_rate', 'value' => '15'],
-        ])->each(fn($s) => Setting::create($s + ['group' => 'pricing', 'type' => 'decimal', 'description' => '']));
+        ])->each(fn ($s) => Setting::create($s + ['group' => 'pricing', 'type' => 'decimal', 'description' => '']));
     }
 
     public function test_economy_estimate_calculation(): void
@@ -82,8 +90,8 @@ class PricingEngineTest extends TestCase
                     'distance_fare',
                     'time_fare',
                     'total_fare',
-                ]
-            ]
+                ],
+            ],
         ]);
 
         $data = $response->json('data.breakdown');
@@ -163,7 +171,7 @@ class PricingEngineTest extends TestCase
 
     public function test_peak_surcharge_calculation(): void
     {
-        \Illuminate\Support\Carbon::setTestNow('2026-12-02T08:00:00+02:00');
+        Carbon::setTestNow('2026-12-02T08:00:00+02:00');
         $response = $this->actingAs($this->riderUser, 'sanctum')
             ->postJson('/api/v1/rides/estimate-fare', [
                 'vehicle_type_id' => $this->economyType->id,
@@ -185,7 +193,7 @@ class PricingEngineTest extends TestCase
 
     public function test_night_surcharge_calculation(): void
     {
-        \Illuminate\Support\Carbon::setTestNow('2026-12-02T23:00:00+02:00');
+        Carbon::setTestNow('2026-12-02T23:00:00+02:00');
         $response = $this->actingAs($this->riderUser, 'sanctum')
             ->postJson('/api/v1/rides/estimate-fare', [
                 'vehicle_type_id' => $this->economyType->id,

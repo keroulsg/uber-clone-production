@@ -31,7 +31,7 @@ class SafetyController extends Controller
 
         $count = EmergencyContact::where('user_id', $request->user()->id)->count();
         if ($count >= (int) config('safety.max_contacts', 5)) {
-            return response()->json(['success' => false, 'message' => 'You can save up to ' . config('safety.max_contacts', 5) . ' emergency contacts'], 422);
+            return response()->json(['success' => false, 'message' => 'You can save up to '.config('safety.max_contacts', 5).' emergency contacts'], 422);
         }
         if (EmergencyContact::where('user_id', $request->user()->id)->where('phone', $data['phone'])->exists()) {
             return response()->json(['success' => false, 'message' => 'This number is already saved'], 422);
@@ -52,7 +52,7 @@ class SafetyController extends Controller
     public function share(int $rideId, Request $request): JsonResponse
     {
         $ride = Ride::with('driver')->find($rideId);
-        if (!$ride || !$this->shares->userInRide($request->user()->id, $ride)) {
+        if (! $ride || ! $this->shares->userInRide($request->user()->id, $ride)) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
         $share = $this->shares->create($ride, $request->user()->id);
@@ -71,7 +71,7 @@ class SafetyController extends Controller
     public function publicView(string $token): JsonResponse
     {
         $share = TripShare::where('token', $token)->first();
-        if (!$share || !$share->isLive()) {
+        if (! $share || ! $share->isLive()) {
             return response()->json(['success' => false, 'message' => 'This link is no longer available'], 404);
         }
 
@@ -90,9 +90,9 @@ class SafetyController extends Controller
 
         $ride = null;
         $role = 'rider';
-        if (!empty($data['ride_id'])) {
+        if (! empty($data['ride_id'])) {
             $ride = Ride::with('driver')->find($data['ride_id']);
-            if (!$ride || !$this->shares->userInRide($user->id, $ride)) {
+            if (! $ride || ! $this->shares->userInRide($user->id, $ride)) {
                 return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
             }
             $role = $ride->rider_id === $user->id ? 'rider' : 'driver';
@@ -102,7 +102,7 @@ class SafetyController extends Controller
 
         // One open alert per user: pressing again updates the position instead of paging admins twice
         $alert = SosAlert::where('user_id', $user->id)->where('status', 'open')->latest('id')->first();
-        $fresh = !$alert;
+        $fresh = ! $alert;
         $token = $ride ? $this->shares->create($ride, $user->id)->token : null;
         if ($alert) {
             $alert->update(['latitude' => $data['latitude'], 'longitude' => $data['longitude'], 'note' => $data['note'] ?? $alert->note]);
@@ -162,10 +162,10 @@ class SafetyController extends Controller
     private function transition(int $id, Request $request, string $to, string $col, array $from): JsonResponse
     {
         $alert = SosAlert::find($id);
-        if (!$alert) {
+        if (! $alert) {
             return response()->json(['success' => false, 'message' => 'Not found'], 404);
         }
-        if (!in_array($alert->status, $from, true)) {
+        if (! in_array($alert->status, $from, true)) {
             return response()->json(['success' => false, 'message' => "Alert is already {$alert->status}"], 409);
         }
         $alert->update(['status' => $to, $col => now(), 'handled_by' => $request->user()->id]);

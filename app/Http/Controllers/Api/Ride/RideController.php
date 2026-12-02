@@ -2,32 +2,48 @@
 
 namespace App\Http\Controllers\Api\Ride;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests\CreateRideRequest;
-use App\Http\Requests\CancelRideRequest;
-use App\Http\Resources\RideResource;
-use App\Http\Resources\RideBriefResource;
-use App\Services\RideService;
-use App\Services\FareCalculationService;
-use App\Services\FeatureFlagService;
-use App\Repositories\RideRepository;
-use App\Repositories\VehicleTypeRepository;
-use App\Repositories\DriverRepository;
 use App\DTOs\CreateRideDTO;
-use App\DTOs\FareEstimationDTO;
+use App\Enums\RideStatus;
+use App\Events\RideCancelled;
+use App\Events\RideRequested;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CancelRideRequest;
+use App\Http\Requests\CreateRideRequest;
+use App\Http\Resources\RideBriefResource;
+use App\Http\Resources\RideResource;
+use App\Jobs\DispatchRide;
+use App\Models\Driver;
+use App\Models\IntercityRoute;
+use App\Models\LedgerEntry;
+use App\Models\Notification;
+use App\Models\Payment;
 use App\Models\Ride;
 use App\Models\Rider;
-use App\Models\Driver;
+use App\Models\RiderPenalty;
+use App\Models\RideStatusHistory;
+use App\Models\User;
+use App\Models\VehicleType;
 use App\Models\Wallet;
-use App\Models\LedgerEntry;
-use App\Models\RideDriverOffer;
-use App\Models\Notification;
-use App\Events\RideRequested;
-use App\Events\RideCancelled;
+use App\Repositories\DriverRepository;
+use App\Repositories\RideRepository;
+use App\Repositories\VehicleTypeRepository;
+use App\Services\AuditLogService;
+use App\Services\EtaService;
+use App\Services\FareCalculationService;
+use App\Services\FareQuoteService;
+use App\Services\FeatureFlagService;
+use App\Services\Hex\HexDispatchService;
+use App\Services\Location\DriverLocationService;
+use App\Services\NegotiationService;
+use App\Services\RideService;
+use App\Services\ServiceAreaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class RideController extends Controller
 {
@@ -41,7 +57,7 @@ class RideController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = \App\Models\Ride::where('rider_id', $request->user()->id)
+        $query = Ride::where('rider_id', $request->user()->id)
             ->with('driver.user', 'vehicleType', 'payment');
 
         // Status filter
@@ -69,7 +85,7 @@ class RideController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('booking_id', 'like', "%{$search}%")
-                  ->orWhere('id', $search);
+                    ->orWhere('id', $search);
             });
         }
 
@@ -103,21 +119,21 @@ class RideController extends Controller
 
         $paymentMethod = $dto->paymentMethod ?? config('payments.default_method', 'cash');
         $featureService = app(FeatureFlagService::class);
-        if ($paymentMethod === 'cash' && !$featureService->isEnabled('cash_payments')) {
+        if ($paymentMethod === 'cash' && ! $featureService->isEnabled('cash_payments')) {
             return response()->json(['success' => false, 'message' => 'Cash payments are currently disabled'], 403);
         }
-        if ($paymentMethod === 'wallet' && (!config('payments.wallet_enabled') || !$featureService->isEnabled('wallet_payments'))) {
+        if ($paymentMethod === 'wallet' && (! config('payments.wallet_enabled') || ! $featureService->isEnabled('wallet_payments'))) {
             return response()->json(['success' => false, 'message' => 'Wallet payments are currently disabled'], 403);
         }
 
         $vehicleType = $this->vehicleTypeRepo->findById($dto->vehicleTypeId);
-        if (!$vehicleType) {
+        if (! $vehicleType) {
             return response()->json(['success' => false, 'message' => 'Vehicle type not found'], 422);
         }
 
-        $areas = app(\App\Services\ServiceAreaService::class);
+        $areas = app(ServiceAreaService::class);
         foreach ([[$dto->pickupLatitude, $dto->pickupLongitude, 'Pickup'], [$dto->destinationLatitude, $dto->destinationLongitude, 'Destination']] as [$lat, $lng, $label]) {
-            if (!$areas->contains($lat, $lng)) {
+            if (! $areas->contains($lat, $lng)) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'OUTSIDE_SERVICE_AREA',
@@ -126,7 +142,7 @@ class RideController extends Controller
             }
         }
 
-        $quote = app(\App\Services\FareQuoteService::class)->quote(
+        $quote = app(FareQuoteService::class)->quote(
             $vehicleType,
             $dto->pickupLatitude,
             $dto->pickupLongitude,
@@ -144,17 +160,17 @@ class RideController extends Controller
 
         $scheduledAt = null;
         if ($request->filled('scheduled_at')) {
-            $scheduledAt = \Illuminate\Support\Carbon::parse($request->input('scheduled_at'));
+            $scheduledAt = Carbon::parse($request->input('scheduled_at'));
             $min = now()->addMinutes((int) config('scheduling.min_lead_minutes', 15));
             $max = now()->addDays((int) config('scheduling.max_lead_days', 7));
             if ($scheduledAt->lt($min) || $scheduledAt->gt($max)) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'SCHEDULE_OUT_OF_RANGE',
-                    'message' => 'Pick a pickup time between ' . config('scheduling.min_lead_minutes', 15) . ' minutes and ' . config('scheduling.max_lead_days', 7) . ' days from now.',
+                    'message' => 'Pick a pickup time between '.config('scheduling.min_lead_minutes', 15).' minutes and '.config('scheduling.max_lead_days', 7).' days from now.',
                 ], 422);
             }
-            $open = Ride::where('rider_id', $request->user()->id)->where('status', \App\Enums\RideStatus::Scheduled)->count();
+            $open = Ride::where('rider_id', $request->user()->id)->where('status', RideStatus::Scheduled)->count();
             if ($open >= (int) config('scheduling.max_open_per_rider', 5)) {
                 return response()->json(['success' => false, 'error_code' => 'TOO_MANY_SCHEDULED', 'message' => 'You have too many scheduled rides. Cancel one first.'], 422);
             }
@@ -163,7 +179,7 @@ class RideController extends Controller
         $negotiated = $request->input('fare_mode') === 'negotiated';
         $offered = $negotiated ? round((float) $request->input('offered_fare'), 2) : null;
         if ($negotiated) {
-            $b = app(\App\Services\NegotiationService::class)->bounds((float) $fare['total_fare']);
+            $b = app(NegotiationService::class)->bounds((float) $fare['total_fare']);
             if ($offered < $b['min'] || $offered > $b['max']) {
                 return response()->json([
                     'success' => false,
@@ -175,7 +191,7 @@ class RideController extends Controller
         }
 
         $ride = Ride::create([
-            'booking_id' => 'RIDE-' . strtoupper(\Illuminate\Support\Str::random(10)),
+            'booking_id' => 'RIDE-'.strtoupper(Str::random(10)),
             'rider_id' => $request->user()->id,
             'pickup_latitude' => $dto->pickupLatitude,
             'pickup_longitude' => $dto->pickupLongitude,
@@ -185,7 +201,7 @@ class RideController extends Controller
             'destination_address' => $dto->destinationAddress,
             'vehicle_type_id' => $dto->vehicleTypeId,
             'payment_method' => $paymentMethod,
-            'status' => $scheduledAt ? \App\Enums\RideStatus::Scheduled : \App\Enums\RideStatus::SearchingDriver,
+            'status' => $scheduledAt ? RideStatus::Scheduled : RideStatus::SearchingDriver,
             'scheduled_at' => $scheduledAt,
             'female_driver_preferred' => $dto->femaleDriverPreferred,
             'estimated_fare' => $fare['total_fare'],
@@ -210,9 +226,9 @@ class RideController extends Controller
             ],
         ]);
 
-        \App\Models\RideStatusHistory::create([
+        RideStatusHistory::create([
             'ride_id' => $ride->id,
-            'status' => ($scheduledAt ? \App\Enums\RideStatus::Scheduled : \App\Enums\RideStatus::SearchingDriver)->value,
+            'status' => ($scheduledAt ? RideStatus::Scheduled : RideStatus::SearchingDriver)->value,
             'created_at' => now(),
         ]);
 
@@ -220,7 +236,7 @@ class RideController extends Controller
             // Nothing is dispatched now: rides:release-scheduled starts the driver search shortly before pickup.
             Notification::create([
                 'type' => 'ride_scheduled',
-                'notifiable_type' => \App\Models\User::class,
+                'notifiable_type' => User::class,
                 'notifiable_id' => $request->user()->id,
                 'data' => ['ride_id' => $ride->id, 'status' => 'scheduled', 'scheduled_at' => $scheduledAt->toIso8601String(), 'message' => 'Your ride is scheduled.'],
             ]);
@@ -238,7 +254,7 @@ class RideController extends Controller
         if (config('queue.default') === 'sync') {
             $offer = $this->rideService->dispatchRide($ride);
         } else {
-            \App\Jobs\DispatchRide::dispatch($ride->id)->afterCommit();
+            DispatchRide::dispatch($ride->id)->afterCommit();
         }
 
         // Broadcast ride requested event
@@ -247,7 +263,7 @@ class RideController extends Controller
         // Create ride requested notification for rider
         Notification::create([
             'type' => 'ride_requested',
-            'notifiable_type' => \App\Models\User::class,
+            'notifiable_type' => User::class,
             'notifiable_id' => $request->user()->id,
             'data' => ['ride_id' => $ride->id, 'status' => 'searching_driver', 'message' => 'Your ride has been requested.'],
         ]);
@@ -258,7 +274,7 @@ class RideController extends Controller
             'data' => new RideResource($ride->fresh()->load('vehicleType', 'rider')),
         ];
 
-        if (!$offer && config('queue.default') === 'sync') {
+        if (! $offer && config('queue.default') === 'sync') {
             $responseData['no_driver_message'] = 'No nearby eligible drivers available';
         }
 
@@ -268,8 +284,8 @@ class RideController extends Controller
     /** Inter-governorate trip: priced from the route table, destination fixed by the route. */
     private function storeIntercity(CreateRideRequest $request): JsonResponse
     {
-        $route = \App\Models\IntercityRoute::with('originArea')->find($request->input('intercity_route_id'));
-        if (!$route || !$route->is_active) {
+        $route = IntercityRoute::with('originArea')->find($request->input('intercity_route_id'));
+        if (! $route || ! $route->is_active) {
             return response()->json(['success' => false, 'error_code' => 'ROUTE_UNAVAILABLE', 'message' => 'This route is not available'], 422);
         }
         if ($request->filled('vehicle_type_id') && (int) $request->input('vehicle_type_id') !== (int) $route->vehicle_type_id) {
@@ -278,24 +294,24 @@ class RideController extends Controller
 
         $pLat = (float) $request->input('pickup_latitude');
         $pLng = (float) $request->input('pickup_longitude');
-        $area = app(\App\Services\ServiceAreaService::class)->areaFor($pLat, $pLng);
-        if (!$area || $area->id !== $route->origin_area_id) {
+        $area = app(ServiceAreaService::class)->areaFor($pLat, $pLng);
+        if (! $area || $area->id !== $route->origin_area_id) {
             return response()->json([
                 'success' => false,
                 'error_code' => 'PICKUP_OUTSIDE_ROUTE_ORIGIN',
-                'message' => 'Pickup must be inside ' . ($route->originArea?->name ?? 'the route origin') . ' for this route.',
+                'message' => 'Pickup must be inside '.($route->originArea?->name ?? 'the route origin').' for this route.',
             ], 422);
         }
 
         $paymentMethod = $request->input('payment_method') ?? config('payments.default_method', 'cash');
         $featureService = app(FeatureFlagService::class);
-        if ($paymentMethod === 'cash' && !$featureService->isEnabled('cash_payments')) {
+        if ($paymentMethod === 'cash' && ! $featureService->isEnabled('cash_payments')) {
             return response()->json(['success' => false, 'message' => 'Cash payments are currently disabled'], 403);
         }
 
         $price = round((float) $route->price, 2);
         $ride = Ride::create([
-            'booking_id' => 'RIDE-' . strtoupper(\Illuminate\Support\Str::random(10)),
+            'booking_id' => 'RIDE-'.strtoupper(Str::random(10)),
             'rider_id' => $request->user()->id,
             'pickup_latitude' => $pLat,
             'pickup_longitude' => $pLng,
@@ -305,7 +321,7 @@ class RideController extends Controller
             'destination_address' => $request->input('destination_address') ?: $route->destination_name,
             'vehicle_type_id' => $route->vehicle_type_id,
             'payment_method' => $paymentMethod,
-            'status' => \App\Enums\RideStatus::SearchingDriver,
+            'status' => RideStatus::SearchingDriver,
             'estimated_fare' => $price,
             'agreed_fare' => $price,
             'fare_mode' => 'route',
@@ -323,9 +339,9 @@ class RideController extends Controller
             ],
         ]);
 
-        \App\Models\RideStatusHistory::create([
+        RideStatusHistory::create([
             'ride_id' => $ride->id,
-            'status' => \App\Enums\RideStatus::SearchingDriver->value,
+            'status' => RideStatus::SearchingDriver->value,
             'created_at' => now(),
         ]);
 
@@ -333,7 +349,7 @@ class RideController extends Controller
         if (config('queue.default') === 'sync') {
             $offer = $this->rideService->dispatchRide($ride);
         } else {
-            \App\Jobs\DispatchRide::dispatch($ride->id)->afterCommit();
+            DispatchRide::dispatch($ride->id)->afterCommit();
         }
         event(new RideRequested($ride));
 
@@ -342,7 +358,7 @@ class RideController extends Controller
             'message' => 'Ride created',
             'data' => new RideResource($ride->fresh()->load('vehicleType', 'rider')),
         ];
-        if (!$offer && config('queue.default') === 'sync') {
+        if (! $offer && config('queue.default') === 'sync') {
             $responseData['no_driver_message'] = 'No nearby eligible drivers available';
         }
 
@@ -353,7 +369,7 @@ class RideController extends Controller
     {
         $ride = $this->rideRepo->findById($id);
 
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
 
@@ -370,7 +386,7 @@ class RideController extends Controller
     public function scheduled(Request $request): JsonResponse
     {
         $rides = Ride::with('vehicleType')->where('rider_id', $request->user()->id)
-            ->where('status', \App\Enums\RideStatus::Scheduled)->orderBy('scheduled_at')->get();
+            ->where('status', RideStatus::Scheduled)->orderBy('scheduled_at')->get();
 
         return response()->json(['success' => true, 'data' => RideResource::collection($rides)]);
     }
@@ -379,7 +395,7 @@ class RideController extends Controller
     {
         $ride = $this->rideRepo->findActiveByRider($request->user()->id);
 
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => true, 'data' => null]);
         }
 
@@ -404,22 +420,22 @@ class RideController extends Controller
 
         $vehicleType = $this->vehicleTypeRepo->findById($request->input('vehicle_type_id'));
 
-        if (!$vehicleType) {
+        if (! $vehicleType) {
             return response()->json(['success' => false, 'message' => 'Vehicle type not found'], 404);
         }
 
-        $areas = app(\App\Services\ServiceAreaService::class);
+        $areas = app(ServiceAreaService::class);
         foreach (['pickup', 'destination'] as $point) {
-            if (!$areas->contains((float) $request->input("{$point}_latitude"), (float) $request->input("{$point}_longitude"))) {
+            if (! $areas->contains((float) $request->input("{$point}_latitude"), (float) $request->input("{$point}_longitude"))) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'OUTSIDE_SERVICE_AREA',
-                    'message' => ucfirst($point) . ' is outside our service area (Cairo and Giza).',
+                    'message' => ucfirst($point).' is outside our service area (Cairo and Giza).',
                 ], 422);
             }
         }
 
-        $quote = app(\App\Services\FareQuoteService::class)->quote(
+        $quote = app(FareQuoteService::class)->quote(
             $vehicleType,
             (float) $request->input('pickup_latitude'),
             (float) $request->input('pickup_longitude'),
@@ -439,7 +455,7 @@ class RideController extends Controller
                 'distance_km' => $quote['distance_km'],
                 'duration_min' => $quote['duration_min'],
                 'breakdown' => $quote['fare'],
-                'negotiation' => app(\App\Services\NegotiationService::class)->bounds((float) $quote['fare']['total_fare']) + ['suggested' => $quote['fare']['total_fare']],
+                'negotiation' => app(NegotiationService::class)->bounds((float) $quote['fare']['total_fare']) + ['suggested' => $quote['fare']['total_fare']],
             ],
         ]);
     }
@@ -459,19 +475,19 @@ class RideController extends Controller
         $dLat = (float) $request->input('destination_latitude');
         $dLng = (float) $request->input('destination_longitude');
 
-        $areas = app(\App\Services\ServiceAreaService::class);
+        $areas = app(ServiceAreaService::class);
         foreach ([['Pickup', $pLat, $pLng], ['Destination', $dLat, $dLng]] as [$label, $lat, $lng]) {
-            if (!$areas->contains($lat, $lng)) {
+            if (! $areas->contains($lat, $lng)) {
                 return response()->json(['success' => false, 'error_code' => 'OUTSIDE_SERVICE_AREA', 'message' => "{$label} is outside our service area (Cairo and Giza)."], 422);
             }
         }
 
-        $quotes = app(\App\Services\FareQuoteService::class);
-        $eta = app(\App\Services\EtaService::class);
-        $neg = app(\App\Services\NegotiationService::class);
+        $quotes = app(FareQuoteService::class);
+        $eta = app(EtaService::class);
+        $neg = app(NegotiationService::class);
         $types = [];
         $tooFar = false;
-        foreach (\App\Models\VehicleType::where('is_active', true)->orderBy('id')->get() as $vt) {
+        foreach (VehicleType::where('is_active', true)->orderBy('id')->get() as $vt) {
             $q = $quotes->quote($vt, $pLat, $pLng, $dLat, $dLng, (bool) $request->input('is_female', false));
             if ($q['distance_km'] > (float) config('routing.max_local_trip_km', 80)) {
                 $tooFar = true;
@@ -513,9 +529,9 @@ class RideController extends Controller
 
         // Hex-ring search first, the radius search stays as the fallback
         $drivers = $request->filled('vehicle_type_id')
-            ? app(\App\Repositories\DriverRepository::class)->findEligibleForRide($lat, $lng, (int) $request->input('vehicle_type_id'))
-            : (app(\App\Services\Hex\HexDispatchService::class)->nearest($lat, $lng)
-                ?? app(\App\Repositories\DriverRepository::class)->findNearby($lat, $lng, $radius));
+            ? app(DriverRepository::class)->findEligibleForRide($lat, $lng, (int) $request->input('vehicle_type_id'))
+            : (app(HexDispatchService::class)->nearest($lat, $lng)
+                ?? app(DriverRepository::class)->findNearby($lat, $lng, $radius));
 
         $cars = $drivers->filter(fn ($d) => $d->latitude !== null)->take(20)->map(fn ($d) => [
             'lat' => round((float) $d->latitude, 4), 'lng' => round((float) $d->longitude, 4),
@@ -528,13 +544,13 @@ class RideController extends Controller
     public function receipt(int $id, Request $request): JsonResponse
     {
         $ride = Ride::with('driver.user', 'vehicle', 'vehicleType')->where('id', $id)->where('rider_id', $request->user()->id)->first();
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
-        if (!in_array($ride->status, [\App\Enums\RideStatus::RideCompleted, \App\Enums\RideStatus::Completed], true)) {
+        if (! in_array($ride->status, [RideStatus::RideCompleted, RideStatus::Completed], true)) {
             return response()->json(['success' => false, 'message' => 'The receipt is available after the trip ends'], 422);
         }
-        $payment = \App\Models\Payment::where('ride_id', $ride->id)->first();
+        $payment = Payment::where('ride_id', $ride->id)->first();
         $snap = $ride->pricing_snapshot ?? [];
 
         return response()->json(['success' => true, 'data' => [
@@ -562,9 +578,9 @@ class RideController extends Controller
             $penaltyApplied = false;
             $penaltyAmount = 0.0;
 
-            $ride = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $request, &$penaltyApplied, &$penaltyAmount) {
-                $lockedRide = \App\Models\Ride::where('id', $id)->lockForUpdate()->first();
-                if (!$lockedRide) {
+            $ride = DB::transaction(function () use ($id, $request, &$penaltyApplied, &$penaltyAmount) {
+                $lockedRide = Ride::where('id', $id)->lockForUpdate()->first();
+                if (! $lockedRide) {
                     throw new \RuntimeException('Ride not found', 404);
                 }
                 if ($lockedRide->rider_id !== $request->user()->id) {
@@ -572,12 +588,12 @@ class RideController extends Controller
                 }
 
                 // If already cancelled, do nothing and return safely (idempotent)
-                if ($lockedRide->status === \App\Enums\RideStatus::Cancelled) {
+                if ($lockedRide->status === RideStatus::Cancelled) {
                     return $lockedRide;
                 }
 
                 // Completed or started rides cannot be cancelled
-                if (in_array($lockedRide->status, [\App\Enums\RideStatus::RideCompleted, \App\Enums\RideStatus::Completed, \App\Enums\RideStatus::RideStarted])) {
+                if (in_array($lockedRide->status, [RideStatus::RideCompleted, RideStatus::Completed, RideStatus::RideStarted])) {
                     throw new \RuntimeException('Cannot cancel a started or completed ride', 422);
                 }
 
@@ -608,21 +624,21 @@ class RideController extends Controller
                             ]);
 
                             // Record penalty via wallet/ledger
-                            if (!config('payments.wallet_enabled')) {
+                            if (! config('payments.wallet_enabled')) {
                                 // Cash and InstaPay launch: no wallet to charge. Record the fee as owed, never trap the rider in the ride.
-                                \App\Models\RiderPenalty::create([
+                                RiderPenalty::create([
                                     'rider_id' => $request->user()->id, 'ride_id' => $lockedRide->id,
                                     'amount' => $penaltyAmount, 'reason' => 'Late cancellation, captain at pickup',
                                 ]);
                                 $penaltyApplied = true;
                                 Notification::create([
-                                    'type' => 'cancellation_fee', 'notifiable_type' => \App\Models\User::class, 'notifiable_id' => $request->user()->id,
+                                    'type' => 'cancellation_fee', 'notifiable_type' => User::class, 'notifiable_id' => $request->user()->id,
                                     'data' => ['ride_id' => $lockedRide->id, 'amount' => $penaltyAmount, 'message' => "A cancellation fee of {$penaltyAmount} EGP is owed for ride #{$lockedRide->booking_id}."],
                                 ]);
                                 goto cancel_now;
                             }
-                            $wallet = \App\Models\Wallet::where('user_id', $request->user()->id)->lockForUpdate()->first();
-                            if (!$wallet || $wallet->balance < $penaltyAmount) {
+                            $wallet = Wallet::where('user_id', $request->user()->id)->lockForUpdate()->first();
+                            if (! $wallet || $wallet->balance < $penaltyAmount) {
                                 throw new \RuntimeException('Insufficient wallet balance to cover the cancellation fee.', 422);
                             }
 
@@ -631,30 +647,30 @@ class RideController extends Controller
                             $wallet->save();
                             $balanceAfter = (float) $wallet->balance;
 
-                            \App\Models\LedgerEntry::create([
+                            LedgerEntry::create([
                                 'user_id' => $request->user()->id,
                                 'type' => 'debit',
                                 'amount' => $penaltyAmount,
                                 'balance_before' => $balanceBefore,
                                 'balance_after' => $balanceAfter,
-                                'description' => 'Cancellation penalty — ride #' . $lockedRide->booking_id,
+                                'description' => 'Cancellation penalty — ride #'.$lockedRide->booking_id,
                             ]);
 
-                            \App\Services\AuditLogService::log(
+                            AuditLogService::log(
                                 'wallet_debit',
                                 $request->user()->id,
                                 null,
-                                \App\Models\Wallet::class,
+                                Wallet::class,
                                 $wallet->id,
                                 $penaltyAmount,
-                                ['ride_id' => $lockedRide->id, 'description' => 'Cancellation penalty — ride #' . $lockedRide->booking_id]
+                                ['ride_id' => $lockedRide->id, 'description' => 'Cancellation penalty — ride #'.$lockedRide->booking_id]
                             );
 
                             $penaltyApplied = true;
 
                             Notification::create([
                                 'type' => 'wallet_debit',
-                                'notifiable_type' => \App\Models\User::class,
+                                'notifiable_type' => User::class,
                                 'notifiable_id' => $request->user()->id,
                                 'data' => [
                                     'ride_id' => $lockedRide->id,
@@ -688,7 +704,7 @@ class RideController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Ride cancelled' . ($penaltyApplied ? ' — penalty applied' : ''),
+                'message' => 'Ride cancelled'.($penaltyApplied ? ' — penalty applied' : ''),
                 'data' => $responseData,
                 'penalty' => $penaltyApplied ? [
                     'applied' => true,
@@ -700,6 +716,7 @@ class RideController extends Controller
             if ($code < 400 || $code >= 600) {
                 $code = 400;
             }
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], $code);
         }
     }
@@ -708,14 +725,14 @@ class RideController extends Controller
     {
         $driver = Driver::find($driverId);
 
-        if (!$driver || !$driver->is_online) {
+        if (! $driver || ! $driver->is_online) {
             return response()->json([
                 'success' => true,
                 'data' => null,
             ]);
         }
 
-        $pos = app(\App\Services\Location\DriverLocationService::class)->position($driver->id);
+        $pos = app(DriverLocationService::class)->position($driver->id);
 
         return response()->json([
             'success' => true,
@@ -731,7 +748,7 @@ class RideController extends Controller
     {
         $updated = Ride::where('id', $id)->where('rider_id', $request->user()->id)
             ->update(['fallback_to_any_driver_accepted' => true]);
-        if (!$updated) {
+        if (! $updated) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
 
@@ -757,7 +774,7 @@ class RideController extends Controller
                 ->first();
         } else {
             $driver = $user->driver;
-            if (!$driver) {
+            if (! $driver) {
                 return response()->json(['success' => true, 'data' => null]);
             }
             $ride = Ride::with('rider', 'vehicle.vehicleType', 'vehicleType')
@@ -779,11 +796,11 @@ class RideController extends Controller
     public function dismissCompleted(int $id, Request $request): JsonResponse
     {
         $ride = Ride::find($id);
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
 
-        if (!in_array($ride->status->value, ['ride_completed', 'completed'])) {
+        if (! in_array($ride->status->value, ['ride_completed', 'completed'])) {
             return response()->json(['success' => false, 'message' => 'Ride is not completed'], 422);
         }
 
@@ -815,6 +832,7 @@ class RideController extends Controller
             cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
             sin($dLng / 2) * sin($dLng / 2);
         $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
         return round($earthRadius * $c, 2);
     }
 }

@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Setting;
+use App\Models\User;
 use App\Models\VehicleType;
 use App\Models\Wallet;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class CoreDataSeeder extends Seeder

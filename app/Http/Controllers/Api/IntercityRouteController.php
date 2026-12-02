@@ -34,7 +34,7 @@ class IntercityRouteController extends Controller
     {
         $data = $request->validate(['enabled' => 'required|boolean']);
         $driver = Driver::where('user_id', $request->user()->id)->first();
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
         $driver->update(['accepts_intercity' => $data['enabled']]);

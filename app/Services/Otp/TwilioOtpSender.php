@@ -2,6 +2,8 @@
 
 namespace App\Services\Otp;
 
+use Twilio\Rest\Client;
+
 class TwilioOtpSender implements OtpSender
 {
     public function send(string $channel, string $to, string $message): void
@@ -15,9 +17,9 @@ class TwilioOtpSender implements OtpSender
             throw new OtpProviderUnavailable('Twilio is not configured');
         }
 
-        $client = new \Twilio\Rest\Client($cfg['sid'], $cfg['token']);
+        $client = new Client($cfg['sid'], $cfg['token']);
         $params = ['body' => $message];
-        if (!empty($cfg['messaging_service_sid'])) {
+        if (! empty($cfg['messaging_service_sid'])) {
             $params['messagingServiceSid'] = $cfg['messaging_service_sid'];
         } else {
             $params['from'] = $cfg['from'];

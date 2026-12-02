@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Enums\RideStatus;
 use App\Models\Driver;
+use App\Models\DriverDebt;
 use App\Models\Ride;
 use App\Models\RideBid;
 use App\Models\RideDriverOffer;
+use App\Models\Rider;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\RideService;
+use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
@@ -18,14 +21,14 @@ use Tests\TestCase;
 
 class NegotiationTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Queue::fake();
         $this->makeActors();
-        $this->seed(\Database\Seeders\ServiceAreaSeeder::class);
+        $this->seed(ServiceAreaSeeder::class);
     }
 
     private function booking(array $over = []): array
@@ -156,7 +159,7 @@ class NegotiationTest extends TestCase
 
         // Another rider cannot read or pick bids
         $other = User::factory()->create();
-        \App\Models\Rider::factory()->create(['user_id' => $other->id]);
+        Rider::factory()->create(['user_id' => $other->id]);
         $this->actAsDriver()->postJson("/api/v1/driver/rides/{$ride->id}/bid", ['amount' => $o * 1.1])->assertStatus(201);
         $bid = RideBid::first();
         Sanctum::actingAs($other);
@@ -187,7 +190,7 @@ class NegotiationTest extends TestCase
         $o = (float) $ride->offered_fare;
         $this->actAsDriver()->postJson("/api/v1/driver/rides/{$ride->id}/bid", ['amount' => $o * 1.2])->assertStatus(201);
         config(['driver.debt_limit' => 50.0]);
-        \App\Models\DriverDebt::create(['driver_id' => $this->driver->id, 'type' => 'commission', 'amount' => 60]);
+        DriverDebt::create(['driver_id' => $this->driver->id, 'type' => 'commission', 'amount' => 60]);
 
         $bid = RideBid::first();
         $this->actAsRider()->postJson("/api/v1/rides/{$ride->id}/bids/{$bid->id}/select")->assertStatus(409);
@@ -200,7 +203,7 @@ class NegotiationTest extends TestCase
         $ride = $this->negotiatedRide();
         $o = (float) $ride->offered_fare;
         $this->actAsDriver()->postJson("/api/v1/driver/rides/{$ride->id}/bid", ['amount' => 52.5])->assertStatus(201);
-        $this->actAsRider()->postJson("/api/v1/rides/{$ride->id}/bids/" . RideBid::first()->id . '/select')->assertOk();
+        $this->actAsRider()->postJson("/api/v1/rides/{$ride->id}/bids/".RideBid::first()->id.'/select')->assertOk();
 
         $svc = app(RideService::class);
         $svc->driverArrived($ride->id);

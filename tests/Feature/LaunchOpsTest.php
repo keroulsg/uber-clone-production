@@ -4,30 +4,33 @@ namespace Tests\Feature;
 
 use App\Enums\RideStatus;
 use App\Models\Driver;
-use App\Models\DriverSettlement;
+use App\Models\JournalEntry;
 use App\Models\Notification;
 use App\Models\Ride;
 use App\Models\RiderPenalty;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Repositories\DriverRepository;
 use App\Services\LedgerPostingService;
 use App\Services\PaymentService;
 use App\Services\RideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 class LaunchOpsTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Queue::fake();
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottleRequests::class);
         $this->makeActors();
     }
 
@@ -57,7 +60,7 @@ class LaunchOpsTest extends TestCase
         $this->getJson('/api/v1/penalties/me')->assertJsonPath('data.owed', 15);
         // admin collects it
         $a = User::factory()->create();
-        $a->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $a->roles()->attach(Role::findOrCreate('admin')->id);
         Sanctum::actingAs($a);
         $this->postJson("/api/v1/admin/rider-penalties/{$p->id}/settle", ['status' => 'collected'])->assertOk();
         $this->postJson("/api/v1/admin/rider-penalties/{$p->id}/settle", ['status' => 'waived'])->assertStatus(422);
@@ -86,7 +89,7 @@ class LaunchOpsTest extends TestCase
         $held = collect($tb['accounts'])->firstWhere('code', "cash_held_by_driver:{$this->driverUser->id}");
         $this->assertEquals(100, $held['debit']);
         $this->assertEquals(90, $held['credit']); // captain keeps 90, owes the 10 commission
-        $this->assertEquals(4, \App\Models\JournalEntry::count() * 2);
+        $this->assertEquals(4, JournalEntry::count() * 2);
     }
 
     public function test_hex_dispatch_orders_by_ring_and_keeps_far_captains_as_fallback(): void
@@ -94,7 +97,7 @@ class LaunchOpsTest extends TestCase
         $near = $this->driver;
         $far = Driver::factory()->create(['user_id' => User::factory()->create()->id, 'latitude' => 30.20, 'longitude' => 31.40, 'is_online' => true, 'is_approved' => true, 'is_verified' => true, 'is_active' => true, 'status' => 'approved']);
         Vehicle::factory()->create(['driver_id' => $far->id, 'vehicle_type_id' => $this->vehicleType->id, 'vehicle_class' => 'basic', 'is_active' => true, 'status' => 'active']);
-        $list = app(\App\Repositories\DriverRepository::class)->findEligibleForRide(30.0601, 31.2401, $this->vehicleType->id);
+        $list = app(DriverRepository::class)->findEligibleForRide(30.0601, 31.2401, $this->vehicleType->id);
         $this->assertEquals([$near->id, $far->id], $list->pluck('id')->all());
     }
 }

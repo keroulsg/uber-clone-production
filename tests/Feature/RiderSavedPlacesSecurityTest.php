@@ -2,24 +2,26 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\SavedPlace;
+use App\Models\User;
 use App\Services\FeatureFlagService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class RiderSavedPlacesSecurityTest extends TestCase
 {
     use RefreshDatabase;
 
     protected User $userA;
+
     protected User $userB;
+
     protected SavedPlace $placeA;
 
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         $this->userA = User::factory()->create();
         $this->userB = User::factory()->create();
 

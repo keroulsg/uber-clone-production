@@ -5,23 +5,27 @@ namespace Tests\Feature;
 use App\Enums\RideStatus;
 use App\Jobs\DispatchRide;
 use App\Models\Ride;
+use App\Services\RideService;
+use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Queue;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 class ScheduledRideTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Queue::fake();
         config(['queue.default' => 'redis']); // not sync, so dispatch goes through the (faked) queue
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottleRequests::class);
         $this->makeActors();
-        $this->seed(\Database\Seeders\ServiceAreaSeeder::class);
+        $this->seed(ServiceAreaSeeder::class);
     }
 
     private function booking(array $over = []): array
@@ -83,7 +87,7 @@ class ScheduledRideTest extends TestCase
         $ride = Ride::first();
         $this->travel(2)->hours();
         $this->artisan('rides:release-scheduled')->assertSuccessful();
-        app(\App\Services\RideService::class)->dispatchRide($ride->fresh());
+        app(RideService::class)->dispatchRide($ride->fresh());
         // Booked two hours ago but only just released: must not be cancelled as "search expired"
         $this->assertEquals(RideStatus::SearchingDriver, $ride->fresh()->status);
     }
@@ -112,7 +116,7 @@ class ScheduledRideTest extends TestCase
 
     public function test_driver_profile_exposes_intercity_opt_in(): void
     {
-        \Laravel\Sanctum\Sanctum::actingAs($this->driver->user);
+        Sanctum::actingAs($this->driver->user);
         $this->getJson('/api/v1/driver/profile')->assertOk()->assertJsonPath('data.accepts_intercity', false);
         $this->postJson('/api/v1/driver/intercity', ['enabled' => true])->assertOk();
         $this->getJson('/api/v1/driver/profile')->assertJsonPath('data.accepts_intercity', true);

@@ -9,12 +9,13 @@ use App\Models\User;
 use App\Services\RideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 class ReferralTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -88,7 +89,7 @@ class ReferralTest extends TestCase
         $this->assertEquals($ride->id, $ref->fresh()->qualified_ride_id);
 
         $admin = User::factory()->create();
-        $admin->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
         $this->actAsRider()->postJson("/api/v1/admin/referrals/{$ref->id}/reward")->assertStatus(403);
         Sanctum::actingAs($admin);
         $this->postJson("/api/v1/admin/referrals/{$ref->id}/reward", ['reward_amount' => 25])->assertOk()->assertJsonPath('data.status', 'rewarded');
@@ -101,8 +102,8 @@ class ReferralTest extends TestCase
         $code = $this->actAsRider()->getJson('/api/v1/referrals/me')->json('data.code');
         $this->register(['referral_code' => $code])->assertStatus(201);
         $admin = User::factory()->create();
-        $admin->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
         Sanctum::actingAs($admin);
-        $this->postJson('/api/v1/admin/referrals/' . Referral::first()->id . '/reward')->assertStatus(409);
+        $this->postJson('/api/v1/admin/referrals/'.Referral::first()->id.'/reward')->assertStatus(409);
     }
 }

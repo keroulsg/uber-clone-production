@@ -13,6 +13,7 @@ class AdminPromoCodeController extends Controller
     public function index(): JsonResponse
     {
         $paginator = PromoCode::latest()->paginate(20);
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -54,7 +55,7 @@ class AdminPromoCodeController extends Controller
     public function show(int $id): JsonResponse
     {
         $promo = PromoCode::find($id);
-        if (!$promo) {
+        if (! $promo) {
             return response()->json(['success' => false, 'message' => 'Promo code not found'], 404);
         }
 
@@ -67,12 +68,12 @@ class AdminPromoCodeController extends Controller
     public function update(int $id, Request $request): JsonResponse
     {
         $promo = PromoCode::find($id);
-        if (!$promo) {
+        if (! $promo) {
             return response()->json(['success' => false, 'message' => 'Promo code not found'], 404);
         }
 
         $validated = $request->validate([
-            'code' => 'sometimes|string|max:50|unique:promo_codes,code,' . $id,
+            'code' => 'sometimes|string|max:50|unique:promo_codes,code,'.$id,
             'type' => 'sometimes|string|in:percentage,fixed',
             'value' => 'sometimes|numeric|min:0',
             'min_ride_amount' => 'nullable|numeric|min:0',
@@ -94,7 +95,7 @@ class AdminPromoCodeController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $promo = PromoCode::find($id);
-        if (!$promo) {
+        if (! $promo) {
             return response()->json(['success' => false, 'message' => 'Promo code not found'], 404);
         }
 

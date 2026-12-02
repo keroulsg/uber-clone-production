@@ -2,19 +2,31 @@
 
 namespace App\Http\Controllers\Api\Ride;
 
-use App\Http\Controllers\Controller;
-use App\Http\Resources\RideResource;
-use App\Services\RideService;
+use App\Enums\RideStatus;
 use App\Events\RideAccepted;
-use App\Services\PaymentService;
-use App\Services\FareCalculationService;
-use App\Repositories\RideRepository;
+use App\Events\RideOfferedToDriver;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\RideBriefResource;
+use App\Http\Resources\RideResource;
+use App\Models\DriverDebt;
+use App\Models\Notification;
+use App\Models\Ride;
+use App\Models\RideBid;
+use App\Models\RideDriverOffer;
+use App\Models\User;
 use App\Repositories\DriverRepository;
+use App\Repositories\RideRepository;
 use App\Repositories\VehicleTypeRepository;
 use App\Repositories\WalletRepository;
-use App\Models\Notification;
+use App\Services\DriverDebtService;
+use App\Services\FareCalculationService;
+use App\Services\NegotiationService;
+use App\Services\PaymentService;
+use App\Services\RideService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class DriverRideController extends Controller
 {
@@ -31,11 +43,11 @@ class DriverRideController extends Controller
     public function pending(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
-        $pendingOffers = \App\Models\RideDriverOffer::where('driver_id', $driver->id)
+        $pendingOffers = RideDriverOffer::where('driver_id', $driver->id)
             ->where('status', 'pending')
             ->where('created_at', '<', now()->subSeconds(60))
             ->get();
@@ -47,16 +59,16 @@ class DriverRideController extends Controller
             }
         }
 
-        $offerRideIds = \App\Models\RideDriverOffer::where('driver_id', $driver->id)
+        $offerRideIds = RideDriverOffer::where('driver_id', $driver->id)
             ->where('status', 'pending')
             ->pluck('ride_id');
 
-        $offerAges = \App\Models\RideDriverOffer::where('driver_id', $driver->id)->where('status', 'pending')->get()
+        $offerAges = RideDriverOffer::where('driver_id', $driver->id)->where('status', 'pending')->get()
             ->mapWithKeys(fn ($o) => [$o->ride_id => (int) $o->created_at->diffInSeconds(now())])->all();
 
-        $rides = \App\Models\Ride::with('rider', 'vehicleType')
+        $rides = Ride::with('rider', 'vehicleType')
             ->whereIn('id', $offerRideIds)
-            ->where('status', \App\Enums\RideStatus::SearchingDriver)
+            ->where('status', RideStatus::SearchingDriver)
             ->latest()
             ->get();
 
@@ -67,7 +79,7 @@ class DriverRideController extends Controller
             'offers' => $rides->map(function ($r) use ($driver) {
                 $left = (int) max(1, $this->rideService->offerTtl($r) - ($offerAges[$r->id] ?? 0));
 
-                return \App\Events\RideOfferedToDriver::payloadFor($r, $driver, $left);
+                return RideOfferedToDriver::payloadFor($r, $driver, $left);
             })->values(),
         ]);
     }
@@ -75,16 +87,16 @@ class DriverRideController extends Controller
     public function accept(int $rideId, Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
-        if (app(\App\Services\DriverDebtService::class)->isLocked($driver->id)) {
+        if (app(DriverDebtService::class)->isLocked($driver->id)) {
             return response()->json(['success' => false, 'error_code' => 'DEBT_LIMIT_REACHED', 'message' => 'Your account is locked until you pay the platform commission.'], 403);
         }
 
-        $rideForPay = \App\Models\Ride::find($rideId);
-        if ($rideForPay && $rideForPay->payment_method === 'instapay' && !$driver->payout_phone) {
+        $rideForPay = Ride::find($rideId);
+        if ($rideForPay && $rideForPay->payment_method === 'instapay' && ! $driver->payout_phone) {
             return response()->json(['success' => false, 'error_code' => 'INSTAPAY_NUMBER_MISSING', 'message' => 'This rider pays by InstaPay. Add your InstaPay number in your profile first.'], 422);
         }
 
@@ -93,30 +105,30 @@ class DriverRideController extends Controller
             return response()->json(['success' => false, 'message' => 'You already have an active ride'], 409);
         }
 
-        $target = \App\Models\Ride::find($rideId);
+        $target = Ride::find($rideId);
         if ($target && $target->fare_mode === 'negotiated') {
             // Negotiated rides are never assigned by the driver alone: accepting means bidding at the rider's price
             return $this->bid($rideId, $request);
         }
 
         try {
-            $ride = \Illuminate\Support\Facades\DB::transaction(function () use ($rideId, $driver) {
-                $lockedRide = \App\Models\Ride::where('id', $rideId)->lockForUpdate()->first();
-                if (!$lockedRide) {
+            $ride = DB::transaction(function () use ($rideId, $driver) {
+                $lockedRide = Ride::where('id', $rideId)->lockForUpdate()->first();
+                if (! $lockedRide) {
                     throw new \RuntimeException('Ride not found', 404);
                 }
 
-                if ($lockedRide->status !== \App\Enums\RideStatus::SearchingDriver) {
+                if ($lockedRide->status !== RideStatus::SearchingDriver) {
                     throw new \RuntimeException('Ride is no longer available', 409);
                 }
 
-                $offer = \App\Models\RideDriverOffer::where('ride_id', $lockedRide->id)
+                $offer = RideDriverOffer::where('ride_id', $lockedRide->id)
                     ->where('driver_id', $driver->id)
                     ->where('status', 'pending')
                     ->lockForUpdate()
                     ->first();
 
-                if (!$offer) {
+                if (! $offer) {
                     throw new \RuntimeException('No pending offer for this ride', 403);
                 }
 
@@ -127,7 +139,7 @@ class DriverRideController extends Controller
 
             Notification::create([
                 'type' => 'ride_accepted',
-                'notifiable_type' => \App\Models\User::class,
+                'notifiable_type' => User::class,
                 'notifiable_id' => $ride->rider_id,
                 'data' => ['ride_id' => $ride->id, 'driver_id' => $driver->id, 'message' => 'A driver has accepted your ride.'],
             ]);
@@ -141,7 +153,10 @@ class DriverRideController extends Controller
             ]);
         } catch (\RuntimeException $e) {
             $code = $e->getCode();
-            if ($code < 100 || $code >= 600) $code = 400;
+            if ($code < 100 || $code >= 600) {
+                $code = 400;
+            }
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], $code);
         }
     }
@@ -152,10 +167,10 @@ class DriverRideController extends Controller
         $request->validate(['amount' => 'nullable|numeric|min:1']);
 
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
-        if (app(\App\Services\DriverDebtService::class)->isLocked($driver->id)) {
+        if (app(DriverDebtService::class)->isLocked($driver->id)) {
             return response()->json(['success' => false, 'error_code' => 'DEBT_LIMIT_REACHED', 'message' => 'Your account is locked until you pay the platform commission.'], 403);
         }
         if ($this->rideRepo->findActiveByDriver($driver->id)) {
@@ -163,7 +178,7 @@ class DriverRideController extends Controller
         }
 
         try {
-            $bid = app(\App\Services\NegotiationService::class)->bid(
+            $bid = app(NegotiationService::class)->bid(
                 $rideId,
                 $driver,
                 $request->filled('amount') ? (float) $request->input('amount') : null,
@@ -173,6 +188,7 @@ class DriverRideController extends Controller
             if ($code < 100 || $code >= 600) {
                 $code = 400;
             }
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], $code);
         }
 
@@ -186,30 +202,30 @@ class DriverRideController extends Controller
     public function reject(int $rideId, Request $request): JsonResponse
     {
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($rideId, $request) {
+            DB::transaction(function () use ($rideId, $request) {
                 $driver = $this->driverRepo->findByUserId($request->user()->id);
-                if (!$driver) {
+                if (! $driver) {
                     throw new \RuntimeException('Driver not found', 404);
                 }
 
-                $offer = \App\Models\RideDriverOffer::where('ride_id', $rideId)
+                $offer = RideDriverOffer::where('ride_id', $rideId)
                     ->where('driver_id', $driver->id)
                     ->lockForUpdate()
                     ->first();
 
-                if (!$offer) {
+                if (! $offer) {
                     throw new \RuntimeException('No pending offer for this ride', 404);
                 }
 
-                if (!in_array($offer->status, ['pending', 'bid'], true)) {
+                if (! in_array($offer->status, ['pending', 'bid'], true)) {
                     throw new \RuntimeException('Offer is not pending', 400);
                 }
 
                 $offer->update(['status' => 'rejected']);
-                \App\Models\RideBid::where('ride_id', $rideId)->where('driver_id', $driver->id)->where('status', 'pending')->update(['status' => 'rejected']);
+                RideBid::where('ride_id', $rideId)->where('driver_id', $driver->id)->where('status', 'pending')->update(['status' => 'rejected']);
 
-                $ride = \App\Models\Ride::where('id', $rideId)->lockForUpdate()->first();
-                if ($ride && $ride->status === \App\Enums\RideStatus::SearchingDriver) {
+                $ride = Ride::where('id', $rideId)->lockForUpdate()->first();
+                if ($ride && $ride->status === RideStatus::SearchingDriver) {
                     $this->rideService->processDriverOffers($ride);
                 }
             });
@@ -223,6 +239,7 @@ class DriverRideController extends Controller
             if ($code < 100 || $code >= 600) {
                 $code = 400;
             }
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], $code);
         }
     }
@@ -231,12 +248,12 @@ class DriverRideController extends Controller
     {
         try {
             $driver = $this->driverRepo->findByUserId($request->user()->id);
-            if (!$driver) {
+            if (! $driver) {
                 return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
             }
 
             $ride = $this->rideRepo->findById($rideId);
-            if (!$ride) {
+            if (! $ride) {
                 return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
             }
             if ($ride->driver_id !== $driver->id) {
@@ -258,12 +275,12 @@ class DriverRideController extends Controller
     {
         try {
             $driver = $this->driverRepo->findByUserId($request->user()->id);
-            if (!$driver) {
+            if (! $driver) {
                 return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
             }
 
             $ride = $this->rideRepo->findById($rideId);
-            if (!$ride) {
+            if (! $ride) {
                 return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
             }
             if ($ride->driver_id !== $driver->id) {
@@ -285,12 +302,12 @@ class DriverRideController extends Controller
     {
         try {
             $driver = $this->driverRepo->findByUserId($request->user()->id);
-            if (!$driver) {
+            if (! $driver) {
                 return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
             }
 
             $ride = $this->rideRepo->findById($rideId);
-            if (!$ride) {
+            if (! $ride) {
                 return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
             }
             if ($ride->driver_id !== $driver->id) {
@@ -298,7 +315,7 @@ class DriverRideController extends Controller
             }
 
             // Already completed — return 200 with existing data
-            if ($ride->status === \App\Enums\RideStatus::RideCompleted) {
+            if ($ride->status === RideStatus::RideCompleted) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Ride already completed',
@@ -371,7 +388,8 @@ class DriverRideController extends Controller
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Ride complete failed', ['ride_id' => $rideId, 'error' => $e->getMessage()]);
+            Log::error('Ride complete failed', ['ride_id' => $rideId, 'error' => $e->getMessage()]);
+
             return response()->json(['success' => false, 'message' => 'An unexpected error occurred'], 500);
         }
     }
@@ -379,12 +397,12 @@ class DriverRideController extends Controller
     public function summary(int $rideId, Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
         $ride = $this->rideRepo->findById($rideId);
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
         if ($ride->driver_id !== $driver->id) {
@@ -398,7 +416,7 @@ class DriverRideController extends Controller
         $vehicleType = $ride->vehicleType ?? ($ride->vehicle_type_id ? $this->vehicleTypeRepo->findById($ride->vehicle_type_id) : null);
         $vehicle = $ride->vehicle;
 
-        if (!$vehicleType) {
+        if (! $vehicleType) {
             return response()->json(['success' => false, 'message' => 'Ride has no vehicle type assigned'], 400);
         }
 
@@ -411,7 +429,7 @@ class DriverRideController extends Controller
             $fareBreakdown['driver_amount'] = round($fareBreakdown['total_fare'] - $fareBreakdown['company_commission'], 2);
         }
 
-        $outstandingDebt = \App\Models\DriverDebt::where('driver_id', $driver->id)
+        $outstandingDebt = DriverDebt::where('driver_id', $driver->id)
             ->whereNull('paid_at')
             ->sum('amount');
 
@@ -421,7 +439,7 @@ class DriverRideController extends Controller
             'success' => true,
             'data' => [
                 'ride_id' => (int) $ride->id,
-                'booking_id' => $rideData['bookingId'] ?? ('RIDE-' . str_pad((string) $ride->id, 6, '0', STR_PAD_LEFT)),
+                'booking_id' => $rideData['bookingId'] ?? ('RIDE-'.str_pad((string) $ride->id, 6, '0', STR_PAD_LEFT)),
                 'actual_distance' => $actualDistance,
                 'actual_duration' => $actualDuration,
                 'fare_breakdown' => $fareBreakdown,
@@ -434,13 +452,13 @@ class DriverRideController extends Controller
     public function current(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
         $ride = $this->rideRepo->findActiveByDriver($driver->id);
 
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => true, 'data' => null]);
         }
 
@@ -453,11 +471,11 @@ class DriverRideController extends Controller
     public function history(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
-        $paginator = \App\Models\Ride::where('driver_id', $driver->id)
+        $paginator = Ride::where('driver_id', $driver->id)
             ->with('rider', 'vehicleType', 'payment')
             ->latest()
             ->paginate(20);
@@ -465,7 +483,7 @@ class DriverRideController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'data' => \App\Http\Resources\RideBriefResource::collection($paginator->items()),
+                'data' => RideBriefResource::collection($paginator->items()),
                 'meta' => [
                     'current_page' => $paginator->currentPage(),
                     'last_page' => $paginator->lastPage(),

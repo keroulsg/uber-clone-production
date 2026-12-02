@@ -2,32 +2,42 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
-use App\Models\Ride;
-use App\Models\Rider;
+use App\Enums\RideStatus;
 use App\Models\Driver;
+use App\Models\Ride;
+use App\Models\RideDriverOffer;
+use App\Models\Rider;
+use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleType;
-use App\Models\RideDriverOffer;
-use App\Enums\RideStatus;
 use App\Repositories\DriverRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class DispatchReliabilityTest extends TestCase
 {
     use RefreshDatabase;
 
     protected User $rider;
+
     protected User $driverUser;
+
     protected Driver $driver;
+
     protected VehicleType $economyType;
+
     protected VehicleType $comfortType;
+
     protected VehicleType $premiumType;
+
     protected VehicleType $motorcycleType;
+
     protected Vehicle $economyVehicle;
+
     protected Vehicle $comfortVehicle;
+
     protected Vehicle $premiumVehicle;
+
     protected Vehicle $motorcycleVehicle;
 
     protected function setUp(): void

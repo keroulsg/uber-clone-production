@@ -2,29 +2,32 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
+use App\Enums\RideStatus;
+use App\Models\ChatMessage;
+use App\Models\Driver;
+use App\Models\Notification;
 use App\Models\Ride;
 use App\Models\Rider;
-use App\Models\Driver;
-use App\Models\Ticket;
-use App\Models\ChatMessage;
-use App\Models\Notification;
-use App\Models\Vehicle;
-use App\Models\Wallet;
 use App\Models\Setting;
+use App\Models\Ticket;
+use App\Models\User;
+use App\Models\Vehicle;
 use App\Models\VehicleType;
-use App\Enums\RideStatus;
+use App\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\TestCase;
 
 class CommunicationsPhase9Test extends TestCase
 {
     use RefreshDatabase, WithFaker;
 
     protected User $rider;
+
     protected User $driver;
+
     protected Driver $driverModel;
+
     protected Ride $ride;
 
     protected function setUp(): void

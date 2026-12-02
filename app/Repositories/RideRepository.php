@@ -2,10 +2,8 @@
 
 namespace App\Repositories;
 
-use App\Models\Ride;
-use App\Models\Rider;
-use App\Models\Driver;
 use App\Enums\RideStatus;
+use App\Models\Ride;
 use Illuminate\Database\Eloquent\Collection;
 
 class RideRepository

@@ -2,16 +2,14 @@
 
 namespace App\Services;
 
-use App\Models\User;
+use App\Enums\RideStatus;
 use App\Models\Driver;
 use App\Models\Ride;
 use App\Models\Setting;
-use App\Models\LedgerEntry;
-use App\Repositories\UserRepository;
+use App\Models\User;
 use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
-use App\Enums\RideStatus;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\UserRepository;
 
 class AdminService
 {

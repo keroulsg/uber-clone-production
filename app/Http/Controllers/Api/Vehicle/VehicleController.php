@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api\Vehicle;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\VehicleRegistrationRequest;
-use App\Http\Resources\VehicleTypeResource;
 use App\Http\Resources\VehicleResource;
-use App\Services\VehicleService;
+use App\Http\Resources\VehicleTypeResource;
 use App\Repositories\DriverRepository;
 use App\Repositories\VehicleRepository;
+use App\Services\VehicleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -33,7 +33,7 @@ class VehicleController extends Controller
     public function index(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -48,7 +48,7 @@ class VehicleController extends Controller
     public function store(VehicleRegistrationRequest $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -64,12 +64,12 @@ class VehicleController extends Controller
     public function show(int $id, Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
         $vehicle = $this->vehicleRepo->findById($id);
-        if (!$vehicle) {
+        if (! $vehicle) {
             return response()->json(['success' => false, 'message' => 'Vehicle not found'], 404);
         }
 
@@ -86,12 +86,12 @@ class VehicleController extends Controller
     public function update(int $id, Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
         $vehicle = $this->vehicleRepo->findById($id);
-        if (!$vehicle) {
+        if (! $vehicle) {
             return response()->json(['success' => false, 'message' => 'Vehicle not found'], 404);
         }
 
@@ -114,12 +114,12 @@ class VehicleController extends Controller
     public function uploadDocument(int $id, Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
         $vehicle = $this->vehicleRepo->findById($id);
-        if (!$vehicle) {
+        if (! $vehicle) {
             return response()->json(['success' => false, 'message' => 'Vehicle not found'], 404);
         }
 

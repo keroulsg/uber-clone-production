@@ -2,24 +2,25 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Driver;
 use App\Models\Rider;
-use App\Models\Ride;
-use App\Models\Payment;
-use App\Enums\RideStatus;
-use App\Enums\PaymentStatus;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class AdminSecurityAndManagementTest extends TestCase
 {
     use RefreshDatabase;
 
     protected User $adminUser;
+
     protected User $driverUser;
+
     protected User $riderUser;
+
     protected Driver $driver;
+
     protected Rider $rider;
 
     protected function setUp(): void
@@ -28,11 +29,11 @@ class AdminSecurityAndManagementTest extends TestCase
 
         // Admin User setup
         $this->adminUser = User::factory()->create(['is_active' => true]);
-        $this->adminUser->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $this->adminUser->roles()->attach(Role::findOrCreate('admin')->id);
 
         // Driver User setup
         $this->driverUser = User::factory()->create(['is_active' => true]);
-        $this->driverUser->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('driver')->id);
+        $this->driverUser->roles()->attach(Role::findOrCreate('driver')->id);
         $this->driver = Driver::create([
             'user_id' => $this->driverUser->id,
             'status' => 'pending',
@@ -43,7 +44,7 @@ class AdminSecurityAndManagementTest extends TestCase
 
         // Rider User setup
         $this->riderUser = User::factory()->create(['is_active' => true]);
-        $this->riderUser->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('rider')->id);
+        $this->riderUser->roles()->attach(Role::findOrCreate('rider')->id);
         $this->rider = Rider::create([
             'user_id' => $this->riderUser->id,
             'is_active' => true,

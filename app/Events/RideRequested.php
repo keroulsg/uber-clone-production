@@ -3,8 +3,8 @@
 namespace App\Events;
 
 use App\Models\Ride;
-use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -20,7 +20,7 @@ class RideRequested implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('ride.' . $this->ride->id),
+            new PrivateChannel('ride.'.$this->ride->id),
         ];
     }
 

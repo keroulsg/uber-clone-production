@@ -2,37 +2,50 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
+use App\Enums\RideStatus;
+use App\Models\Driver;
+use App\Models\DriverDebt;
+use App\Models\DriverSettlement;
+use App\Models\Payment;
 use App\Models\Ride;
 use App\Models\Rider;
-use App\Models\Driver;
-use App\Models\Vehicle;
-use App\Models\Wallet;
 use App\Models\Setting;
+use App\Models\User;
+use App\Models\Vehicle;
 use App\Models\VehicleType;
-use App\Enums\RideStatus;
+use App\Models\Wallet;
+use App\Repositories\WalletRepository;
+use App\Services\DriverDebtService;
 use App\Services\FareCalculationService;
 use App\Services\PaymentService;
-use App\Services\DriverDebtService;
 use App\Services\RideService;
-use App\Repositories\WalletRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class FinanceTest extends TestCase
 {
     use RefreshDatabase, WithFaker;
 
     protected User $rider;
+
     protected User $driver;
+
     protected Driver $driverModel;
+
     protected VehicleType $vehicleType;
+
     protected Vehicle $vehicle;
+
     protected FareCalculationService $fareCalc;
+
     protected PaymentService $paymentService;
+
     protected RideService $rideService;
+
     protected DriverDebtService $debtService;
+
     protected WalletRepository $walletRepo;
 
     protected function setUp(): void
@@ -80,7 +93,7 @@ class FinanceTest extends TestCase
             ['key' => 'vehicle_class_basic_multiplier', 'value' => '1.0'],
             ['key' => 'vehicle_class_medium_multiplier', 'value' => '1.2'],
             ['key' => 'vehicle_class_premium_multiplier', 'value' => '1.5'],
-        ])->each(fn($s) => Setting::updateOrCreate(['key' => $s['key']], $s + ['group' => 'pricing', 'type' => 'decimal', 'description' => '']));
+        ])->each(fn ($s) => Setting::updateOrCreate(['key' => $s['key']], $s + ['group' => 'pricing', 'type' => 'decimal', 'description' => '']));
     }
 
     protected function createRideThroughFlow(float $distanceKm, int $durationMin, string $paymentMethod = 'wallet', ?int $waitingMinutes = null, ?int $driverPickupDistanceKm = null): Ride
@@ -233,7 +246,7 @@ class FinanceTest extends TestCase
         $ride->refresh();
         $payment = $ride->payment;
 
-        $debt = \App\Models\DriverDebt::where('ride_id', $ride->id)->where('type', 'commission')->first();
+        $debt = DriverDebt::where('ride_id', $ride->id)->where('type', 'commission')->first();
 
         $this->assertNull($debt, 'Wallet ride must not create commission debt');
     }
@@ -311,15 +324,15 @@ class FinanceTest extends TestCase
 
     public function test_wallet_topup_updates_wallet_once_and_creates_ledger(): void
     {
-        $wallet = \App\Models\Wallet::where('user_id', $this->rider->id)->first();
-        $this->assertEquals(200.00, (float)$wallet->balance);
+        $wallet = Wallet::where('user_id', $this->rider->id)->first();
+        $this->assertEquals(200.00, (float) $wallet->balance);
 
         $response = $this->actingAs($this->rider, 'sanctum')
             ->postJson('/api/v1/payments/wallet/fund', ['amount' => 50.00]);
         $response->assertOk();
 
         $wallet->refresh();
-        $this->assertEquals(250.00, (float)$wallet->balance);
+        $this->assertEquals(250.00, (float) $wallet->balance);
 
         $this->assertDatabaseHas('ledger_entries', [
             'user_id' => $this->rider->id,
@@ -331,7 +344,7 @@ class FinanceTest extends TestCase
 
     public function test_wallet_payment_fails_with_insufficient_balance(): void
     {
-        $riderWallet = \App\Models\Wallet::where('user_id', $this->rider->id)->first();
+        $riderWallet = Wallet::where('user_id', $this->rider->id)->first();
         $riderWallet->update(['balance' => 5.00]); // Low balance
 
         $ride = $this->createRideThroughFlow(10, 15, 'wallet');
@@ -357,16 +370,16 @@ class FinanceTest extends TestCase
             ]);
         $response->assertOk();
 
-        $riderWallet = \App\Models\Wallet::where('user_id', $this->rider->id)->first();
-        $driverWallet = \App\Models\Wallet::where('user_id', $this->driver->id)->first();
+        $riderWallet = Wallet::where('user_id', $this->rider->id)->first();
+        $driverWallet = Wallet::where('user_id', $this->driver->id)->first();
 
         // Base 5.00, Distance 10*1.5=15.00, Duration 15*0.25=3.75, Fuel 17.00. Total = 40.75 EGP.
-        $this->assertEquals(159.25, (float)$riderWallet->balance);
+        $this->assertEquals(159.25, (float) $riderWallet->balance);
 
         // Driver gets 40.75 - 10% commission (4.08) = 36.67. Start balance 50.00. Total = 86.67.
-        $this->assertEquals(86.67, (float)$driverWallet->balance);
+        $this->assertEquals(86.67, (float) $driverWallet->balance);
 
-        $this->assertEquals(1, \App\Models\Payment::where('ride_id', $ride->id)->count());
+        $this->assertEquals(1, Payment::where('ride_id', $ride->id)->count());
     }
 
     public function test_duplicate_ride_complete_does_not_duplicate_wallet_debit(): void
@@ -388,8 +401,8 @@ class FinanceTest extends TestCase
         $response2->assertStatus(200);
         $response2->assertJsonFragment(['success' => true, 'message' => 'Ride already completed']);
 
-        $riderWallet = \App\Models\Wallet::where('user_id', $this->rider->id)->first();
-        $this->assertEquals(159.25, (float)$riderWallet->balance);
+        $riderWallet = Wallet::where('user_id', $this->rider->id)->first();
+        $this->assertEquals(159.25, (float) $riderWallet->balance);
     }
 
     public function test_cash_ride_creates_one_payment_record_and_one_commission_debt(): void
@@ -403,11 +416,11 @@ class FinanceTest extends TestCase
             ]);
         $response->assertOk();
 
-        $this->assertEquals(1, \App\Models\Payment::where('ride_id', $ride->id)->count());
-        $this->assertEquals(1, \App\Models\DriverDebt::where('ride_id', $ride->id)->where('type', 'commission')->count());
+        $this->assertEquals(1, Payment::where('ride_id', $ride->id)->count());
+        $this->assertEquals(1, DriverDebt::where('ride_id', $ride->id)->where('type', 'commission')->count());
 
-        $debt = \App\Models\DriverDebt::where('ride_id', $ride->id)->where('type', 'commission')->first();
-        $this->assertEquals(4.08, (float)$debt->amount);
+        $debt = DriverDebt::where('ride_id', $ride->id)->where('type', 'commission')->first();
+        $this->assertEquals(4.08, (float) $debt->amount);
     }
 
     public function test_duplicate_cash_complete_does_not_duplicate_payment_or_debt(): void
@@ -429,8 +442,8 @@ class FinanceTest extends TestCase
         $response2->assertStatus(200);
         $response2->assertJsonFragment(['success' => true, 'message' => 'Ride already completed']);
 
-        $this->assertEquals(1, \App\Models\Payment::where('ride_id', $ride->id)->count());
-        $this->assertEquals(1, \App\Models\DriverDebt::where('ride_id', $ride->id)->where('type', 'commission')->count());
+        $this->assertEquals(1, Payment::where('ride_id', $ride->id)->count());
+        $this->assertEquals(1, DriverDebt::where('ride_id', $ride->id)->where('type', 'commission')->count());
     }
 
     public function test_driver_cannot_create_settlement_above_outstanding_debt(): void
@@ -447,7 +460,7 @@ class FinanceTest extends TestCase
 
     public function test_driver_cannot_create_settlement_for_another_driver(): void
     {
-        \App\Models\DriverDebt::create([
+        DriverDebt::create([
             'driver_id' => $this->driverModel->id,
             'type' => 'commission',
             'amount' => 100.00,
@@ -461,7 +474,7 @@ class FinanceTest extends TestCase
             ]);
         $response->assertStatus(201);
 
-        $settlement = \App\Models\DriverSettlement::first();
+        $settlement = DriverSettlement::first();
         $this->assertEquals($this->driverModel->id, $settlement->driver_id);
     }
 
@@ -482,15 +495,15 @@ class FinanceTest extends TestCase
     public function test_admin_can_approve_settlement(): void
     {
         $admin = User::factory()->create();
-        $admin->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
 
-        \App\Models\DriverDebt::create([
+        DriverDebt::create([
             'driver_id' => $this->driverModel->id,
             'type' => 'commission',
             'amount' => 100.00,
         ]);
 
-        $settlement = \App\Models\DriverSettlement::create([
+        $settlement = DriverSettlement::create([
             'driver_id' => $this->driverModel->id,
             'amount' => 100.00,
             'method' => 'instapay',
@@ -515,15 +528,15 @@ class FinanceTest extends TestCase
     public function test_duplicate_settlement_approval_does_not_double_pay_debts(): void
     {
         $admin = User::factory()->create();
-        $admin->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
 
-        \App\Models\DriverDebt::create([
+        DriverDebt::create([
             'driver_id' => $this->driverModel->id,
             'type' => 'commission',
             'amount' => 100.00,
         ]);
 
-        $settlement = \App\Models\DriverSettlement::create([
+        $settlement = DriverSettlement::create([
             'driver_id' => $this->driverModel->id,
             'amount' => 100.00,
             'method' => 'instapay',
@@ -543,15 +556,15 @@ class FinanceTest extends TestCase
     public function test_rejected_settlement_does_not_pay_debts(): void
     {
         $admin = User::factory()->create();
-        $admin->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
 
-        \App\Models\DriverDebt::create([
+        DriverDebt::create([
             'driver_id' => $this->driverModel->id,
             'type' => 'commission',
             'amount' => 100.00,
         ]);
 
-        $settlement = \App\Models\DriverSettlement::create([
+        $settlement = DriverSettlement::create([
             'driver_id' => $this->driverModel->id,
             'amount' => 100.00,
             'method' => 'instapay',
@@ -597,13 +610,13 @@ class FinanceTest extends TestCase
 
     public function test_wallet_balance_cannot_become_invalid(): void
     {
-        $riderWallet = \App\Models\Wallet::where('user_id', $this->rider->id)->first();
+        $riderWallet = Wallet::where('user_id', $this->rider->id)->first();
         $riderWallet->update(['balance' => 0.00]);
 
         $deducted = $this->walletRepo->deductBalance($this->rider->id, 50.00);
         $this->assertFalse($deducted);
-        
+
         $riderWallet->refresh();
-        $this->assertEquals(0.00, (float)$riderWallet->balance);
+        $this->assertEquals(0.00, (float) $riderWallet->balance);
     }
 }

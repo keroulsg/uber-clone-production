@@ -6,7 +6,6 @@ use App\Models\Notification;
 use App\Models\Referral;
 use App\Models\Ride;
 use App\Models\User;
-use Illuminate\Support\Str;
 
 class ReferralService
 {
@@ -28,11 +27,11 @@ class ReferralService
     /** Called at registration. The request validator already checked the code exists. */
     public function attach(User $newUser, ?string $code): ?Referral
     {
-        if (!$code) {
+        if (! $code) {
             return null;
         }
         $referrer = User::where('referral_code', strtoupper(trim($code)))->first();
-        if (!$referrer || $referrer->id === $newUser->id) {
+        if (! $referrer || $referrer->id === $newUser->id) {
             return null;
         }
 
@@ -47,7 +46,7 @@ class ReferralService
             return;
         }
         $ref = Referral::where('referred_id', $userId)->where('status', 'pending')->first();
-        if (!$ref) {
+        if (! $ref) {
             return;
         }
         $ref->update(['status' => 'qualified', 'qualified_ride_id' => $ride->id, 'qualified_at' => now()]);

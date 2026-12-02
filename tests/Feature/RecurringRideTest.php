@@ -4,22 +4,27 @@ namespace Tests\Feature;
 
 use App\Enums\RideStatus;
 use App\Models\Ride;
+use App\Models\Rider;
+use App\Models\User;
+use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Queue;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 class RecurringRideTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Queue::fake();
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottleRequests::class);
         $this->makeActors();
-        $this->seed(\Database\Seeders\ServiceAreaSeeder::class);
+        $this->seed(ServiceAreaSeeder::class);
     }
 
     private function body(array $o = []): array
@@ -76,8 +81,8 @@ class RecurringRideTest extends TestCase
         $this->postJson('/api/v1/recurring-rides', $this->body(['time_of_day' => '25:00']))->assertStatus(422);
         $this->postJson('/api/v1/recurring-rides', $this->body(['pickup_latitude' => 25, 'pickup_longitude' => 55]))->assertStatus(422)->assertJsonPath('error_code', 'OUTSIDE_SERVICE_AREA');
         $id = $this->postJson('/api/v1/recurring-rides', $this->body())->json('data.id');
-        $other = \App\Models\Rider::factory()->create();
-        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::find($other->user_id));
+        $other = Rider::factory()->create();
+        Sanctum::actingAs(User::find($other->user_id));
         $this->deleteJson("/api/v1/recurring-rides/{$id}")->assertStatus(404);
     }
 }

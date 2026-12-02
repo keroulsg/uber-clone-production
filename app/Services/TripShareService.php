@@ -35,7 +35,7 @@ class TripShareService
     {
         $token = $share instanceof TripShare ? $share->token : $share;
 
-        return rtrim((string) (config('safety.share_base_url') ?: url('/api/v1/trip-share')), '/') . '/' . $token;
+        return rtrim((string) (config('safety.share_base_url') ?: url('/api/v1/trip-share')), '/').'/'.$token;
     }
 
     public function view(TripShare $share): array
@@ -51,7 +51,7 @@ class TripShareService
             'destination_address' => $ride->destination_address,
             'driver' => $driver ? [
                 'first_name' => Str::of((string) $driver->user?->name)->before(' ')->toString(),
-                'vehicle' => $ride->vehicle ? trim(($ride->vehicle->color ?? '') . ' ' . ($ride->vehicle->make ?? '') . ' ' . ($ride->vehicle->model ?? '')) : null,
+                'vehicle' => $ride->vehicle ? trim(($ride->vehicle->color ?? '').' '.($ride->vehicle->make ?? '').' '.($ride->vehicle->model ?? '')) : null,
                 'license_plate' => $ride->vehicle?->license_plate,
                 // Position only while the trip is live
                 'location' => $active && $driver->latitude !== null ? ['lat' => (float) $driver->latitude, 'lng' => (float) $driver->longitude] : null,

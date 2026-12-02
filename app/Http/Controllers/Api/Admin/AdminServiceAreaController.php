@@ -12,6 +12,7 @@ class AdminServiceAreaController extends Controller
     public function index(): JsonResponse
     {
         $areas = ServiceArea::orderBy('name')->get();
+
         return response()->json([
             'success' => true,
             'data' => $areas,
@@ -49,7 +50,7 @@ class AdminServiceAreaController extends Controller
     public function show(int $id): JsonResponse
     {
         $area = ServiceArea::find($id);
-        if (!$area) {
+        if (! $area) {
             return response()->json(['success' => false, 'message' => 'Service area not found'], 404);
         }
 
@@ -62,13 +63,13 @@ class AdminServiceAreaController extends Controller
     public function update(int $id, Request $request): JsonResponse
     {
         $area = ServiceArea::find($id);
-        if (!$area) {
+        if (! $area) {
             return response()->json(['success' => false, 'message' => 'Service area not found'], 404);
         }
 
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
-            'slug' => 'sometimes|string|max:100|unique:service_areas,slug,' . $id,
+            'slug' => 'sometimes|string|max:100|unique:service_areas,slug,'.$id,
             'city' => 'nullable|string|max:100',
             'governorate' => 'nullable|string|max:100',
             'center_latitude' => 'nullable|numeric|between:-90,90',
@@ -95,7 +96,7 @@ class AdminServiceAreaController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $area = ServiceArea::find($id);
-        if (!$area) {
+        if (! $area) {
             return response()->json(['success' => false, 'message' => 'Service area not found'], 404);
         }
 

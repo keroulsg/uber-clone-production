@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 class LaunchPaymentsTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {

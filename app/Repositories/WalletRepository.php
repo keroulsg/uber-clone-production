@@ -12,6 +12,7 @@ class WalletRepository
         if ($lock) {
             $query->lockForUpdate();
         }
+
         return $query->first();
     }
 
@@ -35,28 +36,31 @@ class WalletRepository
     public function getBalance(int $userId): float
     {
         $wallet = $this->findByUser($userId);
+
         return $wallet ? (float) $wallet->balance : 0;
     }
 
     public function deductBalance(int $userId, float $amount): bool
     {
         $wallet = $this->findByUser($userId, true);
-        if (!$wallet || $wallet->balance < $amount) {
+        if (! $wallet || $wallet->balance < $amount) {
             return false;
         }
         $wallet->balance -= $amount;
         $wallet->last_transaction_at = now();
+
         return $wallet->save();
     }
 
     public function addBalance(int $userId, float $amount): bool
     {
         $wallet = $this->findByUser($userId, true);
-        if (!$wallet) {
+        if (! $wallet) {
             return false;
         }
         $wallet->balance += $amount;
         $wallet->last_transaction_at = now();
+
         return $wallet->save();
     }
 }

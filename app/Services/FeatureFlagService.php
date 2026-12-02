@@ -3,24 +3,25 @@
 namespace App\Services;
 
 use App\Models\FeatureFlag;
-use Illuminate\Support\Facades\Cache;
 
 class FeatureFlagService
 {
     private static ?FeatureFlagService $instance = null;
+
     private array $cache = [];
 
     public static function instance(): self
     {
         if (self::$instance === null) {
-            self::$instance = new self();
+            self::$instance = new self;
         }
+
         return self::$instance;
     }
 
     public function isEnabled(string $code): bool
     {
-        if (!isset($this->cache[$code])) {
+        if (! isset($this->cache[$code])) {
             try {
                 $flag = FeatureFlag::where('code', $code)->first();
                 $this->cache[$code] = $flag ? $flag->is_enabled : true;
@@ -28,6 +29,7 @@ class FeatureFlagService
                 $this->cache[$code] = true;
             }
         }
+
         return $this->cache[$code];
     }
 
@@ -35,9 +37,12 @@ class FeatureFlagService
     {
         try {
             $flag = FeatureFlag::where('code', $code)->first();
-            if (!$flag) return false;
+            if (! $flag) {
+                return false;
+            }
             $flag->update(['is_enabled' => true]);
             unset($this->cache[$code]);
+
             return true;
         } catch (\Exception $e) {
             return false;
@@ -48,9 +53,12 @@ class FeatureFlagService
     {
         try {
             $flag = FeatureFlag::where('code', $code)->first();
-            if (!$flag) return false;
+            if (! $flag) {
+                return false;
+            }
             $flag->update(['is_enabled' => false]);
             unset($this->cache[$code]);
+
             return true;
         } catch (\Exception $e) {
             return false;
@@ -73,6 +81,7 @@ class FeatureFlagService
             if ($category) {
                 $query->where('category', $category);
             }
+
             return $query->get()->toArray();
         } catch (\Exception $e) {
             return [];

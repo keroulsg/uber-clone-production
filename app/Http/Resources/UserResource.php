@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Driver;
+use App\Models\Rider;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -12,18 +14,18 @@ class UserResource extends JsonResource
         $avatarUrl = $this->avatar_url;
 
         // Normalize avatar URL to use configured app URL
-        if ($avatarUrl && !str_starts_with($avatarUrl, 'http')) {
-            $avatarUrl = rtrim(config('app.url'), '/') . '/' . ltrim($avatarUrl, '/');
-        } elseif ($avatarUrl && !str_contains($avatarUrl, (string) parse_url(config('app.url'), PHP_URL_PORT))) {
+        if ($avatarUrl && ! str_starts_with($avatarUrl, 'http')) {
+            $avatarUrl = rtrim(config('app.url'), '/').'/'.ltrim($avatarUrl, '/');
+        } elseif ($avatarUrl && ! str_contains($avatarUrl, (string) parse_url(config('app.url'), PHP_URL_PORT))) {
             // Replace wrong host/port with configured app URL
             $path = parse_url($avatarUrl, PHP_URL_PATH) ?? '';
-            $avatarUrl = rtrim(config('app.url'), '/') . $path;
+            $avatarUrl = rtrim(config('app.url'), '/').$path;
         }
 
         // A user with a driver or rider profile but no role row (seeded or imported data) still reports the role
         $roles = $this->getRoleNames()->values();
-        foreach (['driver' => \App\Models\Driver::class, 'rider' => \App\Models\Rider::class] as $name => $model) {
-            if (!$roles->contains($name) && $model::where('user_id', $this->id)->exists()) {
+        foreach (['driver' => Driver::class, 'rider' => Rider::class] as $name => $model) {
+            if (! $roles->contains($name) && $model::where('user_id', $this->id)->exists()) {
                 $roles->push($name);
             }
         }

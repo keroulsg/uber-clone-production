@@ -10,7 +10,9 @@ namespace App\Services\Hex;
 class HexGrid
 {
     private const KM_PER_DEG_LAT = 110.574;
+
     private const KM_PER_DEG_LNG_AT_EQ = 111.320;
+
     private const REF_LAT = 30.0; // projection reference, Egypt
 
     public function __construct(private ?float $edgeKm = null)
@@ -63,7 +65,7 @@ class HexGrid
             for ($dq = -$ring; $dq <= $ring; $dq++) {
                 for ($dr = max(-$ring, -$dq - $ring); $dr <= min($ring, -$dq + $ring); $dr++) {
                     if (max(abs($dq), abs($dr), abs($dq + $dr)) === $ring) {
-                        $out[] = ($q0 + $dq) . ':' . ($r0 + $dr);
+                        $out[] = ($q0 + $dq).':'.($r0 + $dr);
                     }
                 }
             }
@@ -90,7 +92,7 @@ class HexGrid
 
     private function parse(string $cell): array
     {
-        if (!$this->isValid($cell)) {
+        if (! $this->isValid($cell)) {
             throw new \InvalidArgumentException('Bad hex cell id');
         }
         [$q, $r] = explode(':', $cell);

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Vehicle;
-use App\Models\VehicleType;
 use App\Repositories\VehicleRepository;
 use App\Repositories\VehicleTypeRepository;
 use Illuminate\Database\Eloquent\Collection;

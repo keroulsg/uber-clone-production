@@ -27,8 +27,8 @@ class DriverLocationUpdated implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return array_filter([
-            $this->rideId ? new PrivateChannel('ride.' . $this->rideId) : null,
-            new PrivateChannel('driver.location.' . $this->driver->id),
+            $this->rideId ? new PrivateChannel('ride.'.$this->rideId) : null,
+            new PrivateChannel('driver.location.'.$this->driver->id),
         ]);
     }
 

@@ -2,12 +2,10 @@
 
 namespace App\Services;
 
-use App\Models\User;
-use App\Models\Ticket;
 use App\DTOs\SupportTicketDTO;
-use App\Repositories\TicketRepository;
+use App\Models\Ticket;
 use App\Models\TicketMessage;
-use Illuminate\Database\Eloquent\Collection;
+use App\Repositories\TicketRepository;
 
 class SupportService
 {
@@ -18,7 +16,7 @@ class SupportService
     public function createTicket(SupportTicketDTO $dto): Ticket
     {
         $data = [
-            'ticket_id' => 'TKT-' . strtoupper(uniqid()),
+            'ticket_id' => 'TKT-'.strtoupper(uniqid()),
             'user_id' => $dto->userId,
             'subject' => $dto->subject,
             'message' => $dto->message,

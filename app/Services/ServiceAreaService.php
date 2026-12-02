@@ -4,11 +4,12 @@ namespace App\Services;
 
 use App\Models\ServiceArea;
 use App\Services\Routing\StraightLineRouting;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 class ServiceAreaService
 {
-    /** @return \Illuminate\Support\Collection<int, ServiceArea> */
+    /** @return Collection<int, ServiceArea> */
     public function activeAreas()
     {
         $rows = Cache::remember('service_areas:active', 60, fn () => ServiceArea::where('is_active', true)->get()->map->getAttributes()->all());
@@ -48,6 +49,6 @@ class ServiceAreaService
 
     public function contains(float $lat, float $lng): bool
     {
-        return !$this->enforced() || $this->areaFor($lat, $lng) !== null;
+        return ! $this->enforced() || $this->areaFor($lat, $lng) !== null;
     }
 }

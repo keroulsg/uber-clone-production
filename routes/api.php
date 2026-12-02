@@ -1,24 +1,41 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\Auth\AuthController;
-use App\Http\Controllers\Api\Ride\RideController;
-use App\Http\Controllers\Api\Ride\DriverRideController;
-use App\Http\Controllers\Api\Driver\DriverController;
-use App\Http\Controllers\Api\Vehicle\VehicleController;
-use App\Http\Controllers\Api\Payment\PaymentController;
-use App\Http\Controllers\Api\Rating\RatingController;
-use App\Http\Controllers\Api\Notification\NotificationController;
-use App\Http\Controllers\Api\Support\TicketController;
-use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Admin\AdminController;
 use App\Http\Controllers\Api\Admin\AdminDriverController;
-use App\Http\Controllers\Api\Admin\AdminRiderController;
-use App\Http\Controllers\Api\Settlement\DriverSettlementController;
-use App\Http\Controllers\Api\Settlement\AdminSettlementController;
 use App\Http\Controllers\Api\Admin\AdminFeatureController;
+use App\Http\Controllers\Api\Admin\AdminIntercityRouteController;
+use App\Http\Controllers\Api\Admin\AdminPromoCodeController;
+use App\Http\Controllers\Api\Admin\AdminRiderController;
+use App\Http\Controllers\Api\Admin\AdminServiceAreaController;
+use App\Http\Controllers\Api\Admin\AdminVehicleController;
+use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CancellationReasonController;
+use App\Http\Controllers\Api\Chat\ChatController;
+use App\Http\Controllers\Api\ComplianceController;
+use App\Http\Controllers\Api\DeviceTokenController;
+use App\Http\Controllers\Api\Driver\DriverController;
+use App\Http\Controllers\Api\HexController;
+use App\Http\Controllers\Api\IntercityRouteController;
+use App\Http\Controllers\Api\IntercityTripController;
+use App\Http\Controllers\Api\Notification\NotificationController;
+use App\Http\Controllers\Api\Payment\PaymentController;
+use App\Http\Controllers\Api\Rating\RatingController;
+use App\Http\Controllers\Api\ReferralController;
+use App\Http\Controllers\Api\Report\ReportController;
+use App\Http\Controllers\Api\Ride\DriverRideController;
+use App\Http\Controllers\Api\Ride\RecurringRideController;
+use App\Http\Controllers\Api\Ride\RideBidController;
+use App\Http\Controllers\Api\Ride\RideController;
+use App\Http\Controllers\Api\SafetyController;
 use App\Http\Controllers\Api\SavedPlaceController;
+use App\Http\Controllers\Api\Settlement\AdminSettlementController;
+use App\Http\Controllers\Api\Settlement\DriverSettlementController;
+use App\Http\Controllers\Api\Support\TicketController;
+use App\Http\Controllers\Api\TourController;
+use App\Http\Controllers\Api\Vehicle\VehicleController;
+use App\Models\Setting;
+use App\Services\LedgerPostingService;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
 
@@ -35,8 +52,9 @@ Route::prefix('v1')->group(function () {
 
     // Public config
     Route::get('config', function () {
-        $currency = \App\Models\Setting::where('key', 'default_currency')->first()?->value ?? 'USD';
-        $locale = \App\Models\Setting::where('key', 'currency_locale')->first()?->value ?? 'en-US';
+        $currency = Setting::where('key', 'default_currency')->first()?->value ?? 'USD';
+        $locale = Setting::where('key', 'currency_locale')->first()?->value ?? 'en-US';
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -47,7 +65,7 @@ Route::prefix('v1')->group(function () {
     });
 
     // Live trip link for contacts (public, token only)
-    Route::get('trip-share/{token}', [\App\Http\Controllers\Api\SafetyController::class, 'publicView'])->middleware('throttle:30,1,trip-share');
+    Route::get('trip-share/{token}', [SafetyController::class, 'publicView'])->middleware('throttle:30,1,trip-share');
 
     // Cancellation reasons (public — needed for both rider and driver before cancel)
     Route::get('cancellation-reasons', [CancellationReasonController::class, 'index']);
@@ -72,38 +90,38 @@ Route::prefix('v1')->group(function () {
             Route::delete('avatar', [AuthController::class, 'deleteAvatar']);
         });
 
-        Route::get('referrals/me', [\App\Http\Controllers\Api\ReferralController::class, 'me']);
+        Route::get('referrals/me', [ReferralController::class, 'me']);
 
         // Safety: emergency contacts, trip sharing, SOS
-        Route::get('emergency-contacts', [\App\Http\Controllers\Api\SafetyController::class, 'contacts']);
-        Route::post('emergency-contacts', [\App\Http\Controllers\Api\SafetyController::class, 'addContact']);
-        Route::delete('emergency-contacts/{id}', [\App\Http\Controllers\Api\SafetyController::class, 'deleteContact']);
-        Route::post('trips/{rideId}/share', [\App\Http\Controllers\Api\SafetyController::class, 'share']);
-        Route::delete('trips/{rideId}/share', [\App\Http\Controllers\Api\SafetyController::class, 'revokeShare']);
-        Route::post('sos', [\App\Http\Controllers\Api\SafetyController::class, 'sos'])->middleware('throttle:10,1,sos');
-        Route::get('sos/me', [\App\Http\Controllers\Api\SafetyController::class, 'mySos']);
+        Route::get('emergency-contacts', [SafetyController::class, 'contacts']);
+        Route::post('emergency-contacts', [SafetyController::class, 'addContact']);
+        Route::delete('emergency-contacts/{id}', [SafetyController::class, 'deleteContact']);
+        Route::post('trips/{rideId}/share', [SafetyController::class, 'share']);
+        Route::delete('trips/{rideId}/share', [SafetyController::class, 'revokeShare']);
+        Route::post('sos', [SafetyController::class, 'sos'])->middleware('throttle:10,1,sos');
+        Route::get('sos/me', [SafetyController::class, 'mySos']);
 
         // Intercity routes and driver opt-in
-        Route::get('intercity/routes', [\App\Http\Controllers\Api\IntercityRouteController::class, 'index']);
-        Route::post('driver/intercity', [\App\Http\Controllers\Api\IntercityRouteController::class, 'driverOptIn']);
+        Route::get('intercity/routes', [IntercityRouteController::class, 'index']);
+        Route::post('driver/intercity', [IntercityRouteController::class, 'driverOptIn']);
 
         // Hex surge (captain overlay, rider indicator), intercity departures, tour packages
-        Route::get('surge/hexes', [\App\Http\Controllers\Api\HexController::class, 'overlay']);
-        Route::get('surge/at', [\App\Http\Controllers\Api\HexController::class, 'at']);
-        Route::get('intercity/trips', [\App\Http\Controllers\Api\IntercityTripController::class, 'index']);
-        Route::get('tours/packages', [\App\Http\Controllers\Api\TourController::class, 'packages']);
-        Route::post('intercity/trips/{id}/book', [\App\Http\Controllers\Api\IntercityTripController::class, 'book'])->middleware('role_or_profile:rider,App\Models\Rider')->middleware(['throttle:20,1,intercity-book', 'idempotent']);
-        Route::get('intercity/bookings', [\App\Http\Controllers\Api\IntercityTripController::class, 'myBookings'])->middleware('role_or_profile:rider,App\Models\Rider');
-        Route::post('intercity/bookings/{id}/cancel', [\App\Http\Controllers\Api\IntercityTripController::class, 'cancelBooking'])->middleware('role_or_profile:rider,App\Models\Rider');
-        Route::post('tours/bookings', [\App\Http\Controllers\Api\TourController::class, 'book'])->middleware('role_or_profile:rider,App\Models\Rider');
-        Route::get('tours/bookings', [\App\Http\Controllers\Api\TourController::class, 'mine'])->middleware('role_or_profile:rider,App\Models\Rider');
-        Route::post('tours/bookings/{id}/cancel', [\App\Http\Controllers\Api\TourController::class, 'cancel'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::get('surge/hexes', [HexController::class, 'overlay']);
+        Route::get('surge/at', [HexController::class, 'at']);
+        Route::get('intercity/trips', [IntercityTripController::class, 'index']);
+        Route::get('tours/packages', [TourController::class, 'packages']);
+        Route::post('intercity/trips/{id}/book', [IntercityTripController::class, 'book'])->middleware('role_or_profile:rider,App\Models\Rider')->middleware(['throttle:20,1,intercity-book', 'idempotent']);
+        Route::get('intercity/bookings', [IntercityTripController::class, 'myBookings'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::post('intercity/bookings/{id}/cancel', [IntercityTripController::class, 'cancelBooking'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::post('tours/bookings', [TourController::class, 'book'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::get('tours/bookings', [TourController::class, 'mine'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::post('tours/bookings/{id}/cancel', [TourController::class, 'cancel'])->middleware('role_or_profile:rider,App\Models\Rider');
 
-        Route::get('penalties/me', [\App\Http\Controllers\Api\ComplianceController::class, 'myPenalties']);
+        Route::get('penalties/me', [ComplianceController::class, 'myPenalties']);
 
         // Push device tokens (registry only, no sender yet)
-        Route::post('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'store']);
-        Route::delete('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'destroy']);
+        Route::post('devices', [DeviceTokenController::class, 'store']);
+        Route::delete('devices', [DeviceTokenController::class, 'destroy']);
 
         // Fare estimate (available to all authenticated users)
         Route::post('rides/estimate-all', [RideController::class, 'estimateAll'])->middleware('throttle:30,1,estimate-all');
@@ -125,14 +143,14 @@ Route::prefix('v1')->group(function () {
             Route::get('{id}', [RideController::class, 'show']);
             Route::post('{id}/cancel', [RideController::class, 'cancel'])->middleware('idempotent');
             Route::post('{id}/accept-any-driver', [RideController::class, 'acceptAnyDriver']);
-            Route::get('{id}/bids', [\App\Http\Controllers\Api\Ride\RideBidController::class, 'index']);
-            Route::post('{id}/bids/{bidId}/select', [\App\Http\Controllers\Api\Ride\RideBidController::class, 'select'])->middleware('idempotent');
-            Route::post('{id}/bids/{bidId}/reject', [\App\Http\Controllers\Api\Ride\RideBidController::class, 'reject']);
+            Route::get('{id}/bids', [RideBidController::class, 'index']);
+            Route::post('{id}/bids/{bidId}/select', [RideBidController::class, 'select'])->middleware('idempotent');
+            Route::post('{id}/bids/{bidId}/reject', [RideBidController::class, 'reject']);
         });
 
-        Route::get('recurring-rides', [\App\Http\Controllers\Api\Ride\RecurringRideController::class, 'index']);
-        Route::post('recurring-rides', [\App\Http\Controllers\Api\Ride\RecurringRideController::class, 'store'])->middleware('role_or_profile:rider,App\Models\Rider');
-        Route::delete('recurring-rides/{id}', [\App\Http\Controllers\Api\Ride\RecurringRideController::class, 'destroy']);
+        Route::get('recurring-rides', [RecurringRideController::class, 'index']);
+        Route::post('recurring-rides', [RecurringRideController::class, 'store'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::delete('recurring-rides/{id}', [RecurringRideController::class, 'destroy']);
 
         // Saved Places
         Route::prefix('saved-places')->group(function () {
@@ -159,13 +177,13 @@ Route::prefix('v1')->group(function () {
 
         // Driver
         Route::prefix('driver')->middleware('role_or_profile:driver,App\Models\Driver')->group(function () {
-            Route::post('intercity-trips', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverCreate']);
-            Route::get('intercity-trips', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverIndex']);
-            Route::post('intercity-trips/{id}/cancel', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverCancel']);
-            Route::post('intercity-trips/{id}/complete', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverComplete']);
-            Route::get('tour-bookings', [\App\Http\Controllers\Api\TourController::class, 'driverMine']);
-            Route::get('documents/expiry', [\App\Http\Controllers\Api\ComplianceController::class, 'myExpiry']);
-            Route::post('documents/expiry', [\App\Http\Controllers\Api\ComplianceController::class, 'setExpiry']);
+            Route::post('intercity-trips', [IntercityTripController::class, 'driverCreate']);
+            Route::get('intercity-trips', [IntercityTripController::class, 'driverIndex']);
+            Route::post('intercity-trips/{id}/cancel', [IntercityTripController::class, 'driverCancel']);
+            Route::post('intercity-trips/{id}/complete', [IntercityTripController::class, 'driverComplete']);
+            Route::get('tour-bookings', [TourController::class, 'driverMine']);
+            Route::get('documents/expiry', [ComplianceController::class, 'myExpiry']);
+            Route::post('documents/expiry', [ComplianceController::class, 'setExpiry']);
             Route::get('profile', [DriverController::class, 'show']);
             Route::post('profile', [DriverController::class, 'update']);
             Route::post('toggle-online', [DriverController::class, 'toggleOnlineStatus']);
@@ -233,8 +251,8 @@ Route::prefix('v1')->group(function () {
 
         // Chat (ride-scoped)
         Route::prefix('rides/{rideId}/chat')->group(function () {
-            Route::get('/', [\App\Http\Controllers\Api\Chat\ChatController::class, 'index']);
-            Route::post('/', [\App\Http\Controllers\Api\Chat\ChatController::class, 'store'])->middleware('throttle:30,1,chat-message');
+            Route::get('/', [ChatController::class, 'index']);
+            Route::post('/', [ChatController::class, 'store'])->middleware('throttle:30,1,chat-message');
         });
 
         // Reports (admin only)
@@ -310,54 +328,56 @@ Route::prefix('v1')->group(function () {
             Route::get('riders/{id}/payments', [AdminRiderController::class, 'payments']);
 
             // Vehicles
-            Route::get('vehicles', [\App\Http\Controllers\Api\Admin\AdminVehicleController::class, 'index']);
-            Route::get('vehicles/{id}', [\App\Http\Controllers\Api\Admin\AdminVehicleController::class, 'show']);
-            Route::post('vehicles/{id}/approve', [\App\Http\Controllers\Api\Admin\AdminVehicleController::class, 'approve']);
-            Route::post('vehicles/{id}/reject', [\App\Http\Controllers\Api\Admin\AdminVehicleController::class, 'reject']);
-            Route::post('vehicles/{id}/suspend', [\App\Http\Controllers\Api\Admin\AdminVehicleController::class, 'suspend']);
+            Route::get('vehicles', [AdminVehicleController::class, 'index']);
+            Route::get('vehicles/{id}', [AdminVehicleController::class, 'show']);
+            Route::post('vehicles/{id}/approve', [AdminVehicleController::class, 'approve']);
+            Route::post('vehicles/{id}/reject', [AdminVehicleController::class, 'reject']);
+            Route::post('vehicles/{id}/suspend', [AdminVehicleController::class, 'suspend']);
 
             // Promo Codes
-            Route::get('promo-codes', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'index']);
-            Route::post('promo-codes', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'store']);
-            Route::get('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'show']);
-            Route::put('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'update']);
-            Route::delete('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'destroy']);
+            Route::get('promo-codes', [AdminPromoCodeController::class, 'index']);
+            Route::post('promo-codes', [AdminPromoCodeController::class, 'store']);
+            Route::get('promo-codes/{id}', [AdminPromoCodeController::class, 'show']);
+            Route::put('promo-codes/{id}', [AdminPromoCodeController::class, 'update']);
+            Route::delete('promo-codes/{id}', [AdminPromoCodeController::class, 'destroy']);
 
-            Route::get('referrals', [\App\Http\Controllers\Api\ReferralController::class, 'adminIndex']);
-            Route::post('referrals/{id}/reward', [\App\Http\Controllers\Api\ReferralController::class, 'adminReward']);
+            Route::get('referrals', [ReferralController::class, 'adminIndex']);
+            Route::post('referrals/{id}/reward', [ReferralController::class, 'adminReward']);
 
             // SOS alerts
-            Route::get('sos', [\App\Http\Controllers\Api\SafetyController::class, 'adminIndex']);
-            Route::post('sos/{id}/acknowledge', [\App\Http\Controllers\Api\SafetyController::class, 'adminAcknowledge']);
-            Route::post('sos/{id}/resolve', [\App\Http\Controllers\Api\SafetyController::class, 'adminResolve']);
+            Route::get('sos', [SafetyController::class, 'adminIndex']);
+            Route::post('sos/{id}/acknowledge', [SafetyController::class, 'adminAcknowledge']);
+            Route::post('sos/{id}/resolve', [SafetyController::class, 'adminResolve']);
 
             // Intercity routes (fixed price per route)
-            Route::get('intercity-routes', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'index']);
-            Route::post('intercity-routes', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'store']);
-            Route::put('intercity-routes/{id}', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'update']);
-            Route::delete('intercity-routes/{id}', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'destroy']);
+            Route::get('intercity-routes', [AdminIntercityRouteController::class, 'index']);
+            Route::post('intercity-routes', [AdminIntercityRouteController::class, 'store']);
+            Route::put('intercity-routes/{id}', [AdminIntercityRouteController::class, 'update']);
+            Route::delete('intercity-routes/{id}', [AdminIntercityRouteController::class, 'destroy']);
 
-            Route::get('rider-penalties', [\App\Http\Controllers\Api\ComplianceController::class, 'adminPenalties']);
-            Route::post('rider-penalties/{id}/settle', [\App\Http\Controllers\Api\ComplianceController::class, 'adminSettlePenalty']);
-            Route::get('driver-documents/expiring', [\App\Http\Controllers\Api\ComplianceController::class, 'adminExpiring']);
+            Route::get('rider-penalties', [ComplianceController::class, 'adminPenalties']);
+            Route::post('rider-penalties/{id}/settle', [ComplianceController::class, 'adminSettlePenalty']);
+            Route::get('driver-documents/expiring', [ComplianceController::class, 'adminExpiring']);
             // Hex zones and tourism packages
-            Route::get('hex-zones', [\App\Http\Controllers\Api\HexController::class, 'adminZones']);
-            Route::post('hex-zones/override', [\App\Http\Controllers\Api\HexController::class, 'adminOverride']);
-            Route::delete('hex-zones/{cell}', [\App\Http\Controllers\Api\HexController::class, 'adminClear']);
-            Route::get('tour-packages', [\App\Http\Controllers\Api\TourController::class, 'adminPackages']);
-            Route::post('tour-packages', [\App\Http\Controllers\Api\TourController::class, 'adminStore']);
-            Route::put('tour-packages/{id}', [\App\Http\Controllers\Api\TourController::class, 'adminUpdate']);
-            Route::get('tour-bookings', [\App\Http\Controllers\Api\TourController::class, 'adminBookings']);
-            Route::post('tour-bookings/{id}/assign', [\App\Http\Controllers\Api\TourController::class, 'adminAssign']);
-            Route::post('tour-bookings/{id}/complete', [\App\Http\Controllers\Api\TourController::class, 'adminComplete']);
-            Route::get('ledger/trial-balance', function () { return response()->json(['success' => true, 'data' => app(\App\Services\LedgerPostingService::class)->trialBalance()]); });
+            Route::get('hex-zones', [HexController::class, 'adminZones']);
+            Route::post('hex-zones/override', [HexController::class, 'adminOverride']);
+            Route::delete('hex-zones/{cell}', [HexController::class, 'adminClear']);
+            Route::get('tour-packages', [TourController::class, 'adminPackages']);
+            Route::post('tour-packages', [TourController::class, 'adminStore']);
+            Route::put('tour-packages/{id}', [TourController::class, 'adminUpdate']);
+            Route::get('tour-bookings', [TourController::class, 'adminBookings']);
+            Route::post('tour-bookings/{id}/assign', [TourController::class, 'adminAssign']);
+            Route::post('tour-bookings/{id}/complete', [TourController::class, 'adminComplete']);
+            Route::get('ledger/trial-balance', function () {
+                return response()->json(['success' => true, 'data' => app(LedgerPostingService::class)->trialBalance()]);
+            });
 
             // Service Areas
-            Route::get('service-areas', [\App\Http\Controllers\Api\Admin\AdminServiceAreaController::class, 'index']);
-            Route::post('service-areas', [\App\Http\Controllers\Api\Admin\AdminServiceAreaController::class, 'store']);
-            Route::get('service-areas/{id}', [\App\Http\Controllers\Api\Admin\AdminServiceAreaController::class, 'show']);
-            Route::put('service-areas/{id}', [\App\Http\Controllers\Api\Admin\AdminServiceAreaController::class, 'update']);
-            Route::delete('service-areas/{id}', [\App\Http\Controllers\Api\Admin\AdminServiceAreaController::class, 'destroy']);
+            Route::get('service-areas', [AdminServiceAreaController::class, 'index']);
+            Route::post('service-areas', [AdminServiceAreaController::class, 'store']);
+            Route::get('service-areas/{id}', [AdminServiceAreaController::class, 'show']);
+            Route::put('service-areas/{id}', [AdminServiceAreaController::class, 'update']);
+            Route::delete('service-areas/{id}', [AdminServiceAreaController::class, 'destroy']);
         });
     });
 });

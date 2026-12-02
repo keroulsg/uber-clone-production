@@ -2,17 +2,19 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Driver;
 use App\Models\DriverDebt;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class DriverCoreFlowTest extends TestCase
 {
     use RefreshDatabase;
 
     protected User $driverUser;
+
     protected Driver $driver;
 
     protected function setUp(): void
@@ -21,7 +23,7 @@ class DriverCoreFlowTest extends TestCase
 
         $this->driverUser = User::factory()->create(['is_active' => true]);
         // Assign driver role
-        $this->driverUser->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('driver')->id);
+        $this->driverUser->roles()->attach(Role::findOrCreate('driver')->id);
 
         $this->driver = Driver::create([
             'user_id' => $this->driverUser->id,

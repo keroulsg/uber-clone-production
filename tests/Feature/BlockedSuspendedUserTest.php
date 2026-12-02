@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Driver;
 use App\Models\Rider;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class BlockedSuspendedUserTest extends TestCase
 {
@@ -70,7 +71,7 @@ class BlockedSuspendedUserTest extends TestCase
             'is_active' => false,
             'roles' => json_encode(['admin']),
         ]);
-        $user->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $user->roles()->attach(Role::findOrCreate('admin')->id);
 
         $response = $this->actingAs($user, 'sanctum')
             ->getJson('/api/v1/auth/user');

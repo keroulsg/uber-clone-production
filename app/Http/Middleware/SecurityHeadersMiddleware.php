@@ -32,7 +32,7 @@ class SecurityHeadersMiddleware
             $set('X-Content-Type-Options', 'nosniff');
             $set('Referrer-Policy', 'strict-origin-when-cross-origin');
             $set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
-            
+
             // Content-Security-Policy: safe for API and SPAs (with Vite support)
             $set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ws: wss: http: https:; font-src 'self' data:; frame-ancestors 'none';");
 

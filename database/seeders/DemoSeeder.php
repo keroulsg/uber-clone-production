@@ -23,7 +23,7 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (!app()->environment('local')) {
+        if (! app()->environment('local')) {
             throw new \RuntimeException('DemoSeeder only runs when APP_ENV=local.');
         }
 
@@ -54,11 +54,11 @@ class DemoSeeder extends Seeder
             $u = $this->user($email, $name, $phone);
             $this->giveRole($u, 'driver');
             $d = Driver::firstOrCreate(['user_id' => $u->id], [
-                'license_number' => 'LIC-' . $phone,
+                'license_number' => 'LIC-'.$phone,
                 'is_online' => true, 'is_approved' => true, 'is_verified' => true, 'is_active' => true, 'status' => 'approved',
             ]);
             $d->forceFill(['latitude' => $lat, 'longitude' => $lng, 'is_online' => true, 'accepts_intercity' => true])->save();
-            if (!Vehicle::where('driver_id', $d->id)->exists()) {
+            if (! Vehicle::where('driver_id', $d->id)->exists()) {
                 Vehicle::factory()->create([
                     'driver_id' => $d->id, 'vehicle_type_id' => $type->id, 'vehicle_class' => 'basic',
                     'license_plate' => $plate, 'is_active' => true, 'status' => 'active',
@@ -84,7 +84,7 @@ class DemoSeeder extends Seeder
     private function giveRole(User $u, string $name): void
     {
         $role = Role::findOrCreate($name, 'web');
-        if (!$u->roles()->where('roles.id', $role->id)->exists()) {
+        if (! $u->roles()->where('roles.id', $role->id)->exists()) {
             $u->roles()->attach($role->id);
         }
     }

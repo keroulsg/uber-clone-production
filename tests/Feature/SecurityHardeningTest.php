@@ -2,35 +2,47 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
-use App\Models\Driver;
-use App\Models\Rider;
-use App\Models\Vehicle;
-use App\Models\Ride;
-use App\Models\Payment;
-use App\Models\Ticket;
+use App\Enums\PaymentStatus;
+use App\Enums\RideStatus;
 use App\Models\AuditLog;
+use App\Models\Driver;
+use App\Models\Payment;
+use App\Models\Ride;
+use App\Models\Rider;
+use App\Models\Ticket;
+use App\Models\User;
+use App\Models\Vehicle;
 use App\Models\VehicleType;
-use App\Services\AuditLogService;
+use App\Models\Wallet;
+use App\Services\FeatureFlagService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class SecurityHardeningTest extends TestCase
 {
     use RefreshDatabase;
 
     protected User $riderUserA;
+
     protected User $riderUserB;
+
     protected User $driverUserA;
+
     protected User $driverUserB;
+
     protected User $adminUser;
 
     protected Driver $driverA;
+
     protected Driver $driverB;
+
     protected Rider $riderA;
+
     protected Rider $riderB;
+
     protected VehicleType $vehicleType;
 
     protected function setUp(): void
@@ -38,8 +50,8 @@ class SecurityHardeningTest extends TestCase
         parent::setUp();
 
         // Enable necessary feature flags
-        app(\App\Services\FeatureFlagService::class)->enable('saved_places');
-        app(\App\Services\FeatureFlagService::class)->enable('driver_settlements');
+        app(FeatureFlagService::class)->enable('saved_places');
+        app(FeatureFlagService::class)->enable('driver_settlements');
 
         // Create Spatie Roles
         Role::findOrCreate('rider');
@@ -107,7 +119,7 @@ class SecurityHardeningTest extends TestCase
         $ride = Ride::create([
             'booking_id' => 'RIDE-000001',
             'rider_id' => $this->riderUserA->id,
-            'status' => \App\Enums\RideStatus::RideCompleted,
+            'status' => RideStatus::RideCompleted,
             'pickup_latitude' => 30.0,
             'pickup_longitude' => 31.0,
             'destination_latitude' => 30.1,
@@ -122,7 +134,7 @@ class SecurityHardeningTest extends TestCase
             'ride_id' => $ride->id,
             'amount' => 50.00,
             'currency' => 'EGP',
-            'status' => \App\Enums\PaymentStatus::Completed,
+            'status' => PaymentStatus::Completed,
             'payment_method' => 'wallet',
         ]);
 
@@ -143,7 +155,7 @@ class SecurityHardeningTest extends TestCase
             'booking_id' => 'RIDE-000002',
             'rider_id' => $this->riderUserA->id,
             'driver_id' => $this->driverA->id,
-            'status' => \App\Enums\RideStatus::RideCompleted,
+            'status' => RideStatus::RideCompleted,
             'pickup_latitude' => 30.0,
             'pickup_longitude' => 31.0,
             'destination_latitude' => 30.1,
@@ -158,7 +170,7 @@ class SecurityHardeningTest extends TestCase
             'ride_id' => $ride->id,
             'amount' => 60.00,
             'currency' => 'EGP',
-            'status' => \App\Enums\PaymentStatus::Completed,
+            'status' => PaymentStatus::Completed,
             'payment_method' => 'wallet',
         ]);
 
@@ -321,7 +333,7 @@ class SecurityHardeningTest extends TestCase
     public function test_wallet_topup_rate_limit(): void
     {
         // First create wallet for User A if it doesn't exist
-        \App\Models\Wallet::firstOrCreate(['user_id' => $this->riderUserA->id], ['balance' => 100.00, 'currency' => 'EGP']);
+        Wallet::firstOrCreate(['user_id' => $this->riderUserA->id], ['balance' => 100.00, 'currency' => 'EGP']);
 
         for ($i = 0; $i < 15; $i++) {
             $response = $this->actingAs($this->riderUserA, 'sanctum')
@@ -350,7 +362,7 @@ class SecurityHardeningTest extends TestCase
         for ($i = 0; $i < 20; $i++) {
             $response = $this->actingAs($this->riderUserA, 'sanctum')
                 ->postJson("/api/v1/tickets/{$ticket->id}/messages", [
-                    'message' => 'Spam message ' . $i,
+                    'message' => 'Spam message '.$i,
                 ]);
             if ($response->status() === 429) {
                 break;
@@ -360,11 +372,10 @@ class SecurityHardeningTest extends TestCase
     }
 
     public function test_database_exception_masking_returns_safe_json(): void
-
     {
         // Register a temporary API route dynamically to execute an illegal SQL command
         Route::middleware('api')->get('/api/v1/test-db-error', function () {
-            \Illuminate\Support\Facades\DB::select('SELECT * FROM non_existent_table');
+            DB::select('SELECT * FROM non_existent_table');
         });
 
         $response = $this->getJson('/api/v1/test-db-error');
@@ -412,7 +423,7 @@ class SecurityHardeningTest extends TestCase
 
         $log = AuditLog::where('event', 'register')->first();
         $this->assertNotNull($log);
-        
+
         // Metadata must redact password
         $this->assertArrayNotHasKey('password', $log->metadata ?? []);
     }

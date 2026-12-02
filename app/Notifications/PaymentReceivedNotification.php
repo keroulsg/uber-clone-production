@@ -25,7 +25,7 @@ class PaymentReceivedNotification extends Notification
             'payment_id' => $this->payment->id,
             'amount' => $this->payment->amount,
             'title' => 'Payment Received',
-            'message' => 'Payment of $' . number_format($this->payment->amount, 2) . ' received.',
+            'message' => 'Payment of $'.number_format($this->payment->amount, 2).' received.',
         ];
     }
 }

@@ -85,8 +85,8 @@ class DriverLocationService
     public function nearbyIds(float $lat, float $lng, float $radiusKm, int $limit = 100): array
     {
         $rows = $this->redis()->client()->rawCommand(
-            'GEOSEARCH', (string) config('database.redis.options.prefix', '') . self::GEO_KEY, // rawCommand bypasses the key prefix
-             'FROMLONLAT', $lng, $lat, 'BYRADIUS', $radiusKm, 'km',
+            'GEOSEARCH', (string) config('database.redis.options.prefix', '').self::GEO_KEY, // rawCommand bypasses the key prefix
+            'FROMLONLAT', $lng, $lat, 'BYRADIUS', $radiusKm, 'km',
             'ASC', 'COUNT', $limit, 'WITHDIST'
         ) ?: [];
 
@@ -94,7 +94,7 @@ class DriverLocationService
         foreach ($rows as [$id, $dist]) {
             $found[(int) $id] = (float) $dist;
         }
-        if (!$found) {
+        if (! $found) {
             return [];
         }
 
@@ -119,7 +119,7 @@ class DriverLocationService
     private function broadcastIfOnTrip(Driver $driver, float $lat, float $lng, ?float $heading): void
     {
         $interval = (int) config('location.broadcast_interval_seconds', 2);
-        if (!Cache::add("driver:{$driver->id}:bcast", 1, max(1, $interval))) {
+        if (! Cache::add("driver:{$driver->id}:bcast", 1, max(1, $interval))) {
             return;
         }
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Request;
 
 class AuditLogService
@@ -23,10 +24,10 @@ class AuditLogService
         if ($actorId === null && auth()->check()) {
             $user = auth()->user();
             $actorId = $user->id;
-            
+
             if ($actorRole === null) {
                 $roles = $user->roles ?? [];
-                if ($roles instanceof \Illuminate\Support\Collection) {
+                if ($roles instanceof Collection) {
                     $actorRole = $roles->first()?->name;
                 } elseif (is_array($roles)) {
                     $actorRole = count($roles) > 0 ? (is_object($roles[0]) ? $roles[0]->name : (string) $roles[0]) : null;

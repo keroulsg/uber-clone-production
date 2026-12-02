@@ -40,7 +40,7 @@ class AdminFeatureController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => ($enabled ? 'Enabled' : 'Disabled') . " feature: {$code}",
+            'message' => ($enabled ? 'Enabled' : 'Disabled')." feature: {$code}",
         ]);
     }
 }

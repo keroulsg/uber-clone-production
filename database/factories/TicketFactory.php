@@ -15,7 +15,7 @@ class TicketFactory extends Factory
     public function definition(): array
     {
         return [
-            'ticket_id' => 'TKT-' . strtoupper(uniqid()),
+            'ticket_id' => 'TKT-'.strtoupper(uniqid()),
             'user_id' => User::factory(),
             'subject' => fake()->sentence(),
             'message' => fake()->paragraph(),

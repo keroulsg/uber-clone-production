@@ -2,22 +2,26 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests\RegisterRequest;
-use App\Http\Requests\LoginRequest;
-use App\Http\Requests\ForgotPasswordRequest;
-use App\Http\Requests\ResetPasswordRequest;
-use App\Http\Requests\VerifyOtpRequest;
-use App\Http\Requests\ChangePasswordRequest;
-use App\Http\Requests\UpdateProfileRequest;
-use App\Http\Resources\UserResource;
-use App\Services\AuthService;
-use App\Services\Otp\OtpService;
-use App\Services\Otp\OtpProviderUnavailable;
-use App\DTOs\RegisterUserDTO;
 use App\DTOs\LoginDTO;
+use App\DTOs\RegisterUserDTO;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\ChangePasswordRequest;
+use App\Http\Requests\ForgotPasswordRequest;
+use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\ResetPasswordRequest;
+use App\Http\Requests\UpdateProfileRequest;
+use App\Http\Requests\VerifyOtpRequest;
+use App\Http\Resources\UserResource;
+use App\Models\User;
+use App\Services\AuthService;
+use App\Services\Otp\OtpProviderUnavailable;
+use App\Services\Otp\OtpService;
+use App\Services\ReferralService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
@@ -29,7 +33,7 @@ class AuthController extends Controller
     {
         $dto = RegisterUserDTO::fromRequest($request->validated());
         $result = $this->authService->register($dto);
-        app(\App\Services\ReferralService::class)->attach($result['user'], $request->input('referral_code'));
+        app(ReferralService::class)->attach($result['user'], $request->input('referral_code'));
 
         return response()->json([
             'success' => true,
@@ -124,7 +128,7 @@ class AuthController extends Controller
         $user = $this->findUser($channel, $identifier);
         $valid = app(OtpService::class)->verify($identifier, 'password_reset', (string) $request->input('token'));
 
-        if (!$user || !$valid) {
+        if (! $user || ! $valid) {
             return response()->json(['success' => false, 'message' => 'Invalid or expired code'], 422);
         }
 
@@ -168,11 +172,11 @@ class AuthController extends Controller
         $valid = app(OtpService::class)->verify($identifier, 'phone_verification', (string) $request->input('otp'));
         $user = $valid ? $this->findUser($channel, $identifier) : null;
 
-        if (!$valid || !$user) {
+        if (! $valid || ! $user) {
             return response()->json(['success' => false, 'message' => 'Invalid or expired code'], 422);
         }
 
-        if ($channel === 'phone' && !$user->phone_verified_at) {
+        if ($channel === 'phone' && ! $user->phone_verified_at) {
             $user->forceFill(['phone_verified_at' => now()])->save();
         }
 
@@ -182,20 +186,20 @@ class AuthController extends Controller
         ]);
     }
 
-    private function findUser(string $channel, string $identifier): ?\App\Models\User
+    private function findUser(string $channel, string $identifier): ?User
     {
         if ($channel === 'email') {
-            return \App\Models\User::where('email', $identifier)->first();
+            return User::where('email', $identifier)->first();
         }
 
         $variants = array_unique([$identifier, ltrim($identifier, '+'), substr($identifier, 2)]);
 
-        return \App\Models\User::whereIn('phone', $variants)->first();
+        return User::whereIn('phone', $variants)->first();
     }
 
     private function otpUnavailable(OtpProviderUnavailable $e): JsonResponse
     {
-        \Illuminate\Support\Facades\Log::error('OTP provider unavailable', ['error' => $e->getMessage()]);
+        Log::error('OTP provider unavailable', ['error' => $e->getMessage()]);
 
         return response()->json([
             'success' => false,
@@ -283,16 +287,16 @@ class AuthController extends Controller
 
         // Delete old avatar if exists
         if ($user->avatar_url) {
-            $oldPath = str_replace(\Illuminate\Support\Facades\Storage::disk('public')->url(''), '', $user->avatar_url);
-            \Illuminate\Support\Facades\Storage::disk('public')->delete(trim($oldPath, '/'));
+            $oldPath = str_replace(Storage::disk('public')->url(''), '', $user->avatar_url);
+            Storage::disk('public')->delete(trim($oldPath, '/'));
         }
 
-        $filename = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+        $filename = 'avatar_'.$user->id.'_'.time().'.'.$file->getClientOriginalExtension();
         $path = $file->storeAs('avatars', $filename, 'public');
 
         // Generate full URL using config app.url
-        $url = rtrim(config('app.url'), '/') . '/storage/' . $path;
-        $relativePath = '/storage/' . $path;
+        $url = rtrim(config('app.url'), '/').'/storage/'.$path;
+        $relativePath = '/storage/'.$path;
 
         $user->update([
             'avatar_url' => $url,
@@ -315,8 +319,8 @@ class AuthController extends Controller
         $user = $request->user();
 
         if ($user->avatar_url) {
-            $path = str_replace(\Illuminate\Support\Facades\Storage::disk('public')->url(''), '', $user->avatar_url);
-            \Illuminate\Support\Facades\Storage::disk('public')->delete(trim($path, '/'));
+            $path = str_replace(Storage::disk('public')->url(''), '', $user->avatar_url);
+            Storage::disk('public')->delete(trim($path, '/'));
         }
 
         $user->update(['avatar_url' => null]);

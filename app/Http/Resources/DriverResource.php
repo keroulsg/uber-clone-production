@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\URL;
 
 class DriverResource extends JsonResource
 {
@@ -13,7 +14,7 @@ class DriverResource extends JsonResource
             'id' => (string) $this->id,
             'userId' => (string) $this->user_id,
             'user' => new UserResource($this->whenLoaded('user')),
-            'email' => $this->whenLoaded('user', fn() => $this->user->email),
+            'email' => $this->whenLoaded('user', fn () => $this->user->email),
             'licenseNumber' => $this->license_number,
             'gender' => $this->gender,
             'femaleOnly' => (bool) $this->female_only,
@@ -29,13 +30,13 @@ class DriverResource extends JsonResource
             'currentBalance' => (float) $this->current_balance,
             'acceptanceRate' => (float) $this->acceptance_rate,
             'completionRate' => (float) $this->completion_rate,
-            'vehicle' => $this->whenLoaded('vehicles', fn() => new VehicleResource($this->vehicles->first())),
+            'vehicle' => $this->whenLoaded('vehicles', fn () => new VehicleResource($this->vehicles->first())),
             'profilePhotoUrl' => $this->profile_photo_url,
-            'licenseFrontImage' => $this->license_front_image ? \Illuminate\Support\Facades\URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'license_front']) : null,
-            'licenseBackImage' => $this->license_back_image ? \Illuminate\Support\Facades\URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'license_back']) : null,
-            'identityFrontImage' => $this->identity_front_image ? \Illuminate\Support\Facades\URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'identity_front']) : null,
-            'identityBackImage' => $this->identity_back_image ? \Illuminate\Support\Facades\URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'identity_back']) : null,
-            'criminalRecord' => $this->criminal_record ? \Illuminate\Support\Facades\URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'criminal_record']) : null,
+            'licenseFrontImage' => $this->license_front_image ? URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'license_front']) : null,
+            'licenseBackImage' => $this->license_back_image ? URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'license_back']) : null,
+            'identityFrontImage' => $this->identity_front_image ? URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'identity_front']) : null,
+            'identityBackImage' => $this->identity_back_image ? URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'identity_back']) : null,
+            'criminalRecord' => $this->criminal_record ? URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $this->id, 'type' => 'criminal_record']) : null,
             'verificationDocument' => $this->verification_document,
             'address' => $this->address,
             'city' => $this->city,

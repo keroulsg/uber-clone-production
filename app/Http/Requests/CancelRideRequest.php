@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\CancellationReason;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CancelRideRequest extends FormRequest
@@ -19,17 +20,20 @@ class CancelRideRequest extends FormRequest
                 'nullable',
                 'integer',
                 function ($attribute, $value, $fail) {
-                    $reason = \App\Models\CancellationReason::find($value);
-                    if (!$reason) {
+                    $reason = CancellationReason::find($value);
+                    if (! $reason) {
                         $fail('The selected cancellation reason is invalid.');
+
                         return;
                     }
-                    if (!$reason->is_active) {
+                    if (! $reason->is_active) {
                         $fail('The selected cancellation reason is inactive.');
+
                         return;
                     }
                     if ($reason->actor !== 'rider') {
                         $fail('The selected cancellation reason is not allowed for riders.');
+
                         return;
                     }
                 },

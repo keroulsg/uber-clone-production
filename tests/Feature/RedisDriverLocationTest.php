@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Events\DriverLocationUpdated;
 use App\Enums\RideStatus;
+use App\Events\DriverLocationUpdated;
 use App\Models\Ride;
 use App\Repositories\DriverRepository;
 use App\Services\Location\DriverLocationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Redis;
 use Tests\Concerns\MakesRideActors;
@@ -15,7 +16,7 @@ use Tests\TestCase;
 
 class RedisDriverLocationTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -24,7 +25,7 @@ class RedisDriverLocationTest extends TestCase
         try {
             Redis::connection('default')->flushdb();
         } catch (\Throwable $e) {
-            $this->markTestSkipped('Redis not reachable: ' . $e->getMessage());
+            $this->markTestSkipped('Redis not reachable: '.$e->getMessage());
         }
         $this->makeActors();
     }
@@ -71,7 +72,7 @@ class RedisDriverLocationTest extends TestCase
         $svc->update($this->driver, 30.05, 31.24);
         Event::assertNotDispatched(DriverLocationUpdated::class);
 
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
         Ride::factory()->create([
             'rider_id' => $this->riderUser->id, 'driver_id' => $this->driver->id,
             'status' => RideStatus::DriverAssigned,

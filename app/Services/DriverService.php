@@ -2,10 +2,11 @@
 
 namespace App\Services;
 
+use App\DTOs\UpdateDriverLocationDTO;
 use App\Models\Driver;
 use App\Repositories\DriverRepository;
 use App\Repositories\VehicleRepository;
-use App\DTOs\UpdateDriverLocationDTO;
+use App\Services\Location\DriverLocationService;
 
 class DriverService
 {
@@ -22,19 +23,20 @@ class DriverService
     public function updateProfile(int $userId, array $data): bool
     {
         $driver = $this->driverRepo->findByUserId($userId);
-        if (!$driver) {
+        if (! $driver) {
             return false;
         }
+
         return $this->driverRepo->findById($driver->id)?->update($data);
     }
 
     public function updateLocation(UpdateDriverLocationDTO $dto): bool
     {
         $driver = Driver::find($dto->driverId);
-        if (!$driver) {
+        if (! $driver) {
             return false;
         }
-        app(\App\Services\Location\DriverLocationService::class)
+        app(DriverLocationService::class)
             ->update($driver, (float) $dto->latitude, (float) $dto->longitude);
 
         return true;
@@ -43,13 +45,14 @@ class DriverService
     public function toggleOnline(int $userId): ?bool
     {
         $driver = $this->driverRepo->findByUserId($userId);
-        if (!$driver) {
+        if (! $driver) {
             return null;
         }
-        $driver->update(['is_online' => !$driver->is_online]);
-        if (!$driver->fresh()->is_online) {
-            app(\App\Services\Location\DriverLocationService::class)->forget($driver->id);
+        $driver->update(['is_online' => ! $driver->is_online]);
+        if (! $driver->fresh()->is_online) {
+            app(DriverLocationService::class)->forget($driver->id);
         }
+
         return $driver->fresh()->is_online;
     }
 }

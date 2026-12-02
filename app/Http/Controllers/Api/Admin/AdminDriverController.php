@@ -2,18 +2,21 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
-use App\Http\Controllers\Controller;
-use App\Http\Resources\DriverResource;
-use App\Http\Resources\RideResource;
-use App\Models\Driver;
-use App\Models\DriverWarning;
-use App\Models\DriverPenalty;
-use App\Models\BanHistory;
-use App\Models\Ride;
-use App\Models\Payment;
 use App\Enums\PaymentStatus;
 use App\Enums\RideStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\DriverResource;
+use App\Http\Resources\PaymentResource;
+use App\Http\Resources\RideResource;
+use App\Models\BanHistory;
+use App\Models\Driver;
 use App\Models\DriverDebt;
+use App\Models\DriverPenalty;
+use App\Models\DriverWarning;
+use App\Models\Payment;
+use App\Models\Ride;
+use App\Models\User;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -25,7 +28,7 @@ class AdminDriverController extends Controller
         $drivers = $paginator->items();
         $now = now();
 
-        $driverData = array_map(fn($d) => [
+        $driverData = array_map(fn ($d) => [
             'driver' => new DriverResource($d),
             'outstanding_debt' => (float) $d->debts->whereNull('paid_at')->sum('amount'),
             'unpaid_commission' => (float) $d->debts->whereNull('paid_at')->where('type', 'commission')->sum('amount'),
@@ -33,10 +36,10 @@ class AdminDriverController extends Controller
             'total_rides' => (int) Ride::where('driver_id', $d->id)->count(),
             'completed_rides' => (int) Ride::where('driver_id', $d->id)->where('status', RideStatus::RideCompleted)->count(),
             'today_completed_rides' => (int) Ride::where('driver_id', $d->id)->where('status', RideStatus::RideCompleted)->whereDate('completed_at', $now->toDateString())->count(),
-            'today_earnings' => (float) Payment::whereHas('ride', fn($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->whereDate('paid_at', $now->toDateString())->sum('driver_amount'),
-            'total_earnings' => (float) Payment::whereHas('ride', fn($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->sum('driver_amount'),
-            'cash_collected' => (float) Payment::whereHas('ride', fn($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->where('payment_method', 'cash')->sum('amount'),
-            'wallet_earnings' => (float) Payment::whereHas('ride', fn($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->where('payment_method', 'wallet')->sum('driver_amount'),
+            'today_earnings' => (float) Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->whereDate('paid_at', $now->toDateString())->sum('driver_amount'),
+            'total_earnings' => (float) Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->sum('driver_amount'),
+            'cash_collected' => (float) Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->where('payment_method', 'cash')->sum('amount'),
+            'wallet_earnings' => (float) Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->where('payment_method', 'wallet')->sum('driver_amount'),
         ], $drivers);
 
         return response()->json([
@@ -74,12 +77,12 @@ class AdminDriverController extends Controller
     public function show(int $id): JsonResponse
     {
         $driver = Driver::with('user', 'vehicles.vehicleType', 'warnings', 'penalties')->find($id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
         $now = now();
-        $allCompletedPayments = Payment::whereHas('ride', fn($q) => $q->where('driver_id', $id))
+        $allCompletedPayments = Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $id))
             ->where('status', PaymentStatus::Completed);
 
         $totalEarnings = (float) (clone $allCompletedPayments)->sum('driver_amount');
@@ -92,9 +95,9 @@ class AdminDriverController extends Controller
         $walletRidesCount = (int) (clone $allCompletedPayments)->where('payment_method', 'wallet')->count();
 
         $rides = Ride::where('driver_id', $id)->get();
-        $completedRides = $rides->filter(fn($r) => $r->status === RideStatus::RideCompleted)->count();
+        $completedRides = $rides->filter(fn ($r) => $r->status === RideStatus::RideCompleted)->count();
         $todayCompletedRides = Ride::where('driver_id', $id)->where('status', RideStatus::RideCompleted)->whereDate('completed_at', $now->toDateString())->count();
-        $cancelledRides = $rides->filter(fn($r) => in_array($r->status, [
+        $cancelledRides = $rides->filter(fn ($r) => in_array($r->status, [
             RideStatus::Cancelled,
             RideStatus::CancelledByRider,
             RideStatus::CancelledByDriver,
@@ -108,15 +111,15 @@ class AdminDriverController extends Controller
         $weekCommissionDue = (float) (clone $unpaidDebts)->where('type', 'commission')->whereBetween('created_at', [$now->startOfWeek()->toDateString(), $now->endOfWeek()->toDateString()])->sum('amount');
         $lastDebtAt = $unpaidDebts->latest()->first()?->created_at?->toISOString();
 
-        $recentFinanceRows = Payment::whereHas('ride', fn($q) => $q->where('driver_id', $id))
+        $recentFinanceRows = Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $id))
             ->with('ride')
             ->where('status', PaymentStatus::Completed)
             ->latest()
             ->take(10)
             ->get()
-            ->map(fn($p) => [
+            ->map(fn ($p) => [
                 'payment_id' => (string) $p->id,
-                'booking_id' => $p->ride?->booking_id ?? 'RIDE-' . str_pad((string) $p->ride_id, 6, '0', STR_PAD_LEFT),
+                'booking_id' => $p->ride?->booking_id ?? 'RIDE-'.str_pad((string) $p->ride_id, 6, '0', STR_PAD_LEFT),
                 'date' => $p->paid_at?->toISOString(),
                 'payment_method' => $p->payment_method,
                 'total_fare' => (float) $p->amount,
@@ -171,7 +174,7 @@ class AdminDriverController extends Controller
     public function update(int $id, Request $request): JsonResponse
     {
         $driver = Driver::find($id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -189,7 +192,7 @@ class AdminDriverController extends Controller
     public function approve(int $id, Request $request): JsonResponse
     {
         $driver = Driver::find($id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -200,7 +203,7 @@ class AdminDriverController extends Controller
             'is_active' => true,
         ]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'document_approved',
             $request->user()->id,
             'admin',
@@ -219,7 +222,7 @@ class AdminDriverController extends Controller
     public function reject(int $id, Request $request): JsonResponse
     {
         $driver = Driver::find($id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -228,7 +231,7 @@ class AdminDriverController extends Controller
             'status' => 'rejected',
         ]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'document_rejected',
             $request->user()->id,
             'admin',
@@ -247,7 +250,7 @@ class AdminDriverController extends Controller
     public function suspend(int $id, Request $request): JsonResponse
     {
         $driver = Driver::find($id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -256,7 +259,7 @@ class AdminDriverController extends Controller
             'status' => 'suspended',
         ]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'user_suspended',
             $request->user()->id,
             'admin',
@@ -275,7 +278,7 @@ class AdminDriverController extends Controller
     public function reactivate(int $id, Request $request): JsonResponse
     {
         $driver = Driver::find($id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -284,7 +287,7 @@ class AdminDriverController extends Controller
             'status' => 'approved',
         ]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'user_reactivated',
             $request->user()->id,
             'admin',
@@ -313,11 +316,11 @@ class AdminDriverController extends Controller
 
         $driver->user()->update(['is_active' => false]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'user_blocked',
             $request->user()->id,
             'admin',
-            \App\Models\User::class,
+            User::class,
             $driver->user_id,
             null,
             ['reason' => $request->input('reason'), 'profile_type' => 'driver']
@@ -342,11 +345,11 @@ class AdminDriverController extends Controller
 
         $driver->user()->update(['is_active' => true]);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'user_unblocked',
             $request->user()->id,
             'admin',
-            \App\Models\User::class,
+            User::class,
             $driver->user_id,
             null,
             ['reason' => $request->input('reason'), 'profile_type' => 'driver']
@@ -414,7 +417,7 @@ class AdminDriverController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => \App\Http\Resources\RideResource::collection(
+            'data' => RideResource::collection(
                 Ride::where('driver_id', $id)
                     ->with('rider', 'driver.user', 'vehicle', 'vehicleType', 'payment')
                     ->latest()
@@ -427,8 +430,8 @@ class AdminDriverController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => \App\Http\Resources\PaymentResource::collection(
-                \App\Models\Payment::whereHas('ride', fn($q) => $q->where('driver_id', $id))
+            'data' => PaymentResource::collection(
+                Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $id))
                     ->with('ride.rider', 'ride.driver.user')
                     ->latest()
                     ->paginate(20)

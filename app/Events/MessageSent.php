@@ -20,7 +20,7 @@ class MessageSent implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('chat.' . $this->message->ride_id),
+            new PrivateChannel('chat.'.$this->message->ride_id),
         ];
     }
 

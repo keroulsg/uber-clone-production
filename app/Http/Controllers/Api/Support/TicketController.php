@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers\Api\Support;
 
+use App\DTOs\SupportTicketDTO;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateTicketRequest;
 use App\Http\Requests\TicketMessageRequest;
+use App\Http\Resources\TicketMessageResource;
 use App\Http\Resources\TicketResource;
-use App\Services\SupportService;
-use App\DTOs\SupportTicketDTO;
 use App\Models\Ticket;
 use App\Repositories\TicketRepository;
+use App\Services\AuditLogService;
+use App\Services\SupportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -55,7 +57,7 @@ class TicketController extends Controller
     public function show(int $id, Request $request): JsonResponse
     {
         $ticket = $this->ticketRepo->findById($id);
-        if (!$ticket) {
+        if (! $ticket) {
             return response()->json(['success' => false, 'message' => 'Ticket not found'], 404);
         }
 
@@ -72,7 +74,7 @@ class TicketController extends Controller
     public function addMessage(int $ticketId, TicketMessageRequest $request): JsonResponse
     {
         $ticket = $this->ticketRepo->findById($ticketId);
-        if (!$ticket) {
+        if (! $ticket) {
             return response()->json(['success' => false, 'message' => 'Ticket not found'], 404);
         }
 
@@ -86,7 +88,7 @@ class TicketController extends Controller
             $request->input('message')
         );
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'ticket_message_added',
             $request->user()->id,
             null,
@@ -99,14 +101,14 @@ class TicketController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Message added',
-            'data' => new \App\Http\Resources\TicketMessageResource($message->load('user')),
+            'data' => new TicketMessageResource($message->load('user')),
         ]);
     }
 
     public function close(int $id, Request $request): JsonResponse
     {
         $ticket = $this->ticketRepo->findById($id);
-        if (!$ticket) {
+        if (! $ticket) {
             return response()->json(['success' => false, 'message' => 'Ticket not found'], 404);
         }
 
@@ -116,7 +118,7 @@ class TicketController extends Controller
 
         $this->supportService->closeTicket($id);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'ticket_closed',
             $request->user()->id,
             null,

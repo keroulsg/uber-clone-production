@@ -21,7 +21,7 @@ class CreateRideRequest extends FormRequest
             'destination_longitude' => 'required_unless:trip_type,intercity|nullable|numeric',
             'destination_address' => 'required_unless:trip_type,intercity|nullable|string|max:500',
             'vehicle_type_id' => 'required_unless:trip_type,intercity|nullable|exists:vehicle_types,id',
-            'payment_method' => ['nullable', 'string', 'in:' . implode(',', array_filter(array_merge(config('payments.methods', ['cash', 'instapay']), config('payments.wallet_enabled') ? ['wallet'] : [])))],
+            'payment_method' => ['nullable', 'string', 'in:'.implode(',', array_filter(array_merge(config('payments.methods', ['cash', 'instapay']), config('payments.wallet_enabled') ? ['wallet'] : [])))],
             'female_driver_preferred' => 'nullable|boolean',
             'trip_type' => 'nullable|in:local,intercity',
             'intercity_route_id' => 'required_if:trip_type,intercity|nullable|exists:intercity_routes,id',

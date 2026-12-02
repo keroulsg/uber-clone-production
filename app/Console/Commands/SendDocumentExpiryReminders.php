@@ -4,12 +4,15 @@ namespace App\Console\Commands;
 
 use App\Models\Driver;
 use App\Models\Notification;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 /** Reminds captains 30, 7 and 1 days before a document expires, and once when it has expired. Each notice is sent once. */
 class SendDocumentExpiryReminders extends Command
 {
     protected $signature = 'drivers:expiry-reminders';
+
     protected $description = 'Notify captains about expiring licence, registration and insurance';
 
     private const DOCS = [
@@ -29,10 +32,10 @@ class SendDocumentExpiryReminders extends Command
         })->get()->each(function (Driver $d) use ($today, &$sent) {
             $notices = $d->expiry_notices ?? [];
             foreach (self::DOCS as $col => $label) {
-                if (!$d->{$col}) {
+                if (! $d->{$col}) {
                     continue;
                 }
-                $days = (int) round($today->diffInDays(\Carbon\Carbon::parse($d->{$col}->toDateString(), 'Africa/Cairo')->startOfDay(), false));
+                $days = (int) round($today->diffInDays(Carbon::parse($d->{$col}->toDateString(), 'Africa/Cairo')->startOfDay(), false));
                 $stage = $days < 0 ? 'expired' : ($days <= 1 ? '1' : ($days <= 7 ? '7' : ($days <= 30 ? '30' : null)));
                 if ($stage === null) {
                     continue;
@@ -45,7 +48,7 @@ class SendDocumentExpiryReminders extends Command
                     ? "Your {$label} has expired. Upload the renewed document so you can keep driving."
                     : "Your {$label} expires in {$days} day(s). Renew it and upload the new document.";
                 Notification::create([
-                    'type' => 'document_expiry', 'notifiable_type' => \App\Models\User::class, 'notifiable_id' => $d->user_id,
+                    'type' => 'document_expiry', 'notifiable_type' => User::class, 'notifiable_id' => $d->user_id,
                     'data' => ['message' => $msg, 'document' => $col, 'expires_at' => $d->{$col}->toDateString(), 'days_left' => $days],
                 ]);
                 $notices[] = $key;

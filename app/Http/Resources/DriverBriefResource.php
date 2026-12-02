@@ -17,7 +17,7 @@ class DriverBriefResource extends JsonResource
             'averageRating' => (float) $this->average_rating,
             'totalRides' => $this->total_rides,
             'profilePhotoUrl' => $this->profile_photo_url,
-            'vehicle' => $this->whenLoaded('vehicles', fn() => new VehicleBriefResource($this->vehicles->first())),
+            'vehicle' => $this->whenLoaded('vehicles', fn () => new VehicleBriefResource($this->vehicles->first())),
         ];
     }
 }

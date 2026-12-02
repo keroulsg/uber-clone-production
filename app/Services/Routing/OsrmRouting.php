@@ -18,7 +18,7 @@ class OsrmRouting implements RoutingProvider
             ->json();
 
         $route = $response['routes'][0] ?? null;
-        if (($response['code'] ?? null) !== 'Ok' || !$route) {
+        if (($response['code'] ?? null) !== 'Ok' || ! $route) {
             throw new \RuntimeException('OSRM returned no route');
         }
 

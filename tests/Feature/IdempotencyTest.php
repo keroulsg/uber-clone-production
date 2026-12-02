@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 class IdempotencyTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {

@@ -13,7 +13,7 @@ class RatingResource extends JsonResource
             'id' => (string) $this->id,
             'rideId' => (string) $this->ride_id,
             'rater' => new UserBriefResource($this->whenLoaded('raterUser')),
-            'ride' => $this->whenLoaded('ride', fn() => [
+            'ride' => $this->whenLoaded('ride', fn () => [
                 'bookingId' => $this->ride->booking_id ?? null,
             ]),
             'rating' => $this->rating,

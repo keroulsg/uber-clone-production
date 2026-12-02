@@ -7,11 +7,13 @@ use App\Events\RideRequested;
 use App\Jobs\DispatchRide;
 use App\Models\Ride;
 use App\Models\RideStatusHistory;
+use App\Services\RideService;
 use Illuminate\Console\Command;
 
 class ReleaseScheduledRides extends Command
 {
     protected $signature = 'rides:release-scheduled';
+
     protected $description = 'Start the driver search for scheduled rides whose pickup time is near';
 
     public function handle(): int
@@ -24,13 +26,13 @@ class ReleaseScheduledRides extends Command
                 // Compare-and-set so two overlapping runs cannot release the same ride twice
                 $n = Ride::where('id', $id)->where('status', RideStatus::Scheduled)
                     ->update(['status' => RideStatus::SearchingDriver, 'dispatch_started_at' => now()]);
-                if (!$n) {
+                if (! $n) {
                     return;
                 }
                 RideStatusHistory::create(['ride_id' => $id, 'status' => RideStatus::SearchingDriver->value, 'created_at' => now()]);
                 $ride = Ride::find($id);
                 if (config('queue.default') === 'sync') {
-                    app(\App\Services\RideService::class)->dispatchRide($ride);
+                    app(RideService::class)->dispatchRide($ride);
                 } else {
                     DispatchRide::dispatch($id);
                 }

@@ -2,20 +2,27 @@
 
 namespace App\Http\Controllers\Api\Driver;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests\UpdateDriverProfileRequest;
-use App\Http\Requests\UpdateDriverLocationRequest;
-use App\Http\Resources\DriverResource;
-use App\Services\DriverService;
 use App\DTOs\UpdateDriverLocationDTO;
+use App\Enums\PaymentStatus;
+use App\Enums\RideStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateDriverLocationRequest;
+use App\Http\Requests\UpdateDriverProfileRequest;
+use App\Http\Resources\DriverResource;
+use App\Http\Resources\RideBriefResource;
+use App\Http\Resources\WalletResource;
+use App\Models\DriverDebt;
+use App\Models\LedgerEntry;
+use App\Models\Payment;
+use App\Models\Ride;
 use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
-use App\Enums\RideStatus;
-use App\Models\DriverDebt;
 use App\Repositories\WalletRepository;
-use App\Http\Resources\WalletResource;
+use App\Services\DriverDebtService;
+use App\Services\DriverService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class DriverController extends Controller
 {
@@ -30,7 +37,7 @@ class DriverController extends Controller
     {
         $driver = $this->driverService->getProfile($request->user()->id);
 
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -53,25 +60,25 @@ class DriverController extends Controller
     public function debtStatus(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data' => app(\App\Services\DriverDebtService::class)->status($driver->id),
+            'data' => app(DriverDebtService::class)->status($driver->id),
         ]);
     }
 
     public function toggleOnlineStatus(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user->is_active) {
+        if (! $user->is_active) {
             return response()->json(['success' => false, 'message' => 'Your account is blocked. Please contact support.'], 403);
         }
 
         $driver = $this->driverRepo->findByUserId($user->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver profile not found'], 404);
         }
 
@@ -79,18 +86,19 @@ class DriverController extends Controller
             return response()->json(['success' => false, 'message' => 'Your driver profile is not approved yet.'], 403);
         }
 
-        if (!$driver->is_active) {
+        if (! $driver->is_active) {
             return response()->json(['success' => false, 'message' => 'Your account is suspended. You cannot perform this action.'], 403);
         }
 
         // Debt limit blocking (configurable limit): locked until commission is paid
-        $debtService = app(\App\Services\DriverDebtService::class);
-        if (!$driver->is_online && $debtService->isLocked($driver->id)) {
+        $debtService = app(DriverDebtService::class);
+        if (! $driver->is_online && $debtService->isLocked($driver->id)) {
             $status = $debtService->status($driver->id);
+
             return response()->json([
                 'success' => false,
                 'error_code' => 'DEBT_LIMIT_REACHED',
-                'message' => 'Cannot go online. Your outstanding commission debt (' . $status['outstanding'] . ' EGP) exceeds the limit of ' . $status['limit'] . ' EGP. Please settle your dues.',
+                'message' => 'Cannot go online. Your outstanding commission debt ('.$status['outstanding'].' EGP) exceeds the limit of '.$status['limit'].' EGP. Please settle your dues.',
                 'data' => $status,
             ], 403);
         }
@@ -107,7 +115,7 @@ class DriverController extends Controller
     public function updateLocation(UpdateDriverLocationRequest $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -123,12 +131,12 @@ class DriverController extends Controller
     public function earnings(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
-        $allPayments = \App\Models\Payment::whereHas('ride', fn($q) => $q->where('driver_id', $driver->id))
-            ->where('status', \App\Enums\PaymentStatus::Completed);
+        $allPayments = Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $driver->id))
+            ->where('status', PaymentStatus::Completed);
 
         if ($request->filled('from')) {
             $allPayments->whereDate('paid_at', '>=', $request->from);
@@ -148,11 +156,11 @@ class DriverController extends Controller
         $weekEarnings = (float) (clone $allPayments)->whereBetween('paid_at', [$now->copy()->startOfWeek()->toDateString(), $now->copy()->endOfWeek()->toDateString()])->sum('driver_amount');
         $monthEarnings = (float) (clone $allPayments)->whereMonth('paid_at', $now->month)->whereYear('paid_at', $now->year)->sum('driver_amount');
 
-        $recentTransactions = $allPayments->latest()->take(10)->get()->map(fn($p) => [
+        $recentTransactions = $allPayments->latest()->take(10)->get()->map(fn ($p) => [
             'id' => (string) $p->id,
             'amount' => (float) $p->driver_amount,
             'type' => 'credit',
-            'description' => 'Ride payment #' . ($p->ride_id ?? ''),
+            'description' => 'Ride payment #'.($p->ride_id ?? ''),
             'status' => $p->status->value,
             'createdAt' => $p->paid_at?->toISOString(),
         ]);
@@ -195,17 +203,17 @@ class DriverController extends Controller
     public function performance(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
-        $allPayments = \App\Models\Payment::whereHas('ride', fn($q) => $q->where('driver_id', $driver->id))
-            ->where('status', \App\Enums\PaymentStatus::Completed);
+        $allPayments = Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $driver->id))
+            ->where('status', PaymentStatus::Completed);
         $todayEarnings = (float) (clone $allPayments)->whereDate('paid_at', now()->toDateString())->sum('driver_amount');
         $weekEarnings = (float) (clone $allPayments)->whereBetween('paid_at', [now()->startOfWeek()->toDateString(), now()->endOfWeek()->toDateString()])->sum('driver_amount');
 
-        $rides = \App\Models\Ride::where('driver_id', $driver->id)->get();
-        $completed = $rides->where('status', \App\Enums\RideStatus::RideCompleted->value)->count();
+        $rides = Ride::where('driver_id', $driver->id)->get();
+        $completed = $rides->where('status', RideStatus::RideCompleted->value)->count();
         $total = $rides->count();
 
         return response()->json([
@@ -225,7 +233,7 @@ class DriverController extends Controller
     public function rideHistory(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -233,7 +241,7 @@ class DriverController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => \App\Http\Resources\RideBriefResource::collection($rides),
+            'data' => RideBriefResource::collection($rides),
         ]);
     }
 
@@ -248,7 +256,7 @@ class DriverController extends Controller
     public function uploadDocument(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -267,10 +275,10 @@ class DriverController extends Controller
 
         $column = $columnMap[$validated['type']];
         $file = $validated['file'];
-        $filename = $driver->id . '_' . $validated['type'] . '_' . time() . '.' . $file->extension();
+        $filename = $driver->id.'_'.$validated['type'].'_'.time().'.'.$file->extension();
         $path = $file->storeAs('driver-documents', $filename, 'local');
 
-        if (!$path) {
+        if (! $path) {
             return response()->json(['success' => false, 'message' => 'Failed to store file'], 500);
         }
 
@@ -286,12 +294,12 @@ class DriverController extends Controller
     public function downloadDocument(Request $request, int $driverId, string $type)
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
         }
 
         $driver = $this->driverRepo->findById($driverId);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -304,7 +312,7 @@ class DriverController extends Controller
         }
         $isOwner = $driver->user_id === $user->id;
 
-        if (!$isAdmin && !$isOwner) {
+        if (! $isAdmin && ! $isOwner) {
             return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
         }
 
@@ -316,27 +324,27 @@ class DriverController extends Controller
             'criminal_record' => 'criminal_record',
         ];
 
-        if (!array_key_exists($type, $columnMap)) {
+        if (! array_key_exists($type, $columnMap)) {
             return response()->json(['success' => false, 'message' => 'Invalid document type'], 400);
         }
 
         $path = $driver->{$columnMap[$type]};
 
-        if (!$path) {
+        if (! $path) {
             return response()->json(['success' => false, 'message' => 'Document not uploaded'], 404);
         }
 
         // Prevent path traversal
-        if (str_contains($path, '..') || !str_starts_with($path, 'driver-documents/')) {
+        if (str_contains($path, '..') || ! str_starts_with($path, 'driver-documents/')) {
             return response()->json(['success' => false, 'message' => 'Invalid file path'], 400);
         }
 
-        if (\Illuminate\Support\Facades\Storage::disk('local')->exists($path)) {
-            return \Illuminate\Support\Facades\Storage::disk('local')->response($path);
+        if (Storage::disk('local')->exists($path)) {
+            return Storage::disk('local')->response($path);
         }
 
-        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
-            return \Illuminate\Support\Facades\Storage::disk('public')->response($path);
+        if (Storage::disk('public')->exists($path)) {
+            return Storage::disk('public')->response($path);
         }
 
         return response()->json(['success' => false, 'message' => 'File not found'], 404);
@@ -345,7 +353,7 @@ class DriverController extends Controller
     public function submitVerification(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -364,7 +372,7 @@ class DriverController extends Controller
             }
         }
 
-        if (!empty($missing)) {
+        if (! empty($missing)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Please upload all required documents before submitting verification.',
@@ -425,14 +433,14 @@ class DriverController extends Controller
     public function wallet(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
         $wallet = $this->walletRepo->findByUser($request->user()->id);
 
-        $allCompletedPayments = \App\Models\Payment::whereHas('ride', fn($q) => $q->where('driver_id', $driver->id))
-            ->where('status', \App\Enums\PaymentStatus::Completed);
+        $allCompletedPayments = Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $driver->id))
+            ->where('status', PaymentStatus::Completed);
         $totalEarnings = (float) (clone $allCompletedPayments)->sum('driver_amount');
         $cashCollected = (float) (clone $allCompletedPayments)->where('payment_method', 'cash')->sum('amount');
         $walletEarnings = (float) (clone $allCompletedPayments)->where('payment_method', 'wallet')->sum('driver_amount');
@@ -452,11 +460,11 @@ class DriverController extends Controller
             'last_debt_at' => DriverDebt::where('driver_id', $driver->id)->latest()->first()?->created_at?->toISOString(),
         ];
 
-        $transactions = \App\Models\LedgerEntry::where('user_id', $request->user()->id)
+        $transactions = LedgerEntry::where('user_id', $request->user()->id)
             ->latest()
             ->take(20)
             ->get()
-            ->map(fn($e) => [
+            ->map(fn ($e) => [
                 'id' => $e->id,
                 'type' => $e->type,
                 'amount' => (float) $e->amount,

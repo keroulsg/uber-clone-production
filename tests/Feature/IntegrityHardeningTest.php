@@ -2,17 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Enums\RideStatus;
 use App\Models\LedgerEntry;
 use App\Models\Ride;
+use App\Models\Rider;
 use App\Models\User;
+use App\Services\RideService;
+use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 class IntegrityHardeningTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     public function test_ledger_entries_cannot_be_edited_or_deleted(): void
     {
@@ -42,7 +47,7 @@ class IntegrityHardeningTest extends TestCase
     {
         Queue::fake();
         $this->makeActors();
-        $this->seed(\Database\Seeders\ServiceAreaSeeder::class);
+        $this->seed(ServiceAreaSeeder::class);
         $this->actAsRider()->postJson('/api/v1/rides', [
             'pickup_latitude' => 30.06, 'pickup_longitude' => 31.24, 'pickup_address' => 'Zamalek',
             'destination_latitude' => 30.0131, 'destination_longitude' => 31.2089, 'destination_address' => 'Giza',
@@ -59,14 +64,14 @@ class IntegrityHardeningTest extends TestCase
     {
         $this->makeActors();
         $ride = Ride::factory()->create(['rider_id' => $this->riderUser->id, 'driver_id' => $this->driver->id, 'vehicle_type_id' => $this->vehicleType->id,
-            'vehicle_id' => $this->vehicle->id, 'status' => \App\Enums\RideStatus::RideStarted, 'payment_method' => 'cash', 'agreed_fare' => 64,
+            'vehicle_id' => $this->vehicle->id, 'status' => RideStatus::RideStarted, 'payment_method' => 'cash', 'agreed_fare' => 64,
             'estimated_distance' => 4, 'estimated_duration' => 9]);
         $this->actAsRider()->getJson("/api/v1/rides/{$ride->id}/receipt")->assertStatus(422);
-        app(\App\Services\RideService::class)->completeRide($ride->id, 4, 9);
+        app(RideService::class)->completeRide($ride->id, 4, 9);
         $this->getJson("/api/v1/rides/{$ride->id}/receipt")->assertOk()->assertJsonPath('data.total', 64)->assertJsonPath('data.receipt_no', $ride->booking_id);
         $this->assertArrayNotHasKey('commission', $this->getJson("/api/v1/rides/{$ride->id}/receipt")->json('data'));
-        $other = \App\Models\Rider::factory()->create();
-        \Laravel\Sanctum\Sanctum::actingAs(User::find($other->user_id));
+        $other = Rider::factory()->create();
+        Sanctum::actingAs(User::find($other->user_id));
         $this->getJson("/api/v1/rides/{$ride->id}/receipt")->assertStatus(404);
     }
 }

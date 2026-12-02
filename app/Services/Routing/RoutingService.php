@@ -13,8 +13,8 @@ class RoutingService
     private function provider(): RoutingProvider
     {
         return $this->provider ?? match (config('routing.driver')) {
-            'osrm' => new OsrmRouting(),
-            default => new StraightLineRouting(),
+            'osrm' => new OsrmRouting,
+            default => new StraightLineRouting,
         };
     }
 
@@ -33,7 +33,7 @@ class RoutingService
             Log::warning('Routing provider failed, using straight-line fallback', ['error' => $e->getMessage()]);
 
             // Short cache so a provider outage does not add latency to every request
-            $result = (new StraightLineRouting())->route($fromLat, $fromLng, $toLat, $toLng);
+            $result = (new StraightLineRouting)->route($fromLat, $fromLng, $toLat, $toLng);
             Cache::put($key, $result, now()->addMinutes(2));
 
             return $result;

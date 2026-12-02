@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\CancellationReason;
+use Illuminate\Database\Seeder;
 
 class CancellationReasonSeeder extends Seeder
 {

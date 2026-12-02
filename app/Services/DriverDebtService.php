@@ -6,6 +6,7 @@ use App\Models\Driver;
 use App\Models\DriverDebt;
 use App\Models\Notification;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
 class DriverDebtService
@@ -48,14 +49,14 @@ class DriverDebtService
     public function lockedAmong(array $driverIds): array
     {
         $limit = $this->limit();
-        if ($limit <= 0 || !$driverIds) {
+        if ($limit <= 0 || ! $driverIds) {
             return [];
         }
 
         return DriverDebt::whereIn('driver_id', $driverIds)
             ->whereNull('paid_at')
             ->groupBy('driver_id')
-            ->havingRaw('SUM(amount) >= ' . number_format($limit, 2, '.', ''))
+            ->havingRaw('SUM(amount) >= '.number_format($limit, 2, '.', ''))
             ->pluck('driver_id')
             ->all();
     }
@@ -98,7 +99,7 @@ class DriverDebtService
             if ($driver->is_online) {
                 $updates['is_online'] = false;
             }
-            if (!$driver->debt_locked_at) {
+            if (! $driver->debt_locked_at) {
                 $updates['debt_locked_at'] = now();
                 $this->notify($driver, 'debt_locked',
                     "Your account is locked from going online. Unpaid commission {$status['outstanding']} EGP reached the limit of {$status['limit']} EGP. Pay it by InstaPay and upload the receipt.");
@@ -113,7 +114,7 @@ class DriverDebtService
                 $this->notify($driver, 'debt_unlocked', 'Your commission was settled. You can go online again.');
             }
             if ($status['warning']) {
-                if (!$driver->debt_warning_sent_at) {
+                if (! $driver->debt_warning_sent_at) {
                     $updates['debt_warning_sent_at'] = now();
                     $this->notify($driver, 'debt_warning',
                         "You have used {$status['percent_used']}% of your commission limit ({$status['outstanding']} of {$status['limit']} EGP). Pay by InstaPay before you are locked.");
@@ -131,13 +132,13 @@ class DriverDebtService
 
     private function notify(Driver $driver, string $type, string $message): void
     {
-        if (!$driver->user_id) {
+        if (! $driver->user_id) {
             return;
         }
 
         Notification::create([
             'type' => $type,
-            'notifiable_type' => \App\Models\User::class,
+            'notifiable_type' => User::class,
             'notifiable_id' => $driver->user_id,
             'data' => ['message' => $message],
         ]);

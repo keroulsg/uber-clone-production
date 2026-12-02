@@ -21,7 +21,7 @@ class RatingReceived implements ShouldBroadcastNow
     public function broadcastOn(): array
     {
         return [
-            new Channel('user.' . $this->targetUserId),
+            new Channel('user.'.$this->targetUserId),
         ];
     }
 

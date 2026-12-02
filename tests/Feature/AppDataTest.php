@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\RideStatus;
 use App\Events\RideOfferedToDriver;
 use App\Models\Ride;
+use App\Models\RideDriverOffer;
+use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
@@ -13,14 +15,14 @@ use Tests\TestCase;
 
 class AppDataTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Queue::fake();
         $this->makeActors();
-        $this->seed(\Database\Seeders\ServiceAreaSeeder::class);
+        $this->seed(ServiceAreaSeeder::class);
     }
 
     private function trip(): array
@@ -70,7 +72,7 @@ class AppDataTest extends TestCase
         $this->assertEquals(30, $p['expires_in_seconds']);
         $this->assertNotNull($p['pickup_eta_min']);
 
-        \App\Models\RideDriverOffer::create(['ride_id' => $ride->id, 'driver_id' => $this->driver->id, 'status' => 'pending']);
+        RideDriverOffer::create(['ride_id' => $ride->id, 'driver_id' => $this->driver->id, 'status' => 'pending']);
         Sanctum::actingAs($this->driverUser);
         $r = $this->getJson('/api/v1/driver/rides/pending')->assertOk();
         $this->assertEquals($ride->id, $r->json('offers.0.ride_id'));

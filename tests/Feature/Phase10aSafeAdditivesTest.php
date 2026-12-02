@@ -2,26 +2,29 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Driver;
 use App\Models\PromoCode;
 use App\Models\ServiceArea;
 use App\Models\Setting;
+use App\Models\User;
+use App\Models\VehicleType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class Phase10aSafeAdditivesTest extends TestCase
 {
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $rider;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $adminRole = \Spatie\Permission\Models\Role::findOrCreate('admin');
+        $adminRole = Role::findOrCreate('admin');
         $this->admin = User::factory()->create(['is_active' => true]);
         $this->admin->roles()->attach($adminRole->id);
 
@@ -32,7 +35,7 @@ class Phase10aSafeAdditivesTest extends TestCase
 
     public function test_vehicle_type_resource_returns_new_fields(): void
     {
-        \App\Models\VehicleType::factory()->create([
+        VehicleType::factory()->create([
             'name' => 'Test Type',
             'slug' => 'test-type',
             'commission_rate' => 15,
@@ -64,7 +67,7 @@ class Phase10aSafeAdditivesTest extends TestCase
         ]);
         $driver->load('user');
 
-        $response = $this->actingAs($this->admin)->getJson('/api/v1/admin/drivers/' . $driver->id);
+        $response = $this->actingAs($this->admin)->getJson('/api/v1/admin/drivers/'.$driver->id);
         $response->assertOk();
         $response->assertJsonPath('data.driver.gender', 'male');
         $response->assertJsonPath('data.driver.femaleOnly', false);

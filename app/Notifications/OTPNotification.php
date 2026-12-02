@@ -23,7 +23,7 @@ class OTPNotification extends Notification
         return [
             'otp' => $this->otp,
             'title' => 'Your OTP',
-            'message' => 'Your verification code is: ' . $this->otp,
+            'message' => 'Your verification code is: '.$this->otp,
         ];
     }
 }

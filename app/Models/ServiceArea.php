@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ServiceAreaService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -23,8 +24,8 @@ class ServiceArea extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => \App\Services\ServiceAreaService::flush());
-        static::deleted(fn () => \App\Services\ServiceAreaService::flush());
+        static::saved(fn () => ServiceAreaService::flush());
+        static::deleted(fn () => ServiceAreaService::flush());
     }
 
     protected function casts(): array

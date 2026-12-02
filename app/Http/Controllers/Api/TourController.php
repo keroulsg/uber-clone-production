@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Driver;
 use App\Models\TourBooking;
 use App\Models\TourPackage;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -51,10 +52,10 @@ class TourController extends Controller
             'payment_method' => 'required|in:cash,instapay',
         ]);
         $p = TourPackage::where('id', $d['tour_package_id'])->where('is_active', true)->first();
-        if (!$p) {
+        if (! $p) {
             return response()->json(['success' => false, 'message' => 'Package not available'], 404);
         }
-        $start = \Carbon\Carbon::parse($d['starts_at']);
+        $start = Carbon::parse($d['starts_at']);
         if ($start->lt(now()->addHours($p->min_advance_hours))) {
             return response()->json(['success' => false, 'code' => 'TOO_SOON', 'message' => "Book at least {$p->min_advance_hours} hours ahead"], 422);
         }
@@ -90,10 +91,10 @@ class TourController extends Controller
     public function cancel(int $id, Request $request): JsonResponse
     {
         $b = TourBooking::where('id', $id)->where('rider_id', $request->user()->id)->first();
-        if (!$b) {
+        if (! $b) {
             return response()->json(['success' => false, 'message' => 'Booking not found'], 404);
         }
-        if (!in_array($b->status, ['requested', 'confirmed'], true) || $b->starts_at->lt(now()->addHours(6))) {
+        if (! in_array($b->status, ['requested', 'confirmed'], true) || $b->starts_at->lt(now()->addHours(6))) {
             return response()->json(['success' => false, 'message' => 'This booking can no longer be cancelled in the app'], 422);
         }
         $b->update(['status' => 'cancelled']);
@@ -160,11 +161,11 @@ class TourController extends Controller
         $d = $request->validate(['driver_id' => 'required|exists:drivers,id']);
         $b = TourBooking::findOrFail($id);
         $driver = Driver::findOrFail($d['driver_id']);
-        if (!$driver->is_approved || $driver->status !== 'approved') {
+        if (! $driver->is_approved || $driver->status !== 'approved') {
             return response()->json(['success' => false, 'message' => 'Driver is not approved'], 422);
         }
-        if (!in_array($b->status, ['requested', 'confirmed'], true)) {
-            return response()->json(['success' => false, 'message' => 'Booking is ' . $b->status], 422);
+        if (! in_array($b->status, ['requested', 'confirmed'], true)) {
+            return response()->json(['success' => false, 'message' => 'Booking is '.$b->status], 422);
         }
         $b->update(['driver_id' => $driver->id, 'status' => 'confirmed']);
 

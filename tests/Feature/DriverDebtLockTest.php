@@ -11,12 +11,13 @@ use App\Models\User;
 use App\Services\DriverDebtService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 class DriverDebtLockTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -69,7 +70,7 @@ class DriverDebtLockTest extends TestCase
     {
         $this->addDebt(100);
         $admin = User::factory()->create(['is_active' => true]);
-        $admin->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
 
         $this->actAsDriver()->postJson('/api/v1/driver/settlements', [
             'amount' => 40, 'method' => 'instapay', 'reference' => 'IPN-1',

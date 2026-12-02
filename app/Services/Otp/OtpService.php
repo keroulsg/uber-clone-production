@@ -7,9 +7,7 @@ use Illuminate\Support\Facades\Hash;
 
 class OtpService
 {
-    public function __construct(private ?OtpSender $sender = null)
-    {
-    }
+    public function __construct(private ?OtpSender $sender = null) {}
 
     public function sender(string $channel = 'phone'): OtpSender
     {
@@ -21,12 +19,13 @@ class OtpService
             if (in_array(config('mail.default'), ['log', 'array'], true) && app()->environment('production')) {
                 throw new OtpProviderUnavailable('No mail transport is configured');
             }
-            return new MailOtpSender();
+
+            return new MailOtpSender;
         }
 
         return match (config('otp.driver')) {
-            'twilio' => new TwilioOtpSender(),
-            'log' => new LogOtpSender(),
+            'twilio' => new TwilioOtpSender,
+            'log' => new LogOtpSender,
             default => throw new OtpProviderUnavailable('No OTP provider is configured'),
         };
     }
@@ -36,13 +35,13 @@ class OtpService
     {
         $p = preg_replace('/[^\d+]/', '', $phone);
         if (str_starts_with($p, '00')) {
-            $p = '+' . substr($p, 2);
+            $p = '+'.substr($p, 2);
         }
         if (preg_match('/^01\d{9}$/', $p)) {
-            $p = '+2' . $p;
+            $p = '+2'.$p;
         }
-        if (!str_starts_with($p, '+') && preg_match('/^20\d{10}$/', $p)) {
-            $p = '+' . $p;
+        if (! str_starts_with($p, '+') && preg_match('/^20\d{10}$/', $p)) {
+            $p = '+'.$p;
         }
 
         return $p;
@@ -86,7 +85,7 @@ class OtpService
             'expires_at' => now()->addMinutes(config('otp.ttl_minutes', 10)),
         ]);
 
-        $sender->send($channel, $identifier, "Your verification code is {$code}. It expires in " . config('otp.ttl_minutes', 10) . ' minutes.');
+        $sender->send($channel, $identifier, "Your verification code is {$code}. It expires in ".config('otp.ttl_minutes', 10).' minutes.');
 
         return true;
     }
@@ -97,12 +96,13 @@ class OtpService
         $otp = OtpCode::where('identifier', $identifier)->where('purpose', $purpose)
             ->whereNull('consumed_at')->latest('id')->first();
 
-        if (!$otp || $otp->expires_at->isPast() || $otp->attempts >= config('otp.max_attempts', 5)) {
+        if (! $otp || $otp->expires_at->isPast() || $otp->attempts >= config('otp.max_attempts', 5)) {
             return false;
         }
 
-        if (!Hash::check($code, $otp->code_hash)) {
+        if (! Hash::check($code, $otp->code_hash)) {
             $otp->increment('attempts');
+
             return false;
         }
 

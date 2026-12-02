@@ -2,6 +2,4 @@
 
 namespace App\Services\Otp;
 
-class OtpProviderUnavailable extends \RuntimeException
-{
-}
+class OtpProviderUnavailable extends \RuntimeException {}

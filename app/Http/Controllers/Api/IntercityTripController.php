@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Driver;
+use App\Models\DriverDebt;
 use App\Models\IntercityBooking;
 use App\Models\IntercityRoute;
 use App\Models\IntercityTrip;
+use App\Models\Setting;
+use App\Services\DriverDebtService;
+use App\Services\LedgerPostingService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,13 +62,13 @@ class IntercityTripController extends Controller
             $booking = DB::transaction(function () use ($id, $d, $qty, $request) {
                 // Row lock: two riders cannot take the last seat. Rolls back on any failure.
                 $trip = IntercityTrip::where('id', $id)->lockForUpdate()->first();
-                if (!$trip || $trip->status !== 'open' || $trip->departs_at->isPast()) {
+                if (! $trip || $trip->status !== 'open' || $trip->departs_at->isPast()) {
                     abort(response()->json(['success' => false, 'message' => 'This departure is not available'], 404));
                 }
                 if ((int) $trip->driver_id === (int) Driver::where('user_id', $request->user()->id)->value('id')) {
                     abort(response()->json(['success' => false, 'message' => 'You cannot book your own trip'], 422));
                 }
-                if ($d['payment_method'] === 'instapay' && !Driver::where('id', $trip->driver_id)->value('payout_phone')) {
+                if ($d['payment_method'] === 'instapay' && ! Driver::where('id', $trip->driver_id)->value('payout_phone')) {
                     abort(response()->json(['success' => false, 'code' => 'INSTAPAY_NUMBER_MISSING', 'message' => 'This captain has no InstaPay number. Pay by cash.'], 422));
                 }
                 if ($d['kind'] === 'seat') {
@@ -122,12 +126,12 @@ class IntercityTripController extends Controller
     {
         return DB::transaction(function () use ($id, $request) {
             $b = IntercityBooking::where('id', $id)->where('rider_id', $request->user()->id)->lockForUpdate()->first();
-            if (!$b) {
+            if (! $b) {
                 return response()->json(['success' => false, 'message' => 'Booking not found'], 404);
             }
             $trip = IntercityTrip::where('id', $b->intercity_trip_id)->lockForUpdate()->first();
             if ($b->status !== 'confirmed') {
-                return response()->json(['success' => false, 'message' => 'Already ' . $b->status], 422);
+                return response()->json(['success' => false, 'message' => 'Already '.$b->status], 422);
             }
             if ($trip->departs_at->lt(now()->addHours(2))) {
                 return response()->json(['success' => false, 'code' => 'TOO_LATE', 'message' => 'Cancellation closes 2 hours before departure'], 422);
@@ -159,7 +163,7 @@ class IntercityTripController extends Controller
     public function driverCreate(Request $request): JsonResponse
     {
         $driver = $this->driver($request);
-        if (!$driver || !$driver->accepts_intercity) {
+        if (! $driver || ! $driver->accepts_intercity) {
             return response()->json(['success' => false, 'message' => 'Turn on intercity trips first'], 422);
         }
         $d = $request->validate([
@@ -191,7 +195,7 @@ class IntercityTripController extends Controller
     {
         return DB::transaction(function () use ($id, $request) {
             $t = IntercityTrip::where('id', $id)->where('driver_id', $this->driver($request)?->id)->lockForUpdate()->first();
-            if (!$t || $t->status !== 'open') {
+            if (! $t || $t->status !== 'open') {
                 return response()->json(['success' => false, 'message' => 'Trip not found or closed'], 404);
             }
             foreach ($t->bookings()->where('status', 'confirmed')->get() as $b) {
@@ -207,15 +211,15 @@ class IntercityTripController extends Controller
     {
         return DB::transaction(function () use ($id, $request) {
             $t = IntercityTrip::with('driver')->where('id', $id)->where('driver_id', $this->driver($request)?->id)->lockForUpdate()->first();
-            if (!$t || $t->status !== 'open') {
+            if (! $t || $t->status !== 'open') {
                 return response()->json(['success' => false, 'message' => 'Trip not found or closed'], 404);
             }
-            $rate = (float) (\App\Models\Setting::cached('intercity_commission_rate', 10)) / 100;
+            $rate = (float) (Setting::cached('intercity_commission_rate', 10)) / 100;
             $dUser = (int) ($t->driver?->user_id ?? 0);
             foreach ($t->bookings()->where('status', 'confirmed')->get() as $b) {
                 $total = (string) $b->price;
                 $comm = bcmul($total, (string) $rate, 2);
-                $j = app(\App\Services\LedgerPostingService::class);
+                $j = app(LedgerPostingService::class);
                 $held = "cash_held_by_driver:{$dUser}";
                 $j->post("intercity-booking-{$b->id}", "Intercity {$b->kind} booking #{$b->id} collected by captain", [
                     ['account' => $held, 'type' => 'asset', 'debit' => $total, 'user_id' => $dUser ?: null],
@@ -227,11 +231,11 @@ class IntercityTripController extends Controller
                     ['account' => $held, 'type' => 'asset', 'credit' => bcsub($total, $comm, 2), 'user_id' => $dUser ?: null],
                 ], 'intercity_booking', $b->id);
                 // The captain holds the money, so the commission is owed like on a normal ride (counts toward the account lock)
-                \App\Models\DriverDebt::create(['driver_id' => $t->driver_id, 'ride_id' => null, 'type' => 'commission', 'amount' => $comm]);
+                DriverDebt::create(['driver_id' => $t->driver_id, 'ride_id' => null, 'type' => 'commission', 'amount' => $comm]);
                 $b->update(['status' => 'completed']);
             }
             if ($t->driver) {
-                app(\App\Services\DriverDebtService::class)->refreshDriverState($t->driver);
+                app(DriverDebtService::class)->refreshDriverState($t->driver);
             }
             $t->update(['status' => 'completed']);
 

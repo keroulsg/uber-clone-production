@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Otp\OtpSender;
 use App\Services\Otp\OtpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class FakeSender implements OtpSender
@@ -27,12 +28,13 @@ class OtpAndPasswordResetTest extends TestCase
     {
         parent::setUp();
         FakeSender::$sent = [];
-        $this->app->bind(OtpService::class, fn () => new OtpService(new FakeSender()));
+        $this->app->bind(OtpService::class, fn () => new OtpService(new FakeSender));
     }
 
     private function lastCode(): string
     {
         preg_match('/\b(\d{6})\b/', end(FakeSender::$sent)['message'], $m);
+
         return $m[1];
     }
 
@@ -91,13 +93,13 @@ class OtpAndPasswordResetTest extends TestCase
             'password' => 'NewPassword1!', 'password_confirmation' => 'NewPassword1!',
         ])->assertOk();
 
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPassword1!', $user->fresh()->password));
+        $this->assertTrue(Hash::check('NewPassword1!', $user->fresh()->password));
         $this->assertEquals(0, $user->tokens()->count());
     }
 
     public function test_no_provider_configured_returns_503_and_verifies_nothing(): void
     {
-        $this->app->bind(OtpService::class, fn () => new OtpService());
+        $this->app->bind(OtpService::class, fn () => new OtpService);
         config(['otp.driver' => null]);
         User::factory()->create(['phone' => '01012345678']);
 

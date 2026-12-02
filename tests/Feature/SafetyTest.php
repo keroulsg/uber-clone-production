@@ -7,19 +7,20 @@ use App\Jobs\NotifySosContacts;
 use App\Models\EmergencyContact;
 use App\Models\Ride;
 use App\Models\SosAlert;
-use App\Models\TripShare;
 use App\Models\User;
 use App\Services\Otp\OtpSender;
 use App\Services\Otp\OtpService;
+use App\Services\TripShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 class SafetyTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     private Ride $ride;
 
@@ -36,7 +37,7 @@ class SafetyTest extends TestCase
     private function admin(): User
     {
         $a = User::factory()->create();
-        $a->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $a->roles()->attach(Role::findOrCreate('admin')->id);
 
         return $a;
     }
@@ -48,7 +49,7 @@ class SafetyTest extends TestCase
         $this->postJson('/api/v1/emergency-contacts', ['name' => 'Mum again', 'phone' => '+201012345678'])->assertStatus(422);
         $this->postJson('/api/v1/emergency-contacts', ['name' => 'x', 'phone' => 'abc'])->assertStatus(422);
         foreach (range(1, 4) as $i) {
-            $this->postJson('/api/v1/emergency-contacts', ['name' => "c$i", 'phone' => '0101111000' . $i])->assertStatus(201);
+            $this->postJson('/api/v1/emergency-contacts', ['name' => "c$i", 'phone' => '0101111000'.$i])->assertStatus(201);
         }
         $this->postJson('/api/v1/emergency-contacts', ['name' => 'sixth', 'phone' => '01099999999'])->assertStatus(422);
 
@@ -137,9 +138,11 @@ class SafetyTest extends TestCase
         EmergencyContact::create(['user_id' => $this->riderUser->id, 'name' => 'B', 'phone' => '+201012345679']);
         $alert = SosAlert::create(['user_id' => $this->riderUser->id, 'ride_id' => $this->ride->id, 'role' => 'rider', 'latitude' => 30.05, 'longitude' => 31.23, 'share_token' => 'tok']);
 
-        $sent = new \ArrayObject();
-        $otp = new OtpService(new class($sent) implements OtpSender {
+        $sent = new \ArrayObject;
+        $otp = new OtpService(new class($sent) implements OtpSender
+        {
             public function __construct(public \ArrayObject $sent) {}
+
             public function send(string $channel, string $to, string $message): void
             {
                 if ($to === '+201012345679') {
@@ -148,7 +151,7 @@ class SafetyTest extends TestCase
                 $this->sent[] = [$to, $message];
             }
         });
-        (new NotifySosContacts($alert->id))->handle($otp, app(\App\Services\TripShareService::class));
+        (new NotifySosContacts($alert->id))->handle($otp, app(TripShareService::class));
 
         $this->assertCount(1, $sent);
         $this->assertStringContainsString('maps.google.com', $sent[0][1]);

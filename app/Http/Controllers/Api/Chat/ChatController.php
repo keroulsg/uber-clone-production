@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\Chat;
 
-use App\Http\Controllers\Controller;
 use App\Events\MessageSent;
+use App\Http\Controllers\Controller;
 use App\Models\ChatMessage;
 use App\Models\Ride;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +14,7 @@ class ChatController extends Controller
     public function index(int $rideId, Request $request): JsonResponse
     {
         $ride = Ride::find($rideId);
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
 
@@ -22,7 +22,7 @@ class ChatController extends Controller
         $isRider = $ride->rider_id === $user->id;
         $isDriver = $ride->driver_id !== null && $ride->driver?->user_id === $user->id;
 
-        if (!$isRider && !$isDriver) {
+        if (! $isRider && ! $isDriver) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
@@ -47,7 +47,7 @@ class ChatController extends Controller
     public function store(int $rideId, Request $request): JsonResponse
     {
         $ride = Ride::find($rideId);
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
         }
 
@@ -55,7 +55,7 @@ class ChatController extends Controller
         $isRider = $ride->rider_id === $user->id;
         $isDriver = $ride->driver_id !== null && $ride->driver?->user_id === $user->id;
 
-        if (!$isRider && !$isDriver) {
+        if (! $isRider && ! $isDriver) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 

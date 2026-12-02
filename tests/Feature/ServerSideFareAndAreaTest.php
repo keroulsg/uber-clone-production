@@ -5,10 +5,10 @@ namespace Tests\Feature;
 use App\Enums\RideStatus;
 use App\Models\Ride;
 use App\Models\ServiceArea;
-use App\Services\Routing\RouteResult;
-use App\Services\Routing\RoutingProvider;
-use App\Services\Routing\RoutingService;
 use App\Services\RideService;
+use App\Services\Routing\RoutingService;
+use App\Services\ServiceAreaService;
+use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\MakesRideActors;
@@ -16,13 +16,13 @@ use Tests\TestCase;
 
 class ServerSideFareAndAreaTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->makeActors();
-        $this->seed(\Database\Seeders\ServiceAreaSeeder::class);
+        $this->seed(ServiceAreaSeeder::class);
     }
 
     private function booking(array $over = []): array
@@ -106,7 +106,7 @@ class ServerSideFareAndAreaTest extends TestCase
         $this->actAsRider()->postJson('/api/v1/rides', $this->booking())->assertStatus(201);
 
         config(['service_area.enforce_when_empty' => true]);
-        \App\Services\ServiceAreaService::flush();
+        ServiceAreaService::flush();
         $this->actAsRider()->postJson('/api/v1/rides', $this->booking())->assertStatus(422);
     }
 }

@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 class InstaPayNumberTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {

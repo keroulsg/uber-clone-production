@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 class QueuedDispatchTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {

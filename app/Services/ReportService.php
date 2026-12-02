@@ -2,13 +2,15 @@
 
 namespace App\Services;
 
-use App\Models\Ride;
-use App\Models\Payment;
-use App\Models\Driver;
-use App\Models\User;
-use App\Models\DriverDebt;
-use App\Enums\RideStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\RideStatus;
+use App\Models\Driver;
+use App\Models\DriverDebt;
+use App\Models\DriverSettlement;
+use App\Models\Payment;
+use App\Models\Ride;
+use App\Models\Rider;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class ReportService
@@ -16,6 +18,7 @@ class ReportService
     public function daily(): array
     {
         $date = today();
+
         return $this->metricsForRange($date, $date);
     }
 
@@ -56,7 +59,7 @@ class ReportService
 
     public function charts(string $period = 'daily'): array
     {
-        $days = match($period) {
+        $days = match ($period) {
             'weekly' => 7,
             'monthly' => 30,
             default => 1,
@@ -88,7 +91,7 @@ class ReportService
             ->whereBetween('created_at', [$from, $to])
             ->latest()
             ->get()
-            ->map(fn($r) => [
+            ->map(fn ($r) => [
                 'id' => $r->id,
                 'booking_id' => $r->booking_id,
                 'status' => $r->status->value,
@@ -107,20 +110,20 @@ class ReportService
         $drivers = Driver::with('user')
             ->whereBetween('created_at', [$from, $to])
             ->get()
-            ->map(fn($d) => [
+            ->map(fn ($d) => [
                 'id' => $d->id,
                 'name' => $d->user?->name ?? 'N/A',
                 'email' => $d->user?->email ?? 'N/A',
                 'status' => $d->status,
                 'is_online' => $d->is_online,
                 'total_rides' => Ride::where('driver_id', $d->id)->count(),
-                'total_earnings' => (float) Payment::whereHas('ride', fn($q) => $q->where('driver_id', $d->id))
+                'total_earnings' => (float) Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $d->id))
                     ->where('status', PaymentStatus::Completed)->sum('driver_amount'),
                 'created_at' => $d->created_at?->toISOString(),
             ]);
 
         $users = User::whereBetween('created_at', [$from, $to])->get()
-            ->map(fn($u) => [
+            ->map(fn ($u) => [
                 'id' => $u->id,
                 'name' => $u->name,
                 'email' => $u->email,
@@ -132,7 +135,7 @@ class ReportService
             ->whereBetween('paid_at', [$from, $to])
             ->where('status', PaymentStatus::Completed)
             ->get()
-            ->map(fn($p) => [
+            ->map(fn ($p) => [
                 'id' => $p->id,
                 'booking_id' => $p->ride?->booking_id ?? 'N/A',
                 'rider' => $p->ride?->rider?->user?->name ?? 'N/A',
@@ -144,10 +147,10 @@ class ReportService
                 'paid_at' => $p->paid_at?->toISOString(),
             ]);
 
-        $settlements = \App\Models\DriverSettlement::with('driver.user')
+        $settlements = DriverSettlement::with('driver.user')
             ->whereBetween('created_at', [$from, $to])
             ->get()
-            ->map(fn($s) => [
+            ->map(fn ($s) => [
                 'id' => $s->id,
                 'driver' => $s->driver?->user?->name ?? 'N/A',
                 'amount' => (float) $s->amount,
@@ -187,7 +190,7 @@ class ReportService
             'avg_driver_earnings' => (float) (clone $completedPayments)->avg('driver_amount') ?? 0,
             'active_drivers' => Driver::where('is_online', true)->count(),
             'total_drivers' => Driver::count(),
-            'total_riders' => \App\Models\Rider::count(),
+            'total_riders' => Rider::count(),
             'new_users' => User::whereBetween('created_at', [$from, $to])->count(),
             'outstanding_debt' => (float) DriverDebt::whereNull('paid_at')->sum('amount'),
         ];

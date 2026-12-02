@@ -46,7 +46,7 @@ class NegotiationService
     {
         $bid = DB::transaction(function () use ($rideId, $driver, $amount) {
             $ride = Ride::where('id', $rideId)->lockForUpdate()->first();
-            if (!$ride) {
+            if (! $ride) {
                 throw new \RuntimeException('Ride not found', 404);
             }
             if ($ride->fare_mode !== 'negotiated') {
@@ -58,13 +58,13 @@ class NegotiationService
 
             $offer = RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', $driver->id)
                 ->whereIn('status', ['pending', 'bid'])->lockForUpdate()->first();
-            if (!$offer) {
+            if (! $offer) {
                 throw new \RuntimeException('No pending offer for this ride', 403);
             }
 
             $amount = $amount ?? (float) $ride->offered_fare;
             $amount = round($amount, 2);
-            if (!$this->amountAllowed($ride, $amount)) {
+            if (! $this->amountAllowed($ride, $amount)) {
                 $b = $this->bounds((float) $ride->estimated_fare);
                 throw new \RuntimeException("Bid must be between {$b['min']} and {$b['max']} EGP", 422);
             }
@@ -96,7 +96,7 @@ class NegotiationService
     {
         $ride = DB::transaction(function () use ($rideId, $bidId, $riderUserId) {
             $ride = Ride::where('id', $rideId)->lockForUpdate()->first();
-            if (!$ride || $ride->rider_id !== $riderUserId) {
+            if (! $ride || $ride->rider_id !== $riderUserId) {
                 throw new \RuntimeException('Ride not found', 404);
             }
             if ($ride->fare_mode !== 'negotiated' || $ride->status !== RideStatus::SearchingDriver) {
@@ -104,7 +104,7 @@ class NegotiationService
             }
 
             $bid = RideBid::where('id', $bidId)->where('ride_id', $ride->id)->lockForUpdate()->first();
-            if (!$bid || $bid->status !== 'pending') {
+            if (! $bid || $bid->status !== 'pending') {
                 throw new \RuntimeException('Bid is not available', 404);
             }
 
@@ -113,7 +113,7 @@ class NegotiationService
             $busy = Ride::where('driver_id', $bid->driver_id)->whereIn('status', [
                 RideStatus::DriverAssigned, RideStatus::DriverArrived, RideStatus::RideStarted,
             ])->exists();
-            if (!$driver || $busy || $svc->isLocked($driver->id)) {
+            if (! $driver || $busy || $svc->isLocked($driver->id)) {
                 $bid->update(['status' => 'expired']);
                 throw new \RuntimeException('This driver is no longer available. Pick another bid.', 409);
             }
@@ -144,11 +144,11 @@ class NegotiationService
     public function reject(int $rideId, int $bidId, int $riderUserId): void
     {
         $ride = Ride::where('id', $rideId)->where('rider_id', $riderUserId)->first();
-        if (!$ride) {
+        if (! $ride) {
             throw new \RuntimeException('Ride not found', 404);
         }
         $n = RideBid::where('id', $bidId)->where('ride_id', $ride->id)->where('status', 'pending')->update(['status' => 'rejected']);
-        if (!$n) {
+        if (! $n) {
             throw new \RuntimeException('Bid is not available', 404);
         }
     }

@@ -2,7 +2,10 @@
 
 namespace App\Events;
 
+use App\Models\Driver;
 use App\Models\Ride;
+use App\Models\Rider;
+use App\Services\EtaService;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -18,7 +21,7 @@ class RideOfferedToDriver implements ShouldBroadcast
 
     public function broadcastOn(): array
     {
-        return [new PrivateChannel('driver.' . $this->driverId)];
+        return [new PrivateChannel('driver.'.$this->driverId)];
     }
 
     public function broadcastAs(): string
@@ -27,13 +30,13 @@ class RideOfferedToDriver implements ShouldBroadcast
     }
 
     /** Everything the driver's request card needs: pickup distance/ETA, trip size, rider, countdown. */
-    public static function payloadFor(\App\Models\Ride $ride, ?\App\Models\Driver $driver, int $expiresIn): array
+    public static function payloadFor(Ride $ride, ?Driver $driver, int $expiresIn): array
     {
         $eta = $driver && $driver->latitude !== null
-            ? app(\App\Services\EtaService::class)->minutes((float) $driver->latitude, (float) $driver->longitude, (float) $ride->pickup_latitude, (float) $ride->pickup_longitude)
+            ? app(EtaService::class)->minutes((float) $driver->latitude, (float) $driver->longitude, (float) $ride->pickup_latitude, (float) $ride->pickup_longitude)
             : null;
         $rider = $ride->rider;
-        $riderProfile = $rider ? \App\Models\Rider::where('user_id', $rider->id)->first() : null;
+        $riderProfile = $rider ? Rider::where('user_id', $rider->id)->first() : null;
 
         return [
             'ride_id' => $ride->id,
@@ -55,6 +58,6 @@ class RideOfferedToDriver implements ShouldBroadcast
 
     public function broadcastWith(): array
     {
-        return self::payloadFor($this->ride, \App\Models\Driver::find($this->driverId), $this->expiresInSeconds);
+        return self::payloadFor($this->ride, Driver::find($this->driverId), $this->expiresInSeconds);
     }
 }

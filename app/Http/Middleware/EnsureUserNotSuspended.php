@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserNotSuspended
@@ -11,15 +12,13 @@ class EnsureUserNotSuspended
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return $next($request);
         }
 
@@ -30,10 +29,10 @@ class EnsureUserNotSuspended
 
         // Admins bypass the suspension checks to manage user and driver profiles
         $roles = $user->roles ?? [];
-        if ($roles instanceof \Illuminate\Support\Collection) {
-            $roles = $roles->map(fn($r) => is_object($r) ? ($r->name ?? '') : (string) $r)->toArray();
+        if ($roles instanceof Collection) {
+            $roles = $roles->map(fn ($r) => is_object($r) ? ($r->name ?? '') : (string) $r)->toArray();
         } elseif (is_array($roles)) {
-            $roles = array_map(fn($r) => is_object($r) ? ($r->name ?? '') : (string) $r, $roles);
+            $roles = array_map(fn ($r) => is_object($r) ? ($r->name ?? '') : (string) $r, $roles);
         } else {
             $roles = [];
         }
@@ -43,7 +42,7 @@ class EnsureUserNotSuspended
         }
 
         // 1. Check if the root User is inactive (blocked)
-        if (isset($user->is_active) && !$user->is_active) {
+        if (isset($user->is_active) && ! $user->is_active) {
             return response()->json([
                 'success' => false,
                 'message' => 'Your account is blocked. Please contact support.',
@@ -53,7 +52,7 @@ class EnsureUserNotSuspended
         // 2. Check if driver profile is suspended or inactive
         if ($user->driver) {
             $driver = $user->driver;
-            if (isset($driver->is_active) && !$driver->is_active || (isset($driver->status) && $driver->status === 'suspended')) {
+            if (isset($driver->is_active) && ! $driver->is_active || (isset($driver->status) && $driver->status === 'suspended')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Your account is suspended. You cannot perform this action.',
@@ -64,7 +63,7 @@ class EnsureUserNotSuspended
         // 3. Check if rider profile is suspended or inactive
         if ($user->rider) {
             $rider = $user->rider;
-            if (isset($rider->is_active) && !$rider->is_active) {
+            if (isset($rider->is_active) && ! $rider->is_active) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Your account is suspended. You cannot perform this action.',

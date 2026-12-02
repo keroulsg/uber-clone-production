@@ -22,7 +22,7 @@ class ExpireRideOffer implements ShouldQueue
     public function handle(RideService $rides): void
     {
         $offer = RideDriverOffer::find($this->offerId);
-        if (!$offer || $offer->status !== 'pending') {
+        if (! $offer || $offer->status !== 'pending') {
             return;
         }
 

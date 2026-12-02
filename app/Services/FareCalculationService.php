@@ -142,7 +142,10 @@ class FareCalculationService
     {
         $freeMinutes = (int) (Setting::cached('waiting_free_minutes', 5));
         $perMinuteRate = (float) (Setting::cached('waiting_fee_per_minute', 0.50));
-        if ($waitingMinutes <= $freeMinutes) return 0;
+        if ($waitingMinutes <= $freeMinutes) {
+            return 0;
+        }
+
         return round(($waitingMinutes - $freeMinutes) * $perMinuteRate, 2);
     }
 
@@ -153,8 +156,11 @@ class FareCalculationService
 
     private function getVehicleClassMultiplier(?string $vehicleClass): float
     {
-        if (!$vehicleClass) return 1.0;
+        if (! $vehicleClass) {
+            return 1.0;
+        }
         $multiplier = Setting::cached("vehicle_class_{$vehicleClass}_multiplier");
+
         return $multiplier !== null ? (float) $multiplier : 1.0;
     }
 }

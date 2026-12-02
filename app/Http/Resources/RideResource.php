@@ -2,6 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\RideStatus;
+use App\Models\Driver;
+use App\Services\EtaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,7 +14,7 @@ class RideResource extends JsonResource
     {
         return [
             'id' => (string) $this->id,
-            'bookingId' => $this->booking_id ?? 'RIDE-' . str_pad((string) $this->id, 6, '0', STR_PAD_LEFT),
+            'bookingId' => $this->booking_id ?? 'RIDE-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT),
             'rider' => new UserBriefResource($this->whenLoaded('rider')),
             'driver' => new DriverBriefResource($this->whenLoaded('driver')),
             'vehicle' => new VehicleBriefResource($this->whenLoaded('vehicle')),
@@ -34,8 +37,8 @@ class RideResource extends JsonResource
             'offeredFare' => $this->offered_fare !== null ? (float) $this->offered_fare : null,
             'driverEtaMin' => $this->when(
                 $this->relationLoaded('driver') && $this->driver && $this->driver->latitude !== null
-                    && in_array($this->status, [\App\Enums\RideStatus::DriverAssigned], true),
-                fn () => app(\App\Services\EtaService::class)->minutes((float) $this->driver->latitude, (float) $this->driver->longitude, (float) $this->pickup_latitude, (float) $this->pickup_longitude)['min']
+                    && in_array($this->status, [RideStatus::DriverAssigned], true),
+                fn () => app(EtaService::class)->minutes((float) $this->driver->latitude, (float) $this->driver->longitude, (float) $this->pickup_latitude, (float) $this->pickup_longitude)['min']
             ),
             'scheduledAt' => $this->scheduled_at?->toIso8601String(),
             'tripType' => $this->trip_type ?? 'local',
@@ -50,7 +53,7 @@ class RideResource extends JsonResource
             // Rider pays the captain directly. Shown only for InstaPay trips once a captain is assigned.
             'instapayNumber' => $this->when(
                 $this->payment_method === 'instapay' && $this->driver_id,
-                fn () => $this->relationLoaded('driver') ? $this->driver?->payout_phone : \App\Models\Driver::where('id', $this->driver_id)->value('payout_phone')
+                fn () => $this->relationLoaded('driver') ? $this->driver?->payout_phone : Driver::where('id', $this->driver_id)->value('payout_phone')
             ),
             'routePolyline' => $this->route_polyline,
             'createdAt' => $this->created_at?->toISOString(),

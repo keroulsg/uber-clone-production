@@ -2,18 +2,18 @@
 
 namespace App\Services;
 
-use App\Models\Ride;
-use App\Models\Payment;
-use App\Models\LedgerEntry;
-use App\Models\DriverDebt;
-use App\Models\Notification;
-use App\Models\Setting;
-use App\Enums\RideStatus;
 use App\Enums\PaymentStatus;
-use App\Repositories\WalletRepository;
+use App\Models\DriverDebt;
+use App\Models\LedgerEntry;
+use App\Models\Notification;
+use App\Models\Payment;
+use App\Models\Ride;
+use App\Models\Setting;
+use App\Models\User;
 use App\Repositories\RideRepository;
-use App\Models\RideStatusHistory;
-use App\Enums\TransactionType;
+use App\Repositories\VehicleTypeRepository;
+use App\Repositories\WalletRepository;
+use Illuminate\Support\Facades\DB;
 
 class PaymentService
 {
@@ -30,7 +30,7 @@ class PaymentService
 
     public function processPayment(Ride $ride, float $actualDistanceKm, int $actualDurationMin, ?float $cashReceived = null, bool $creditChange = false): Payment
     {
-        $vehicleType = $ride->vehicleType ?? ($ride->vehicle_type_id ? app(\App\Repositories\VehicleTypeRepository::class)->findById($ride->vehicle_type_id) : null);
+        $vehicleType = $ride->vehicleType ?? ($ride->vehicle_type_id ? app(VehicleTypeRepository::class)->findById($ride->vehicle_type_id) : null);
         $vehicle = $ride->vehicle;
 
         $freshFare = $this->fareCalc->calculateEstimatedFare($vehicleType, $actualDistanceKm, $actualDurationMin, $vehicle);
@@ -46,7 +46,7 @@ class PaymentService
         $commission = round($totalFare * $commissionRate, 2);
         $driverAmount = round($totalFare - $commission, 2);
 
-        $payment = \Illuminate\Support\Facades\DB::transaction(function () use ($ride, $totalFare, $commission, $driverAmount, $commissionRate, $waitingFee, $cashReceived, $creditChange) {
+        $payment = DB::transaction(function () use ($ride, $totalFare, $commission, $driverAmount, $commissionRate, $cashReceived, $creditChange) {
             $existingPayment = Payment::where('ride_id', $ride->id)->lockForUpdate()->first();
             if ($existingPayment) {
                 return $existingPayment;
@@ -66,7 +66,7 @@ class PaymentService
                 'paid_at' => now(),
             ]);
 
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 'payment_created',
                 null,
                 null,
@@ -83,7 +83,7 @@ class PaymentService
                 $riderBalanceBefore = $riderWallet ? (float) $riderWallet->balance : 0;
 
                 $deducted = $this->walletRepo->deductBalance($ride->rider_id, $totalFare);
-                if (!$deducted) {
+                if (! $deducted) {
                     $payment->update(['status' => PaymentStatus::Failed]);
                     throw new \RuntimeException('Insufficient wallet balance');
                 }
@@ -92,7 +92,7 @@ class PaymentService
                 $riderBalanceAfter = $riderWalletAfter ? (float) $riderWalletAfter->balance : 0;
 
                 $driverWallet = $this->walletRepo->findByUser($ride->driver?->user_id, true);
-                if (!$driverWallet) {
+                if (! $driverWallet) {
                     $this->walletRepo->createForUser($ride->driver?->user_id);
                     $driverWallet = $this->walletRepo->findByUser($ride->driver?->user_id, true);
                 }
@@ -133,7 +133,7 @@ class PaymentService
                     'balance_after' => 0,
                     'reference_type' => Ride::class,
                     'reference_id' => $ride->id,
-                    'description' => "Cash ride #{$ride->id}" . ($changeDue > 0 ? " (received {$cashReceived})" : ''),
+                    'description' => "Cash ride #{$ride->id}".($changeDue > 0 ? " (received {$cashReceived})" : ''),
                 ]);
 
                 if ($changeDue > 0 && $creditChange && $ride->rider_id) {
@@ -161,7 +161,7 @@ class PaymentService
                         'amount' => $changeDue,
                     ]);
 
-                    \App\Services\AuditLogService::log(
+                    AuditLogService::log(
                         'driver_debt_created',
                         $ride->driver?->user_id,
                         'driver',
@@ -174,7 +174,7 @@ class PaymentService
                     if ($ride->driver) {
                         Notification::create([
                             'type' => 'cash_change_liability',
-                            'notifiable_type' => \App\Models\User::class,
+                            'notifiable_type' => User::class,
                             'notifiable_id' => $ride->driver->user_id,
                             'data' => ['ride_id' => $ride->id, 'amount' => $changeDue, 'message' => "Cash change liability of {$changeDue} recorded."],
                         ]);
@@ -190,7 +190,7 @@ class PaymentService
                     'amount' => $commission,
                 ]);
 
-                \App\Services\AuditLogService::log(
+                AuditLogService::log(
                     'driver_debt_created',
                     $ride->driver?->user_id,
                     'driver',
@@ -203,7 +203,7 @@ class PaymentService
                 if ($ride->driver) {
                     Notification::create([
                         'type' => 'commission_debt',
-                        'notifiable_type' => \App\Models\User::class,
+                        'notifiable_type' => User::class,
                         'notifiable_id' => $ride->driver->user_id,
                         'data' => ['ride_id' => $ride->id, 'amount' => $commission, 'message' => 'Commission debt recorded.'],
                     ]);
@@ -237,7 +237,7 @@ class PaymentService
     /** Double-entry record of the payment, next to the existing per-user ledger. Idempotent by payment id. */
     private function postJournal(Ride $ride, Payment $payment, float $total, float $commission, float $driverAmount): void
     {
-        $j = app(\App\Services\LedgerPostingService::class);
+        $j = app(LedgerPostingService::class);
         $f = fn (float $v) => number_format($v, 2, '.', '');
         $driverUser = $ride->driver?->user_id ?? 0;
         if ($ride->payment_method === 'wallet') {

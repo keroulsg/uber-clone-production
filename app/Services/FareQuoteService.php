@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\SurgeZone;
 use App\Models\VehicleType;
+use App\Services\Hex\HexSurgeService;
 use App\Services\Routing\RoutingService;
 use App\Services\Routing\StraightLineRouting;
 use Carbon\Carbon;
@@ -73,7 +74,7 @@ class FareQuoteService
         }
 
         // Hex-grid surge from live demand and supply, plus admin overrides
-        $multiplier = max($multiplier, app(\App\Services\Hex\HexSurgeService::class)->multiplierAt($lat, $lng));
+        $multiplier = max($multiplier, app(HexSurgeService::class)->multiplierAt($lat, $lng));
 
         // Hard cap so a bad admin value cannot overcharge riders
         return min($multiplier, (float) config('pricing.max_surge', 3.0));

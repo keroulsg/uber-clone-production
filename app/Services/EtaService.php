@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\VehicleType;
 use App\Repositories\DriverRepository;
 
 /** Pickup ETAs from driver positions. Straight line times the road factor at the configured city speed. */

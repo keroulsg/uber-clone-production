@@ -7,6 +7,7 @@ use App\Models\Referral;
 use App\Services\ReferralService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ReferralController extends Controller
 {
@@ -31,9 +32,9 @@ class ReferralController extends Controller
     {
         $data = $request->validate(['reward_amount' => 'nullable|numeric|min:0']);
 
-        $updated = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $data, $request) {
+        $updated = DB::transaction(function () use ($id, $data, $request) {
             $ref = Referral::where('id', $id)->lockForUpdate()->first();
-            if (!$ref) {
+            if (! $ref) {
                 return [404, 'Not found'];
             }
             if ($ref->status !== 'qualified') {

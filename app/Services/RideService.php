@@ -2,16 +2,22 @@
 
 namespace App\Services;
 
+use App\Enums\RideStatus;
+use App\Events\DriverArrived;
+use App\Events\RideCompleted;
+use App\Events\RideOfferedToDriver;
+use App\Events\RideStarted;
+use App\Jobs\DispatchRide;
+use App\Jobs\ExpireRideOffer;
+use App\Models\Notification;
 use App\Models\Ride;
 use App\Models\RideDriverOffer;
 use App\Models\RideStatusHistory;
-use App\Models\Notification;
-use App\Enums\RideStatus;
-use App\Events\DriverArrived;
-use App\Events\RideStarted;
-use App\Events\RideCompleted;
+use App\Models\User;
+use App\Models\Vehicle;
 use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class RideService
@@ -47,7 +53,7 @@ class RideService
     public function dispatchRide(Ride $ride): ?RideDriverOffer
     {
         $ride = Ride::find($ride->id);
-        if (!$ride || $ride->status !== RideStatus::SearchingDriver) {
+        if (! $ride || $ride->status !== RideStatus::SearchingDriver) {
             return null;
         }
 
@@ -60,7 +66,7 @@ class RideService
         $maxOffers = (int) config('dispatch.max_offers_per_ride', 10);
         $offered = RideDriverOffer::where('ride_id', $ride->id)->count();
         // A negotiated ride is shown to a batch of drivers at once, so only the time window ends the search
-        $searchExpired = ($ride->dispatch_started_at ?? $ride->created_at)->diffInSeconds(now()) >= $window || (!$negotiated && $offered >= $maxOffers);
+        $searchExpired = ($ride->dispatch_started_at ?? $ride->created_at)->diffInSeconds(now()) >= $window || (! $negotiated && $offered >= $maxOffers);
 
         $eligible = $searchExpired ? collect() : $this->driverRepo->findEligibleForRide(
             (float) $ride->pickup_latitude,
@@ -77,7 +83,7 @@ class RideService
                 Log::info('No eligible drivers for ride, will retry', ['ride_id' => $ride->id]);
                 // A sync queue runs delayed jobs at once, which would loop forever: only retry on real queues
                 if (config('queue.default') !== 'sync') {
-                    \App\Jobs\DispatchRide::dispatch($ride->id)->delay(now()->addSeconds((int) config('dispatch.retry_interval_seconds', 15)));
+                    DispatchRide::dispatch($ride->id)->delay(now()->addSeconds((int) config('dispatch.retry_interval_seconds', 15)));
                 }
             }
 
@@ -98,18 +104,18 @@ class RideService
         if ($driver->user_id) {
             Notification::create([
                 'type' => 'new_ride_request',
-                'notifiable_type' => \App\Models\User::class,
+                'notifiable_type' => User::class,
                 'notifiable_id' => $driver->user_id,
                 'data' => [
                     'ride_id' => $ride->id,
                     'pickup_address' => $ride->pickup_address,
-                    'message' => 'New ride request near ' . $ride->pickup_address,
+                    'message' => 'New ride request near '.$ride->pickup_address,
                 ],
             ]);
         }
 
-        \App\Jobs\ExpireRideOffer::dispatch($offer->id)->delay(now()->addSeconds((int) config('dispatch.offer_ttl_seconds', 60)));
-        event(new \App\Events\RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
+        ExpireRideOffer::dispatch($offer->id)->delay(now()->addSeconds((int) config('dispatch.offer_ttl_seconds', 60)));
+        event(new RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
 
         Log::info('Offer sent to driver', ['ride_id' => $ride->id, 'driver_id' => $driver->id]);
 
@@ -127,19 +133,19 @@ class RideService
             if ($driver->user_id) {
                 Notification::create([
                     'type' => 'new_ride_request',
-                    'notifiable_type' => \App\Models\User::class,
+                    'notifiable_type' => User::class,
                     'notifiable_id' => $driver->user_id,
                     'data' => [
                         'ride_id' => $ride->id,
                         'pickup_address' => $ride->pickup_address,
                         'offered_fare' => (float) $ride->offered_fare,
-                        'message' => 'New request near ' . $ride->pickup_address . ': rider offers ' . $ride->offered_fare . ' EGP',
+                        'message' => 'New request near '.$ride->pickup_address.': rider offers '.$ride->offered_fare.' EGP',
                     ],
                 ]);
             }
 
-            \App\Jobs\ExpireRideOffer::dispatch($offer->id)->delay(now()->addSeconds($this->offerTtl($ride)));
-            event(new \App\Events\RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
+            ExpireRideOffer::dispatch($offer->id)->delay(now()->addSeconds($this->offerTtl($ride)));
+            event(new RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
         }
 
         return $first;
@@ -183,7 +189,7 @@ class RideService
         RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', '!=', $driverId)->update(['status' => 'rejected']);
 
         // The rider must see which car is coming: prefer the active car of the requested class
-        $vehicles = \App\Models\Vehicle::where('driver_id', $driverId)->where('is_active', true)->where('status', 'active')->get();
+        $vehicles = Vehicle::where('driver_id', $driverId)->where('is_active', true)->where('status', 'active')->get();
         $vehicle = $vehicles->firstWhere('vehicle_type_id', $ride->vehicle_type_id) ?? $vehicles->first();
 
         $ride->update([
@@ -204,7 +210,7 @@ class RideService
     public function driverArrived(int $rideId): Ride
     {
         $ride = $this->rideRepo->findById($rideId);
-        if (!$ride || $ride->status !== RideStatus::DriverAssigned) {
+        if (! $ride || $ride->status !== RideStatus::DriverAssigned) {
             throw new \RuntimeException('Invalid state transition');
         }
 
@@ -217,7 +223,7 @@ class RideService
 
         Notification::create([
             'type' => 'driver_arrived',
-            'notifiable_type' => \App\Models\User::class,
+            'notifiable_type' => User::class,
             'notifiable_id' => $ride->rider_id,
             'data' => ['ride_id' => $ride->id, 'message' => 'Your driver has arrived.'],
         ]);
@@ -230,7 +236,7 @@ class RideService
     public function startRide(int $rideId): Ride
     {
         $ride = $this->rideRepo->findById($rideId);
-        if (!$ride || $ride->status !== RideStatus::DriverArrived) {
+        if (! $ride || $ride->status !== RideStatus::DriverArrived) {
             throw new \RuntimeException('Invalid state transition');
         }
 
@@ -246,7 +252,7 @@ class RideService
 
         Notification::create([
             'type' => 'ride_started',
-            'notifiable_type' => \App\Models\User::class,
+            'notifiable_type' => User::class,
             'notifiable_id' => $ride->rider_id,
             'data' => ['ride_id' => $ride->id, 'message' => 'Your ride has started.'],
         ]);
@@ -259,13 +265,13 @@ class RideService
     public function completeRide(int $rideId, float $actualDistanceKm, int $actualDurationMin, ?float $cashReceived = null, bool $creditChange = false): Ride
     {
         $ride = $this->rideRepo->findById($rideId);
-        if (!$ride) {
+        if (! $ride) {
             throw new \RuntimeException('Ride not found');
         }
 
-        $ride = \Illuminate\Support\Facades\DB::transaction(function () use ($ride, $actualDistanceKm, $actualDurationMin, $cashReceived, $creditChange) {
-            $lockedRide = \App\Models\Ride::where('id', $ride->id)->lockForUpdate()->first();
-            if (!$lockedRide || $lockedRide->status !== RideStatus::RideStarted) {
+        $ride = DB::transaction(function () use ($ride, $actualDistanceKm, $actualDurationMin, $cashReceived, $creditChange) {
+            $lockedRide = Ride::where('id', $ride->id)->lockForUpdate()->first();
+            if (! $lockedRide || $lockedRide->status !== RideStatus::RideStarted) {
                 throw new \RuntimeException('Invalid state transition');
             }
 
@@ -284,7 +290,7 @@ class RideService
 
             $this->paymentService->processPayment($lockedRide, $actualDistanceKm, $actualDurationMin, $cashReceived, $creditChange);
 
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 'ride_completed',
                 null,
                 null,
@@ -296,7 +302,7 @@ class RideService
 
             Notification::create([
                 'type' => 'ride_completed',
-                'notifiable_type' => \App\Models\User::class,
+                'notifiable_type' => User::class,
                 'notifiable_id' => $lockedRide->rider_id,
                 'data' => ['ride_id' => $lockedRide->id, 'message' => 'Your ride has been completed.'],
             ]);
@@ -304,7 +310,7 @@ class RideService
             if ($lockedRide->driver) {
                 Notification::create([
                     'type' => 'ride_completed',
-                    'notifiable_type' => \App\Models\User::class,
+                    'notifiable_type' => User::class,
                     'notifiable_id' => $lockedRide->driver->user_id,
                     'data' => ['ride_id' => $lockedRide->id, 'message' => 'Ride completed.'],
                 ]);
@@ -321,7 +327,7 @@ class RideService
     public function cancelRide(int $rideId, ?string $reason = null, ?string $cancelledBy = null, ?int $reasonId = null, ?string $comment = null): Ride
     {
         $ride = $this->rideRepo->findById($rideId);
-        if (!$ride || in_array($ride->status, [RideStatus::RideCompleted, RideStatus::Cancelled, RideStatus::RideStarted])) {
+        if (! $ride || in_array($ride->status, [RideStatus::RideCompleted, RideStatus::Cancelled, RideStatus::RideStarted])) {
             throw new \RuntimeException('Invalid state transition');
         }
 
@@ -341,7 +347,7 @@ class RideService
 
         $ride->update($updateData);
 
-        \App\Services\AuditLogService::log(
+        AuditLogService::log(
             'ride_cancelled',
             null,
             null,
@@ -366,7 +372,7 @@ class RideService
         // Send cancellation notification to rider
         Notification::create([
             'type' => 'ride_cancelled',
-            'notifiable_type' => \App\Models\User::class,
+            'notifiable_type' => User::class,
             'notifiable_id' => $ride->rider_id,
             'data' => [
                 'ride_id' => $ride->id,
@@ -378,7 +384,7 @@ class RideService
         if ($ride->driver_id) {
             Notification::create([
                 'type' => 'ride_cancelled',
-                'notifiable_type' => \App\Models\User::class,
+                'notifiable_type' => User::class,
                 'notifiable_id' => $ride->driver->user_id,
                 'data' => [
                     'ride_id' => $ride->id,

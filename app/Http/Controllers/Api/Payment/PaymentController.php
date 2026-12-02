@@ -4,14 +4,19 @@ namespace App\Http\Controllers\Api\Payment;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PaymentResource;
-use App\Http\Resources\WalletResource;
 use App\Http\Resources\TransactionResource;
+use App\Http\Resources\WalletResource;
 use App\Models\LedgerEntry;
+use App\Models\Notification;
 use App\Models\Payment;
+use App\Models\User;
+use App\Models\Wallet;
 use App\Repositories\PaymentRepository;
 use App\Repositories\WalletRepository;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
 {
@@ -25,8 +30,8 @@ class PaymentController extends Controller
         $query = Payment::query()
             ->with(['ride.driver.user', 'ride.rider'])
             ->where(function ($q) use ($request) {
-                $q->whereHas('ride', fn($sub) => $sub->where('rider_id', $request->user()->id))
-                  ->orWhereHas('ride', fn($sub) => $sub->whereHas('driver', fn($dq) => $dq->where('user_id', $request->user()->id)));
+                $q->whereHas('ride', fn ($sub) => $sub->where('rider_id', $request->user()->id))
+                    ->orWhereHas('ride', fn ($sub) => $sub->whereHas('driver', fn ($dq) => $dq->where('user_id', $request->user()->id)));
             });
 
         // Status filter
@@ -52,7 +57,7 @@ class PaymentController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('transaction_id', 'like', "%{$search}%")
-                  ->orWhereHas('ride', fn($sq) => $sq->where('booking_id', 'like', "%{$search}%"));
+                    ->orWhereHas('ride', fn ($sq) => $sq->where('booking_id', 'like', "%{$search}%"));
             });
         }
 
@@ -77,19 +82,19 @@ class PaymentController extends Controller
     public function show(int $id, Request $request): JsonResponse
     {
         $payment = $this->paymentRepo->findById($id);
-        if (!$payment) {
+        if (! $payment) {
             return response()->json(['success' => false, 'message' => 'Payment not found'], 404);
         }
 
         $ride = $payment->ride;
-        if (!$ride) {
+        if (! $ride) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
         $isRider = $ride->rider_id === $request->user()->id;
         $isDriver = $ride->driver && $ride->driver->user_id === $request->user()->id;
 
-        if (!$isRider && !$isDriver) {
+        if (! $isRider && ! $isDriver) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
@@ -103,7 +108,7 @@ class PaymentController extends Controller
     {
         $wallet = $this->walletRepo->findByUser($request->user()->id);
 
-        if (!$wallet) {
+        if (! $wallet) {
             return response()->json(['success' => false, 'message' => 'Wallet not found'], 404);
         }
 
@@ -116,7 +121,7 @@ class PaymentController extends Controller
     public function addFunds(Request $request): JsonResponse
     {
         // Wallet top-up has no payment step behind it: it would credit any amount for free.
-        if (!config('payments.wallet_enabled')) {
+        if (! config('payments.wallet_enabled')) {
             return response()->json([
                 'success' => false,
                 'message' => 'Wallet top-up is not available. Pay the driver by cash or InstaPay.',
@@ -127,15 +132,15 @@ class PaymentController extends Controller
             'amount' => 'required|numeric|gt:0',
         ]);
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+        return DB::transaction(function () use ($request) {
             $wallet = $this->walletRepo->findByUser($request->user()->id, true);
-            if (!$wallet) {
+            if (! $wallet) {
                 return response()->json(['success' => false, 'message' => 'Wallet not found'], 404);
             }
 
             $amount = (float) $request->input('amount');
             $balanceBefore = (float) $wallet->balance;
-            
+
             $wallet->balance += $amount;
             $wallet->last_transaction_at = now();
             $wallet->save();
@@ -151,18 +156,18 @@ class PaymentController extends Controller
                 'description' => 'Wallet top-up',
             ]);
 
-            \App\Models\Notification::create([
+            Notification::create([
                 'type' => 'wallet_topup',
-                'notifiable_type' => \App\Models\User::class,
+                'notifiable_type' => User::class,
                 'notifiable_id' => $request->user()->id,
                 'data' => ['amount' => $amount, 'message' => "Your wallet has been topped up with {$amount}."],
             ]);
 
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 'wallet_topup',
                 $request->user()->id,
                 null,
-                \App\Models\Wallet::class,
+                Wallet::class,
                 $wallet->id,
                 $amount
             );
@@ -178,7 +183,7 @@ class PaymentController extends Controller
     public function transactions(Request $request): JsonResponse
     {
         $wallet = $this->walletRepo->findByUser($request->user()->id);
-        if (!$wallet) {
+        if (! $wallet) {
             return response()->json(['success' => true, 'data' => ['data' => [], 'meta' => ['currentPage' => 1, 'lastPage' => 1, 'perPage' => 10, 'total' => 0, 'from' => 0, 'to' => 0]]]);
         }
 

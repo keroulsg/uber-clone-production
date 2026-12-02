@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
 {
@@ -20,7 +21,7 @@ class RegisterRequest extends FormRequest
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|string|in:rider,driver',
             'gender' => 'nullable|string',
-            'referral_code' => ['nullable', 'string', 'max:12', \Illuminate\Validation\Rule::exists('users', 'referral_code')],
+            'referral_code' => ['nullable', 'string', 'max:12', Rule::exists('users', 'referral_code')],
         ];
     }
 }

@@ -20,7 +20,7 @@ class RideAccepted implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('ride.' . $this->ride->id),
+            new PrivateChannel('ride.'.$this->ride->id),
         ];
     }
 

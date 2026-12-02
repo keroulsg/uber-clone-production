@@ -3,7 +3,6 @@
 namespace App\Repositories;
 
 use App\Models\Payment;
-use App\Models\Ride;
 use Illuminate\Database\Eloquent\Collection;
 
 class PaymentRepository
@@ -25,8 +24,8 @@ class PaymentRepository
 
     public function findByUser(int $userId): Collection
     {
-        return Payment::whereHas('ride', fn($q) => $q->where('rider_id', $userId))
-            ->orWhereHas('ride', fn($q) => $q->whereHas('driver', fn($dq) => $dq->where('user_id', $userId)))
+        return Payment::whereHas('ride', fn ($q) => $q->where('rider_id', $userId))
+            ->orWhereHas('ride', fn ($q) => $q->whereHas('driver', fn ($dq) => $dq->where('user_id', $userId)))
             ->latest()
             ->get();
     }

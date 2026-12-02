@@ -13,9 +13,13 @@ use Laravel\Sanctum\Sanctum;
 trait MakesRideActors
 {
     protected User $riderUser;
+
     protected User $driverUser;
+
     protected Driver $driver;
+
     protected VehicleType $vehicleType;
+
     protected Vehicle $vehicle;
 
     protected function makeActors(): void
@@ -54,12 +58,14 @@ trait MakesRideActors
     protected function actAsRider(): static
     {
         Sanctum::actingAs($this->riderUser);
+
         return $this;
     }
 
     protected function actAsDriver(): static
     {
         Sanctum::actingAs($this->driverUser);
+
         return $this;
     }
 }

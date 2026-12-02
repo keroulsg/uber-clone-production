@@ -17,7 +17,7 @@ class CancellationReasonController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $reasons->map(fn($r) => [
+            'data' => $reasons->map(fn ($r) => [
                 'id' => $r->id,
                 'reason' => $r->reason,
             ]),

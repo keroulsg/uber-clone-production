@@ -23,7 +23,7 @@ class DispatchRide implements ShouldQueue
     public function handle(RideService $rides): void
     {
         $ride = Ride::find($this->rideId);
-        if (!$ride || $ride->status !== RideStatus::SearchingDriver) {
+        if (! $ride || $ride->status !== RideStatus::SearchingDriver) {
             return; // accepted, cancelled or finished meanwhile
         }
 

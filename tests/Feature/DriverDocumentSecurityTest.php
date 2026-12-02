@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Driver;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class DriverDocumentSecurityTest extends TestCase
 {
@@ -18,7 +20,7 @@ class DriverDocumentSecurityTest extends TestCase
         Storage::fake('local');
 
         $user = User::factory()->create();
-        $user->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('driver')->id);
+        $user->roles()->attach(Role::findOrCreate('driver')->id);
         $driver = Driver::create(['user_id' => $user->id]);
 
         $file = UploadedFile::fake()->image('license.jpg');
@@ -43,7 +45,7 @@ class DriverDocumentSecurityTest extends TestCase
 
         // Owner Driver
         $ownerUser = User::factory()->create();
-        $ownerUser->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('driver')->id);
+        $ownerUser->roles()->attach(Role::findOrCreate('driver')->id);
         $driver = Driver::create(['user_id' => $ownerUser->id]);
 
         $file = UploadedFile::fake()->image('license.jpg');
@@ -52,14 +54,14 @@ class DriverDocumentSecurityTest extends TestCase
 
         // Other Driver
         $otherUser = User::factory()->create();
-        $otherUser->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('driver')->id);
+        $otherUser->roles()->attach(Role::findOrCreate('driver')->id);
 
         // Admin User
         $adminUser = User::factory()->create(['roles' => json_encode(['admin'])]);
-        $adminUser->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $adminUser->roles()->attach(Role::findOrCreate('admin')->id);
 
         // 1. Owner can download with signed URL
-        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+        $url = URL::temporarySignedRoute(
             'driver.document',
             now()->addMinutes(5),
             ['driverId' => $driver->id, 'type' => 'license_front']

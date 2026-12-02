@@ -11,7 +11,7 @@ class RideBriefResource extends JsonResource
     {
         return [
             'id' => (string) $this->id,
-            'bookingId' => $this->booking_id ?? 'RIDE-' . str_pad((string) $this->id, 6, '0', STR_PAD_LEFT),
+            'bookingId' => $this->booking_id ?? 'RIDE-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT),
             'rider' => new UserBriefResource($this->whenLoaded('rider')),
             'driver' => new DriverBriefResource($this->whenLoaded('driver')),
             'vehicle' => new VehicleBriefResource($this->whenLoaded('vehicle')),
@@ -35,7 +35,7 @@ class RideBriefResource extends JsonResource
             'actualFare' => $this->actual_fare ? (float) $this->actual_fare : null,
             'paymentMethod' => $this->payment_method,
             'paymentStatus' => $this->payment_status,
-            'driverAmount' => $this->whenLoaded('payment', fn() => (float) $this->payment->driver_amount),
+            'driverAmount' => $this->whenLoaded('payment', fn () => (float) $this->payment->driver_amount),
             'driverRated' => (bool) $this->rating_by_driver,
             'riderRated' => (bool) $this->rating_by_rider,
             'createdAt' => $this->created_at?->toISOString(),

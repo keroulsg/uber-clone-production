@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api\Report;
 
 use App\Http\Controllers\Controller;
-use App\Services\ReportService;
-use App\Models\Ride;
 use App\Models\Driver;
+use App\Models\Ride;
 use App\Models\User;
+use App\Services\ReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

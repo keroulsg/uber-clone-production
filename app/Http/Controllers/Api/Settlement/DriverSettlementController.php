@@ -4,29 +4,31 @@ namespace App\Http\Controllers\Api\Settlement;
 
 use App\Http\Controllers\Controller;
 use App\Models\Driver;
-use App\Models\DriverSettlement;
 use App\Models\DriverDebt;
+use App\Models\DriverSettlement;
+use App\Services\AuditLogService;
 use App\Services\FeatureFlagService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DriverSettlementController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        if (!app(FeatureFlagService::class)->isEnabled('driver_settlements')) {
+        if (! app(FeatureFlagService::class)->isEnabled('driver_settlements')) {
             return response()->json(['success' => false, 'message' => 'Driver settlements are currently disabled'], 403);
         }
 
         $driver = Driver::where('user_id', $request->user()->id)->first();
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
         $settlements = DriverSettlement::where('driver_id', $driver->id)
             ->latest()
             ->get()
-            ->map(fn($s) => [
+            ->map(fn ($s) => [
                 'id' => $s->id,
                 'amount' => (float) $s->amount,
                 'method' => $s->method,
@@ -46,12 +48,12 @@ class DriverSettlementController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        if (!app(FeatureFlagService::class)->isEnabled('driver_settlements')) {
+        if (! app(FeatureFlagService::class)->isEnabled('driver_settlements')) {
             return response()->json(['success' => false, 'message' => 'Driver settlements are currently disabled'], 403);
         }
 
         $driver = Driver::where('user_id', $request->user()->id)->first();
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
@@ -63,7 +65,7 @@ class DriverSettlementController extends Controller
             'attachment' => 'nullable|image|max:2048',
         ]);
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $driver, $validated) {
+        return DB::transaction(function () use ($request, $driver, $validated) {
             // Lock the driver profile row
             $lockedDriver = Driver::where('id', $driver->id)->lockForUpdate()->first();
 
@@ -81,21 +83,22 @@ class DriverSettlementController extends Controller
                 $remaining = number_format(max(0, $availableToSettle), 2);
                 $message = $pendingSum > 0
                     ? "You already have pending settlement requests. Available amount to settle is {$remaining}."
-                    : 'Settlement amount cannot exceed outstanding debt of ' . number_format($outstandingDebt, 2);
+                    : 'Settlement amount cannot exceed outstanding debt of '.number_format($outstandingDebt, 2);
+
                 return response()->json([
                     'success' => false,
                     'message' => $message,
                 ], 422);
             }
 
-            if (!in_array($validated['method'], ['cash']) && empty($validated['reference'])) {
+            if (! in_array($validated['method'], ['cash']) && empty($validated['reference'])) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Reference number is required for this payment method',
                 ], 422);
             }
 
-            if (!empty($validated['reference'])) {
+            if (! empty($validated['reference'])) {
                 $duplicate = DriverSettlement::where('method', $validated['method'])
                     ->where('reference', $validated['reference'])
                     ->whereIn('status', ['pending', 'approved'])
@@ -123,7 +126,7 @@ class DriverSettlementController extends Controller
                 'status' => 'pending',
             ]);
 
-            \App\Services\AuditLogService::log(
+            AuditLogService::log(
                 'settlement_request_created',
                 $request->user()->id,
                 'driver',

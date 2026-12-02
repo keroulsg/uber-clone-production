@@ -3,39 +3,45 @@
 namespace Tests\Feature;
 
 use App\Enums\RideStatus;
-use App\Models\Driver;
+use App\Models\DriverDebt;
 use App\Models\HexSurgeOverride;
+use App\Models\IntercityBooking;
 use App\Models\IntercityRoute;
 use App\Models\IntercityTrip;
+use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Ride;
 use App\Models\ServiceArea;
-use App\Models\TourPackage;
 use App\Models\User;
 use App\Services\Hex\HexGrid;
+use App\Services\Hex\HexSurgeService;
 use App\Services\LedgerPostingService;
+use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 class HexIntercityTourLedgerTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Queue::fake();
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottleRequests::class);
         $this->makeActors();
-        $this->seed(\Database\Seeders\ServiceAreaSeeder::class);
+        $this->seed(ServiceAreaSeeder::class);
     }
 
     private function admin(): void
     {
         $a = User::factory()->create();
-        $a->roles()->attach(\Spatie\Permission\Models\Role::findOrCreate('admin')->id);
+        $a->roles()->attach(Role::findOrCreate('admin')->id);
         Sanctum::actingAs($a);
     }
 
@@ -73,10 +79,10 @@ class HexIntercityTourLedgerTest extends TestCase
         $this->admin();
         $this->postJson('/api/v1/admin/hex-zones/override', ['latitude' => 30.06, 'longitude' => 31.24, 'multiplier' => 2, 'minutes' => 30])->assertStatus(201);
         $this->postJson('/api/v1/admin/hex-zones/override', ['latitude' => 30.06, 'longitude' => 31.24, 'multiplier' => 9])->assertStatus(422);
-        $this->assertEquals(2.0, app(\App\Services\Hex\HexSurgeService::class)->multiplierAt(30.06, 31.24));
+        $this->assertEquals(2.0, app(HexSurgeService::class)->multiplierAt(30.06, 31.24));
         $this->getJson('/api/v1/admin/hex-zones')->assertOk()->assertJsonPath('data.0.override', 2);
         HexSurgeOverride::query()->update(['expires_at' => now()->subMinute()]);
-        $this->assertEquals(1.0, app(\App\Services\Hex\HexSurgeService::class)->multiplierAt(30.06, 31.24));
+        $this->assertEquals(1.0, app(HexSurgeService::class)->multiplierAt(30.06, 31.24));
     }
 
     public function test_nearby_drivers_uses_hex_search(): void
@@ -152,7 +158,7 @@ class HexIntercityTourLedgerTest extends TestCase
         $id = $this->postJson('/api/v1/driver/intercity-trips', $body)->assertStatus(201)->json('data.id');
         $this->actAsRider()->postJson("/api/v1/intercity/trips/{$id}/book", ['kind' => 'seat', 'payment_method' => 'cash'])->assertStatus(201);
         $this->actAsDriver()->postJson("/api/v1/driver/intercity-trips/{$id}/cancel")->assertOk();
-        $this->assertEquals('cancelled', \App\Models\IntercityBooking::first()->status);
+        $this->assertEquals('cancelled', IntercityBooking::first()->status);
         $this->actAsRider()->postJson("/api/v1/intercity/trips/{$id}/book", ['kind' => 'seat', 'payment_method' => 'cash'])->assertStatus(404);
     }
 
@@ -187,7 +193,7 @@ class HexIntercityTourLedgerTest extends TestCase
         ];
         $e = $svc->post('ride-1', 'Ride 1 cash', $lines, 'ride', 1);
         $this->assertSame($e->id, $svc->post('ride-1', 'Ride 1 cash', $lines)->id);
-        $this->assertEquals(3, \App\Models\JournalLine::count());
+        $this->assertEquals(3, JournalLine::count());
         $tb = $svc->trialBalance();
         $this->assertTrue($tb['balanced']);
         $this->assertEquals(100, $tb['total_debit']);
@@ -196,9 +202,9 @@ class HexIntercityTourLedgerTest extends TestCase
             $this->fail('unbalanced entry accepted');
         } catch (\InvalidArgumentException) {
         }
-        $this->assertEquals(1, \App\Models\JournalEntry::count());
+        $this->assertEquals(1, JournalEntry::count());
         $this->expectException(\LogicException::class);
-        \App\Models\JournalLine::first()->update(['debit' => 1]);
+        JournalLine::first()->update(['debit' => 1]);
     }
 
     public function test_completing_a_departure_books_commission_debt_and_journal(): void
@@ -207,8 +213,8 @@ class HexIntercityTourLedgerTest extends TestCase
         $t = $this->trip();
         $this->actAsRider()->postJson("/api/v1/intercity/trips/{$t->id}/book", ['kind' => 'seat', 'seats' => 2, 'payment_method' => 'cash'])->assertStatus(201);
         $this->actAsDriver()->postJson("/api/v1/driver/intercity-trips/{$t->id}/complete")->assertOk();
-        $this->assertEquals(40, (float) \App\Models\DriverDebt::where('driver_id', $this->driver->id)->where('type', 'commission')->sum('amount')); // 10% of 400
+        $this->assertEquals(40, (float) DriverDebt::where('driver_id', $this->driver->id)->where('type', 'commission')->sum('amount')); // 10% of 400
         $this->assertTrue(app(LedgerPostingService::class)->trialBalance()['balanced']);
-        $this->assertEquals('completed', \App\Models\IntercityBooking::first()->status);
+        $this->assertEquals('completed', IntercityBooking::first()->status);
     }
 }

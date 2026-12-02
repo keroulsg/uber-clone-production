@@ -12,7 +12,7 @@ class SavedPlaceController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        if (!app(FeatureFlagService::class)->isEnabled('saved_places')) {
+        if (! app(FeatureFlagService::class)->isEnabled('saved_places')) {
             return response()->json(['success' => false, 'message' => 'Feature not available'], 403);
         }
 
@@ -23,13 +23,13 @@ class SavedPlaceController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $places->map(fn($p) => $this->formatPlace($p)),
+            'data' => $places->map(fn ($p) => $this->formatPlace($p)),
         ]);
     }
 
     public function store(Request $request): JsonResponse
     {
-        if (!app(FeatureFlagService::class)->isEnabled('saved_places')) {
+        if (! app(FeatureFlagService::class)->isEnabled('saved_places')) {
             return response()->json(['success' => false, 'message' => 'Feature not available'], 403);
         }
 
@@ -61,13 +61,13 @@ class SavedPlaceController extends Controller
 
     public function show(int $id, Request $request): JsonResponse
     {
-        if (!app(FeatureFlagService::class)->isEnabled('saved_places')) {
+        if (! app(FeatureFlagService::class)->isEnabled('saved_places')) {
             return response()->json(['success' => false, 'message' => 'Feature not available'], 403);
         }
 
         $place = SavedPlace::where('id', $id)->first();
 
-        if (!$place) {
+        if (! $place) {
             return response()->json(['success' => false, 'message' => 'Place not found'], 404);
         }
 
@@ -83,13 +83,13 @@ class SavedPlaceController extends Controller
 
     public function update(int $id, Request $request): JsonResponse
     {
-        if (!app(FeatureFlagService::class)->isEnabled('saved_places')) {
+        if (! app(FeatureFlagService::class)->isEnabled('saved_places')) {
             return response()->json(['success' => false, 'message' => 'Feature not available'], 403);
         }
 
         $place = SavedPlace::where('id', $id)->first();
 
-        if (!$place) {
+        if (! $place) {
             return response()->json(['success' => false, 'message' => 'Place not found'], 404);
         }
 
@@ -117,13 +117,13 @@ class SavedPlaceController extends Controller
 
     public function destroy(int $id, Request $request): JsonResponse
     {
-        if (!app(FeatureFlagService::class)->isEnabled('saved_places')) {
+        if (! app(FeatureFlagService::class)->isEnabled('saved_places')) {
             return response()->json(['success' => false, 'message' => 'Feature not available'], 403);
         }
 
         $place = SavedPlace::where('id', $id)->first();
 
-        if (!$place) {
+        if (! $place) {
             return response()->json(['success' => false, 'message' => 'Place not found'], 404);
         }
 

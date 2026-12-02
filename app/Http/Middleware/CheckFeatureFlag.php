@@ -14,7 +14,7 @@ class CheckFeatureFlag
 
     public function handle(Request $request, Closure $next, string $featureCode)
     {
-        if (!$this->featureService->isEnabled($featureCode)) {
+        if (! $this->featureService->isEnabled($featureCode)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Feature currently disabled',

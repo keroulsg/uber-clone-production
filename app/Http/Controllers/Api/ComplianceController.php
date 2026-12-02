@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Driver;
 use App\Models\RiderPenalty;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -34,7 +35,7 @@ class ComplianceController extends Controller
         $d = $request->validate(['status' => 'required|in:collected,waived']);
         $p = RiderPenalty::findOrFail($id);
         if ($p->status !== 'pending') {
-            return response()->json(['success' => false, 'message' => 'Already ' . $p->status], 422);
+            return response()->json(['success' => false, 'message' => 'Already '.$p->status], 422);
         }
         $p->update(['status' => $d['status'], 'settled_at' => now()]);
 
@@ -49,7 +50,7 @@ class ComplianceController extends Controller
             'insurance_expires_at' => 'nullable|date|after:2000-01-01|before:2100-01-01',
         ]);
         $driver = Driver::where('user_id', $request->user()->id)->first();
-        if (!$driver) {
+        if (! $driver) {
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
         $driver->update($d);
@@ -69,7 +70,7 @@ class ComplianceController extends Controller
         $out = [];
         foreach (['license_expires_at', 'vehicle_registration_expires_at', 'insurance_expires_at'] as $c) {
             $out[$c] = $d->{$c}?->toDateString();
-            $out[str_replace('_expires_at', '_days_left', $c)] = $d->{$c} ? (int) round(now('Africa/Cairo')->startOfDay()->diffInDays(\Carbon\Carbon::parse($d->{$c}->toDateString(), 'Africa/Cairo')->startOfDay(), false)) : null;
+            $out[str_replace('_expires_at', '_days_left', $c)] = $d->{$c} ? (int) round(now('Africa/Cairo')->startOfDay()->diffInDays(Carbon::parse($d->{$c}->toDateString(), 'Africa/Cairo')->startOfDay(), false)) : null;
         }
 
         return $out;

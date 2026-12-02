@@ -25,14 +25,14 @@ class NotifySosContacts implements ShouldQueue
     public function handle(OtpService $otp, TripShareService $shares): void
     {
         $alert = SosAlert::with('user')->find($this->alertId);
-        if (!$alert) {
+        if (! $alert) {
             return;
         }
 
         $contacts = EmergencyContact::where('user_id', $alert->user_id)->get();
         $link = $alert->share_token ? $shares->url($alert->share_token) : null;
         $maps = sprintf('https://maps.google.com/?q=%s,%s', $alert->latitude, $alert->longitude);
-        $text = "{$alert->user->name} pressed the emergency button in a ride. Location: {$maps}" . ($link ? " Live trip: {$link}" : '');
+        $text = "{$alert->user->name} pressed the emergency button in a ride. Location: {$maps}".($link ? " Live trip: {$link}" : '');
 
         $sent = 0;
         $error = null;

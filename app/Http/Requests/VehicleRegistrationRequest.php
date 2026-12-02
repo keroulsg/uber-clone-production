@@ -16,7 +16,7 @@ class VehicleRegistrationRequest extends FormRequest
         return [
             'make' => 'required|string',
             'model' => 'required|string',
-            'year' => 'required|integer|min:2000|max:' . (date('Y') + 1),
+            'year' => 'required|integer|min:2000|max:'.(date('Y') + 1),
             'color' => 'required|string',
             'license_plate' => 'required|string',
             'vehicle_type_id' => 'required|exists:vehicle_types,id',

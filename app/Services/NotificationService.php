@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\User;
-use App\Models\Ride;
 use App\Models\Notification;
+use App\Models\Ride;
+use App\Models\User;
 
 class NotificationService
 {

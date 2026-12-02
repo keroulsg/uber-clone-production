@@ -2,39 +2,45 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
-use App\Models\Ride;
-use App\Models\Rider;
 use App\Models\Driver;
-use App\Models\Vehicle;
-use App\Models\Wallet;
-use App\Models\Setting;
-use App\Models\VehicleType;
-use App\Models\RideDriverOffer;
 use App\Models\LedgerEntry;
 use App\Models\Notification;
-use App\Enums\RideStatus;
-use App\Services\FareCalculationService;
-use App\Services\PaymentService;
-use App\Services\DriverDebtService;
-use App\Services\RideService;
+use App\Models\Ride;
+use App\Models\RideDriverOffer;
+use App\Models\Rider;
+use App\Models\Setting;
+use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\VehicleType;
+use App\Models\Wallet;
 use App\Repositories\WalletRepository;
+use App\Services\DriverDebtService;
+use App\Services\PaymentService;
+use App\Services\RideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\TestCase;
 
 class RideLifecycleE2ETest extends TestCase
 {
     use RefreshDatabase, WithFaker;
 
     protected User $rider;
+
     protected User $driver;
+
     protected Driver $driverModel;
+
     protected VehicleType $vehicleType;
+
     protected Vehicle $vehicle;
+
     protected RideService $rideService;
+
     protected PaymentService $paymentService;
+
     protected DriverDebtService $debtService;
+
     protected WalletRepository $walletRepo;
 
     protected function setUp(): void
@@ -93,7 +99,7 @@ class RideLifecycleE2ETest extends TestCase
             ['key' => 'vehicle_class_basic_multiplier', 'value' => '1.0'],
             ['key' => 'vehicle_class_medium_multiplier', 'value' => '1.2'],
             ['key' => 'vehicle_class_premium_multiplier', 'value' => '1.5'],
-        ])->each(fn($s) => Setting::updateOrCreate(['key' => $s['key']], $s + ['group' => 'pricing', 'type' => 'decimal', 'description' => '']));
+        ])->each(fn ($s) => Setting::updateOrCreate(['key' => $s['key']], $s + ['group' => 'pricing', 'type' => 'decimal', 'description' => '']));
     }
 
     public function test_wallet_ride_full_e2e_lifecycle(): void

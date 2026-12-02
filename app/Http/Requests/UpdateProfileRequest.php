@@ -15,8 +15,8 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:users,email,' . $this->user()->id,
-            'phone' => 'required|string|unique:users,phone,' . $this->user()->id,
+            'email' => 'nullable|email|unique:users,email,'.$this->user()->id,
+            'phone' => 'required|string|unique:users,phone,'.$this->user()->id,
             'gender' => 'nullable|string',
             'avatar_url' => 'nullable|url',
             'address' => 'nullable|string|max:500',

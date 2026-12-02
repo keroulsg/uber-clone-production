@@ -2,26 +2,29 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
-use App\Models\Ride;
-use App\Models\Rider;
-use App\Models\Driver;
-use App\Models\CancellationReason;
-use App\Models\RideDriverOffer;
-use App\Models\Wallet;
-use App\Models\LedgerEntry;
-use App\Models\VehicleType;
 use App\Enums\RideStatus;
+use App\Models\CancellationReason;
+use App\Models\Driver;
+use App\Models\LedgerEntry;
+use App\Models\Ride;
+use App\Models\RideDriverOffer;
+use App\Models\Rider;
+use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\VehicleType;
+use App\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\TestCase;
 
 class RideTest extends TestCase
 {
     use RefreshDatabase, WithFaker;
 
     protected User $rider;
+
     protected User $driver;
+
     protected VehicleType $vehicleType;
 
     protected function setUp(): void
@@ -147,7 +150,7 @@ class RideTest extends TestCase
             'cancellation_reason' => 'Double cancel second attempt',
         ]);
         $response2->assertOk();
-        
+
         $this->assertEquals(RideStatus::Cancelled, $ride->fresh()->status);
     }
 
@@ -215,7 +218,7 @@ class RideTest extends TestCase
     {
         $vehicleType = VehicleType::factory()->create([
             'cancellation_fee' => 7.50,
-            'slug' => 'comfort'
+            'slug' => 'comfort',
         ]);
 
         $driverModel = Driver::factory()->create([
@@ -264,7 +267,7 @@ class RideTest extends TestCase
     {
         $vehicleType = VehicleType::factory()->create([
             'cancellation_fee' => 10.00,
-            'slug' => 'premium'
+            'slug' => 'premium',
         ]);
 
         $driverModel = Driver::factory()->create([
@@ -301,7 +304,7 @@ class RideTest extends TestCase
     {
         $vehicleType = VehicleType::factory()->create([
             'cancellation_fee' => 5.00,
-            'slug' => 'motorcycle'
+            'slug' => 'motorcycle',
         ]);
 
         $driverModel = Driver::factory()->create([
@@ -474,13 +477,13 @@ class RideTest extends TestCase
         ]);
 
         $vt = VehicleType::first(); // economy was created in setUp
-        \App\Models\Vehicle::factory()->create([
+        Vehicle::factory()->create([
             'driver_id' => $driverModel1->id,
             'vehicle_type_id' => $vt->id,
             'is_active' => true,
             'status' => 'active',
         ]);
-        \App\Models\Vehicle::factory()->create([
+        Vehicle::factory()->create([
             'driver_id' => $driverModel2->id,
             'vehicle_type_id' => $vt->id,
             'is_active' => true,

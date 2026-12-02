@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 class GenerateRecurringRides extends Command
 {
     protected $signature = 'rides:generate-recurring';
+
     protected $description = 'Create scheduled rides for recurring templates over the booking window';
 
     public function handle(RecurringRideService $svc): int

@@ -20,19 +20,20 @@ class Idempotent
     {
         $key = $request->header('Idempotency-Key');
 
-        if (!$key) {
+        if (! $key) {
             if ($required === 'required') {
                 return response()->json(['success' => false, 'message' => 'Idempotency-Key header is required'], 400);
             }
+
             return $next($request);
         }
 
-        if (!preg_match('/^[A-Za-z0-9._\-]{8,100}$/', $key)) {
+        if (! preg_match('/^[A-Za-z0-9._\-]{8,100}$/', $key)) {
             return response()->json(['success' => false, 'message' => 'Invalid Idempotency-Key'], 400);
         }
 
-        $scope = 'idem:' . ($request->user()?->id ?? $request->ip()) . ':' . $request->method() . ':' . $request->path() . ':' . $key;
-        $fingerprint = hash('sha256', $request->getContent() . json_encode($request->allFiles() ? array_keys($request->allFiles()) : []));
+        $scope = 'idem:'.($request->user()?->id ?? $request->ip()).':'.$request->method().':'.$request->path().':'.$key;
+        $fingerprint = hash('sha256', $request->getContent().json_encode($request->allFiles() ? array_keys($request->allFiles()) : []));
 
         $stored = Cache::get($scope);
         if ($stored) {
@@ -43,8 +44,8 @@ class Idempotent
             return response($stored['body'], $stored['status'], $stored['headers'])->header('Idempotent-Replay', 'true');
         }
 
-        $lock = Cache::lock($scope . ':lock', 30);
-        if (!$lock->get()) {
+        $lock = Cache::lock($scope.':lock', 30);
+        if (! $lock->get()) {
             return response()->json(['success' => false, 'message' => 'A request with this Idempotency-Key is still being processed'], 409);
         }
 

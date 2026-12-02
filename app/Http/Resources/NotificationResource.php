@@ -42,7 +42,7 @@ class NotificationResource extends JsonResource
         $data = $this->data;
         $message = $data['message'] ?? '';
 
-        if (!empty($message)) {
+        if (! empty($message)) {
             return $message;
         }
 

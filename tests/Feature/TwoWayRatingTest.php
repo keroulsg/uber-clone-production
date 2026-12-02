@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\RideStatus;
+use App\Models\Rating;
 use App\Models\Ride;
 use App\Models\Rider;
 use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\MakesRideActors;
@@ -13,7 +16,7 @@ use Tests\TestCase;
 
 class TwoWayRatingTest extends TestCase
 {
-    use RefreshDatabase, MakesRideActors;
+    use MakesRideActors, RefreshDatabase;
 
     private Ride $ride;
 
@@ -44,7 +47,7 @@ class TwoWayRatingTest extends TestCase
 
         $this->postJson('/api/v1/ratings/rider', ['ride_id' => $this->ride->id, 'rating' => 5])->assertStatus(409);
         $this->actAsRider()->postJson('/api/v1/ratings/driver', ['ride_id' => $this->ride->id, 'rating' => 5])->assertStatus(409);
-        $this->assertEquals(2, \App\Models\Rating::count());
+        $this->assertEquals(2, Rating::count());
     }
 
     public function test_only_participants_can_rate_and_only_after_completion(): void
@@ -60,7 +63,7 @@ class TwoWayRatingTest extends TestCase
 
         $this->ride->update(['status' => RideStatus::RideStarted]);
         $this->actAsRider()->postJson('/api/v1/ratings/driver', ['ride_id' => $this->ride->id, 'rating' => 5])->assertStatus(422);
-        $this->assertEquals(0, \App\Models\Rating::count());
+        $this->assertEquals(0, Rating::count());
     }
 
     public function test_stars_must_be_1_to_5(): void
@@ -74,8 +77,8 @@ class TwoWayRatingTest extends TestCase
     public function test_database_refuses_a_second_rating_for_the_same_side(): void
     {
         $this->actAsRider()->postJson('/api/v1/ratings/driver', ['ride_id' => $this->ride->id, 'rating' => 4])->assertStatus(201);
-        $this->expectException(\Illuminate\Database\UniqueConstraintViolationException::class);
-        \App\Models\Rating::create(['ride_id' => $this->ride->id, 'rater_id' => $this->riderUser->id, 'rater_type' => 'rider', 'rating' => 1]);
+        $this->expectException(UniqueConstraintViolationException::class);
+        Rating::create(['ride_id' => $this->ride->id, 'rater_id' => $this->riderUser->id, 'rater_type' => 'rider', 'rating' => 1]);
     }
 
     public function test_a_riders_received_ratings_are_private(): void
@@ -99,8 +102,8 @@ class TwoWayRatingTest extends TestCase
     public function test_login_reports_driver_role_for_seeded_demo_accounts(): void
     {
         $this->app['env'] = 'local';
-        $this->seed(\Database\Seeders\DemoSeeder::class);
-        $this->seed(\Database\Seeders\DemoSeeder::class); // safe to run twice
+        $this->seed(DemoSeeder::class);
+        $this->seed(DemoSeeder::class); // safe to run twice
         $r = $this->postJson('/api/v1/auth/login', ['email' => 'driver@test.com', 'password' => 'password123'])->assertOk();
         $this->assertContains('driver', $r->json('data.user.roles'));
         $r->assertJsonPath('data.user.isDriver', true)->assertJsonPath('data.user.isRider', false);
