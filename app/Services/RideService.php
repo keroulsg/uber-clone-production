@@ -55,10 +55,12 @@ class RideService
             return null; // someone is already deciding
         }
 
+        $negotiated = $ride->fare_mode === 'negotiated';
         $window = (int) config('dispatch.search_window_seconds', 300);
         $maxOffers = (int) config('dispatch.max_offers_per_ride', 10);
         $offered = RideDriverOffer::where('ride_id', $ride->id)->count();
-        $searchExpired = $ride->created_at->diffInSeconds(now()) >= $window || $offered >= $maxOffers;
+        // A negotiated ride is shown to a batch of drivers at once, so only the time window ends the search
+        $searchExpired = $ride->created_at->diffInSeconds(now()) >= $window || (!$negotiated && $offered >= $maxOffers);
 
         $eligible = $searchExpired ? collect() : $this->driverRepo->findEligibleForRide(
             (float) $ride->pickup_latitude,
@@ -79,6 +81,10 @@ class RideService
             }
 
             return null;
+        }
+
+        if ($negotiated) {
+            return $this->offerToBatch($ride, $eligible->take((int) config('negotiation.batch_size', 8)));
         }
 
         $driver = $eligible->first();
@@ -102,14 +108,52 @@ class RideService
         }
 
         \App\Jobs\ExpireRideOffer::dispatch($offer->id)->delay(now()->addSeconds((int) config('dispatch.offer_ttl_seconds', 60)));
+        event(new \App\Events\RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
 
         Log::info('Offer sent to driver', ['ride_id' => $ride->id, 'driver_id' => $driver->id]);
 
         return $offer;
     }
 
+    /** Negotiated mode: every driver in the batch sees the request and may bid until the window closes. */
+    private function offerToBatch(Ride $ride, $drivers): RideDriverOffer
+    {
+        $first = null;
+        foreach ($drivers as $driver) {
+            $offer = RideDriverOffer::create(['ride_id' => $ride->id, 'driver_id' => $driver->id, 'status' => 'pending']);
+            $first ??= $offer;
+
+            if ($driver->user_id) {
+                Notification::create([
+                    'type' => 'new_ride_request',
+                    'notifiable_type' => \App\Models\User::class,
+                    'notifiable_id' => $driver->user_id,
+                    'data' => [
+                        'ride_id' => $ride->id,
+                        'pickup_address' => $ride->pickup_address,
+                        'offered_fare' => (float) $ride->offered_fare,
+                        'message' => 'New request near ' . $ride->pickup_address . ': rider offers ' . $ride->offered_fare . ' EGP',
+                    ],
+                ]);
+            }
+
+            \App\Jobs\ExpireRideOffer::dispatch($offer->id)->delay(now()->addSeconds($this->offerTtl($ride)));
+            event(new \App\Events\RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
+        }
+
+        return $first;
+    }
+
+    public function offerTtl(Ride $ride): int
+    {
+        return $ride->fare_mode === 'negotiated'
+            ? (int) config('negotiation.bid_window_seconds', 90)
+            : (int) config('dispatch.offer_ttl_seconds', 60);
+    }
+
     private function cancelUnmatched(Ride $ride): void
     {
+        app(NegotiationService::class)->expireOpenBids($ride);
         try {
             $this->cancelRide($ride->id, 'No drivers available', 'system');
         } catch (\RuntimeException $e) {
@@ -125,7 +169,7 @@ class RideService
         }
 
         RideDriverOffer::where('ride_id', $ride->id)->where('status', 'pending')
-            ->where('created_at', '<=', now()->subSeconds((int) config('dispatch.offer_ttl_seconds', 60)))
+            ->where('created_at', '<=', now()->subSeconds($this->offerTtl($ride)))
             ->update(['status' => 'expired']);
 
         $this->dispatchRide($ride);

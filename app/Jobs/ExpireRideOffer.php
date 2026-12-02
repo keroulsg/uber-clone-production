@@ -27,7 +27,7 @@ class ExpireRideOffer implements ShouldQueue
         }
 
         // A sync queue ignores delays; never expire an offer that is still inside its window
-        if ($offer->created_at->diffInSeconds(now()) < config('dispatch.offer_ttl_seconds', 60) - 1) {
+        if ($offer->created_at->diffInSeconds(now()) < ($offer->ride ? $rides->offerTtl($offer->ride) : (int) config('dispatch.offer_ttl_seconds', 60)) - 1) {
             return;
         }
 

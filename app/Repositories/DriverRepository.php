@@ -78,7 +78,7 @@ class DriverRepository
 
         if ($excludeRideId) {
             $excludedDriverIds = \App\Models\RideDriverOffer::where('ride_id', $excludeRideId)
-                ->whereIn('status', ['rejected', 'expired'])
+                ->whereIn('status', ['rejected', 'expired', 'bid'])
                 ->pluck('driver_id')
                 ->toArray();
             $drivers = $drivers->reject(fn(Driver $d) => in_array($d->id, $excludedDriverIds));

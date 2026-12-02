@@ -69,6 +69,10 @@ Route::prefix('v1')->group(function () {
             Route::delete('avatar', [AuthController::class, 'deleteAvatar']);
         });
 
+        // Push device tokens (registry only, no sender yet)
+        Route::post('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'store']);
+        Route::delete('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'destroy']);
+
         // Fare estimate (available to all authenticated users)
         Route::post('rides/estimate-fare', [RideController::class, 'estimateFare'])->middleware('throttle:30,1,estimate-fare');
 
@@ -85,6 +89,9 @@ Route::prefix('v1')->group(function () {
             Route::get('{id}', [RideController::class, 'show']);
             Route::post('{id}/cancel', [RideController::class, 'cancel'])->middleware('idempotent');
             Route::post('{id}/accept-any-driver', [RideController::class, 'acceptAnyDriver']);
+            Route::get('{id}/bids', [\App\Http\Controllers\Api\Ride\RideBidController::class, 'index']);
+            Route::post('{id}/bids/{bidId}/select', [\App\Http\Controllers\Api\Ride\RideBidController::class, 'select'])->middleware('idempotent');
+            Route::post('{id}/bids/{bidId}/reject', [\App\Http\Controllers\Api\Ride\RideBidController::class, 'reject']);
         });
 
         // Saved Places
@@ -101,6 +108,7 @@ Route::prefix('v1')->group(function () {
             Route::get('pending', [DriverRideController::class, 'pending']);
             Route::post('{rideId}/accept', [DriverRideController::class, 'accept']);
             Route::post('{rideId}/reject', [DriverRideController::class, 'reject']);
+            Route::post('{rideId}/bid', [DriverRideController::class, 'bid']);
             Route::post('{rideId}/start', [DriverRideController::class, 'start']);
             Route::post('{rideId}/arrived', [DriverRideController::class, 'arrived']);
             Route::get('{rideId}/summary', [DriverRideController::class, 'summary']);

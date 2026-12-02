@@ -139,6 +139,20 @@ class RideController extends Controller
             return response()->json(['success' => false, 'message' => 'Pickup and destination are too far apart'], 422);
         }
 
+        $negotiated = $request->input('fare_mode') === 'negotiated';
+        $offered = $negotiated ? round((float) $request->input('offered_fare'), 2) : null;
+        if ($negotiated) {
+            $b = app(\App\Services\NegotiationService::class)->bounds((float) $fare['total_fare']);
+            if ($offered < $b['min'] || $offered > $b['max']) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => 'OFFER_OUT_OF_RANGE',
+                    'message' => "Your price must be between {$b['min']} and {$b['max']} EGP for this trip.",
+                    'data' => $b,
+                ], 422);
+            }
+        }
+
         $ride = Ride::create([
             'booking_id' => 'RIDE-' . strtoupper(\Illuminate\Support\Str::random(10)),
             'rider_id' => $request->user()->id,
@@ -153,7 +167,9 @@ class RideController extends Controller
             'status' => \App\Enums\RideStatus::SearchingDriver,
             'female_driver_preferred' => $dto->femaleDriverPreferred,
             'estimated_fare' => $fare['total_fare'],
-            'agreed_fare' => $fare['total_fare'],
+            'agreed_fare' => $negotiated ? null : $fare['total_fare'],
+            'fare_mode' => $negotiated ? 'negotiated' : 'fixed',
+            'offered_fare' => $offered,
             'surge_multiplier' => $quote['surge_multiplier'],
             'estimated_distance' => $distance,
             'estimated_duration' => $duration,
@@ -280,6 +296,7 @@ class RideController extends Controller
                 'distance_km' => $quote['distance_km'],
                 'duration_min' => $quote['duration_min'],
                 'breakdown' => $quote['fare'],
+                'negotiation' => app(\App\Services\NegotiationService::class)->bounds((float) $quote['fare']['total_fare']) + ['suggested' => $quote['fare']['total_fare']],
             ],
         ]);
     }

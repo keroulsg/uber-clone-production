@@ -28,6 +28,7 @@ class Ride extends Model
         'estimated_fare',
         'agreed_fare',
         'fare_mode',
+        'offered_fare',
         'actual_distance',
         'actual_duration',
         'actual_fare',

@@ -79,6 +79,12 @@ class DriverRideController extends Controller
             return response()->json(['success' => false, 'message' => 'You already have an active ride'], 409);
         }
 
+        $target = \App\Models\Ride::find($rideId);
+        if ($target && $target->fare_mode === 'negotiated') {
+            // Negotiated rides are never assigned by the driver alone: accepting means bidding at the rider's price
+            return $this->bid($rideId, $request);
+        }
+
         try {
             $ride = \Illuminate\Support\Facades\DB::transaction(function () use ($rideId, $driver) {
                 $lockedRide = \App\Models\Ride::where('id', $rideId)->lockForUpdate()->first();
@@ -126,6 +132,43 @@ class DriverRideController extends Controller
         }
     }
 
+    /** Negotiated rides: bid the rider's price (no amount) or counter with an amount. */
+    public function bid(int $rideId, Request $request): JsonResponse
+    {
+        $request->validate(['amount' => 'nullable|numeric|min:1']);
+
+        $driver = $this->driverRepo->findByUserId($request->user()->id);
+        if (!$driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+        if (app(\App\Services\DriverDebtService::class)->isLocked($driver->id)) {
+            return response()->json(['success' => false, 'error_code' => 'DEBT_LIMIT_REACHED', 'message' => 'Your account is locked until you pay the platform commission.'], 403);
+        }
+        if ($this->rideRepo->findActiveByDriver($driver->id)) {
+            return response()->json(['success' => false, 'message' => 'You already have an active ride'], 409);
+        }
+
+        try {
+            $bid = app(\App\Services\NegotiationService::class)->bid(
+                $rideId,
+                $driver,
+                $request->filled('amount') ? (float) $request->input('amount') : null,
+            );
+        } catch (\RuntimeException $e) {
+            $code = $e->getCode();
+            if ($code < 100 || $code >= 600) {
+                $code = 400;
+            }
+            return response()->json(['success' => false, 'message' => $e->getMessage()], $code);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bid sent. Waiting for the rider to choose.',
+            'data' => ['id' => $bid->id, 'ride_id' => $bid->ride_id, 'amount' => (float) $bid->amount, 'kind' => $bid->kind, 'status' => $bid->status],
+        ], 201);
+    }
+
     public function reject(int $rideId, Request $request): JsonResponse
     {
         try {
@@ -144,11 +187,12 @@ class DriverRideController extends Controller
                     throw new \RuntimeException('No pending offer for this ride', 404);
                 }
 
-                if ($offer->status !== 'pending') {
+                if (!in_array($offer->status, ['pending', 'bid'], true)) {
                     throw new \RuntimeException('Offer is not pending', 400);
                 }
 
                 $offer->update(['status' => 'rejected']);
+                \App\Models\RideBid::where('ride_id', $rideId)->where('driver_id', $driver->id)->where('status', 'pending')->update(['status' => 'rejected']);
 
                 $ride = \App\Models\Ride::where('id', $rideId)->lockForUpdate()->first();
                 if ($ride && $ride->status === \App\Enums\RideStatus::SearchingDriver) {

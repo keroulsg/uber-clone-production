@@ -23,6 +23,8 @@ class CreateRideRequest extends FormRequest
             'vehicle_type_id' => 'required|exists:vehicle_types,id',
             'payment_method' => ['nullable', 'string', 'in:' . implode(',', array_filter(array_merge(config('payments.methods', ['cash', 'instapay']), config('payments.wallet_enabled') ? ['wallet'] : [])))],
             'female_driver_preferred' => 'nullable|boolean',
+            'fare_mode' => 'nullable|in:fixed,negotiated',
+            'offered_fare' => 'required_if:fare_mode,negotiated|nullable|numeric|min:1',
         ];
     }
 }
