@@ -115,6 +115,14 @@ class PaymentController extends Controller
 
     public function addFunds(Request $request): JsonResponse
     {
+        // Wallet top-up has no payment step behind it: it would credit any amount for free.
+        if (!config('payments.wallet_enabled')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Wallet top-up is not available. Pay the driver by cash or InstaPay.',
+            ], 403);
+        }
+
         $request->validate([
             'amount' => 'required|numeric|gt:0',
         ]);

@@ -178,7 +178,7 @@ class PaymentService
                 }
             }
 
-            if ($ride->payment_method === 'cash') {
+            if ($ride->payment_method !== 'wallet') {
                 $debt2 = DriverDebt::create([
                     'driver_id' => $ride->driver_id,
                     'ride_id' => $ride->id,

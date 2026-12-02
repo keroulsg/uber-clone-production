@@ -98,12 +98,12 @@ class RideController extends Controller
         $rider = Rider::where('user_id', $request->user()->id)->firstOrFail();
         $dto = CreateRideDTO::fromRequest($request->validated(), $request->user()->id);
 
-        $paymentMethod = $dto->paymentMethod ?? 'wallet';
+        $paymentMethod = $dto->paymentMethod ?? config('payments.default_method', 'cash');
         $featureService = app(FeatureFlagService::class);
         if ($paymentMethod === 'cash' && !$featureService->isEnabled('cash_payments')) {
             return response()->json(['success' => false, 'message' => 'Cash payments are currently disabled'], 403);
         }
-        if ($paymentMethod === 'wallet' && !$featureService->isEnabled('wallet_payments')) {
+        if ($paymentMethod === 'wallet' && (!config('payments.wallet_enabled') || !$featureService->isEnabled('wallet_payments'))) {
             return response()->json(['success' => false, 'message' => 'Wallet payments are currently disabled'], 403);
         }
 
@@ -141,7 +141,7 @@ class RideController extends Controller
             'destination_longitude' => $dto->destinationLongitude,
             'destination_address' => $dto->destinationAddress,
             'vehicle_type_id' => $dto->vehicleTypeId,
-            'payment_method' => $dto->paymentMethod ?? 'wallet',
+            'payment_method' => $paymentMethod,
             'status' => \App\Enums\RideStatus::SearchingDriver,
             'female_driver_preferred' => $dto->femaleDriverPreferred,
             'estimated_fare' => $fare['total_fare'],
