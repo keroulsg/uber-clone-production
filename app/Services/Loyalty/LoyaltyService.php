@@ -154,7 +154,7 @@ class LoyaltyService
             return;
         }
         try {
-            LoyaltyPoint::create(['user_id' => $userId, 'role' => $role, 'points' => $points, 'kind' => 'earn', 'note' => $note, 'ride_id' => $rideId, 'idempotency_key' => $key, 'expires_at' => $expiresAt]);
+            DB::transaction(fn () => LoyaltyPoint::create(['user_id' => $userId, 'role' => $role, 'points' => $points, 'kind' => 'earn', 'note' => $note, 'ride_id' => $rideId, 'idempotency_key' => $key, 'expires_at' => $expiresAt]));
         } catch (UniqueConstraintViolationException) {
             // already awarded for this trip
         }
@@ -185,7 +185,7 @@ class LoyaltyService
         $n = 0;
         LoyaltyPoint::where('kind', 'earn')->whereNotNull('expires_at')->where('expires_at', '<', now())->orderBy('id')->each(function ($row) use (&$n) {
             try {
-                LoyaltyPoint::create(['user_id' => $row->user_id, 'role' => $row->role, 'points' => -$row->points, 'kind' => 'expire', 'note' => 'Points expired', 'ride_id' => $row->ride_id, 'idempotency_key' => "expire-{$row->id}"]);
+                DB::transaction(fn () => LoyaltyPoint::create(['user_id' => $row->user_id, 'role' => $row->role, 'points' => -$row->points, 'kind' => 'expire', 'note' => 'Points expired', 'ride_id' => $row->ride_id, 'idempotency_key' => "expire-{$row->id}"]));
                 $n++;
             } catch (UniqueConstraintViolationException) {
             }

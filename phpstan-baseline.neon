@@ -523,6 +523,12 @@ parameters:
 			path: app/Http/Controllers/Api/Driver/DriverController.php
 
 		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/Api/InstaPayController.php
+
+		-
 			message: '#^Access to an undefined property App\\Models\\IntercityRoute\:\:\$originArea\.$#'
 			identifier: property.notFound
 			count: 1
@@ -605,6 +611,30 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Api/IntercityTripController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/LoyaltyController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name_ar\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/LoyaltyController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\DriverBonusAward\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/LoyaltyController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/LoyaltyController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Payment\:\:\$ride\.$#'
@@ -1097,6 +1127,12 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Middleware/Idempotent.php
+
+		-
+			message: '#^Parameter \#2 \$default of method Illuminate\\Http\\Request\:\:header\(\) expects array\<string, string\>\|string\|null, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Middleware/LimitJsonBodySize.php
 
 		-
 			message: '#^Call to function is_object\(\) with \*NEVER\* will always evaluate to true\.$#'
@@ -1803,13 +1839,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$driver\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 6
 			path: app/Http/Resources/RideResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$driver_id\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 5
 			path: app/Http/Resources/RideResource.php
 
 		-
@@ -1867,6 +1903,12 @@ parameters:
 			path: app/Http/Resources/RideResource.php
 
 		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$loyalty_discount_pct\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$offered_fare\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1875,7 +1917,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$payment_method\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 3
 			path: app/Http/Resources/RideResource.php
 
 		-
@@ -1947,7 +1989,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method App\\Http\\Resources\\RideResource\:\:relationLoaded\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 4
 			path: app/Http/Resources/RideResource.php
 
 		-
@@ -2833,6 +2875,30 @@ parameters:
 			path: app/Services/Hex/HexSurgeService.php
 
 		-
+			message: '#^Cannot call method copy\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Loyalty/BonusService.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments string, array\{App\\Enums\\RideStatus\:\:RideCompleted, App\\Enums\\RideStatus\:\:Completed\} and true will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Services/Loyalty/TripQualifier.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Services/Loyalty/TripQualifier.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Services/Loyalty/TripQualifier.php
+
+		-
 			message: '#^Anonymous function has an unused use \$amount\.$#'
 			identifier: closure.unusedUse
 			count: 1
@@ -2943,7 +3009,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
 			identifier: property.notFound
-			count: 10
+			count: 11
 			path: app/Services/PaymentService.php
 
 		-
@@ -3145,8 +3211,20 @@ parameters:
 			path: app/Services/RideService.php
 
 		-
+			message: '#^Method App\\Services\\RideService\:\:dispatchRideLocked\(\) never returns App\\Models\\RideDriverOffer so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Services/RideService.php
+
+		-
 			message: '#^Method App\\Services\\RideService\:\:offerToBatch\(\) is unused\.$#'
 			identifier: method.unused
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Parameter \#1 \$ride of method App\\Services\\Loyalty\\LoyaltyService\:\:onRideCompleted\(\) expects App\\Models\\Ride, null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Services/RideService.php
 

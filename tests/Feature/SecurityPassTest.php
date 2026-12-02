@@ -10,9 +10,11 @@ use App\Models\Rider;
 use App\Models\User;
 use App\Services\RideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Tests\Concerns\MakesRideActors;
@@ -163,5 +165,17 @@ class SecurityPassTest extends TestCase
         $this->assertNull(app(RideService::class)->dispatchRide($ride));
         $this->assertSame(0, RideDriverOffer::where('ride_id', $ride->id)->count());
         $held->release();
+    }
+
+    public function test_configured_proxy_gives_the_real_client_ip(): void
+    {
+        Route::get('/api/v1/_ip', fn (Request $r) => $r->ip());
+        config(['security.trusted_proxies' => '10.0.0.1']);
+        $r = $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])->withHeaders(['X-Forwarded-For' => '41.2.3.4'])->get('/api/v1/_ip');
+        $this->assertSame('41.2.3.4', $r->getContent());
+        // a caller that is not the trusted proxy cannot forge its address
+        $r = $this->withServerVariables(['REMOTE_ADDR' => '9.9.9.9'])->withHeaders(['X-Forwarded-For' => '41.2.3.4'])->get('/api/v1/_ip');
+        $this->assertSame('9.9.9.9', $r->getContent());
+        Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
     }
 }

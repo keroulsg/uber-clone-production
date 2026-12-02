@@ -7,6 +7,7 @@ use App\Http\Middleware\Idempotent;
 use App\Http\Middleware\LimitJsonBodySize;
 use App\Http\Middleware\RoleOrProfile;
 use App\Http\Middleware\SecurityHeadersMiddleware;
+use App\Http\Middleware\TrustConfiguredProxies;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -27,9 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeadersMiddleware::class);
         $middleware->append(LimitJsonBodySize::class);
 
-        if ($proxies = env('TRUSTED_PROXIES')) {
-            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
-        }
+        $middleware->append(TrustConfiguredProxies::class);
 
         $middleware->alias([
             'role_or_profile' => RoleOrProfile::class,

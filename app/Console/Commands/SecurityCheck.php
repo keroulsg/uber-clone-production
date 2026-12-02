@@ -21,7 +21,7 @@ class SecurityCheck extends Command
             ['APP_KEY is set', (bool) config('app.key'), true],
             ['APP_URL uses https', str_starts_with((string) config('app.url'), 'https://'), $prod],
             ['CORS is not open to every origin', ! in_array('*', (array) config('cors.allowed_origins'), true), $prod],
-            ['TRUSTED_PROXIES is set (client IPs and https are detected correctly)', (bool) env('TRUSTED_PROXIES'), $prod],
+            ['TRUSTED_PROXIES is set (client IPs and https are detected correctly)', (bool) config('security.trusted_proxies'), $prod],
             ['OTP driver is a real provider (not log)', config('otp.driver') !== 'log', $prod],
             ['Queue is not sync', config('queue.default') !== 'sync', $prod],
             ['Cache is not array/file (needed for locks and rate limits)', ! in_array(config('cache.default'), ['array', 'file'], true), $prod],
