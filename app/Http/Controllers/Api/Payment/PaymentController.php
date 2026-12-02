@@ -190,7 +190,7 @@ class PaymentController extends Controller
         $paginator = $wallet->transactions()
             ->whereIn('type', ['credit', 'debit'])
             ->orderBy('created_at', 'desc')
-            ->paginate($request->input('per_page', 10));
+            ->paginate(max(1, min((int) $request->input('per_page', 10), 100)));
 
         return response()->json([
             'success' => true,

@@ -120,7 +120,9 @@ class DriverController extends Controller
         }
 
         $dto = UpdateDriverLocationDTO::fromRequest($request->validated(), $driver->id);
-        $this->driverService->updateLocation($dto);
+        if (! $this->driverService->updateLocation($dto)) {
+            return response()->json(['success' => false, 'message' => 'Location rejected', 'code' => 'LOCATION_IMPLAUSIBLE'], 422);
+        }
 
         return response()->json([
             'success' => true,

@@ -34,7 +34,15 @@ class SecurityHeadersMiddleware
             $set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
 
             // Content-Security-Policy: safe for API and SPAs (with Vite support)
-            $set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ws: wss: http: https:; font-src 'self' data:; frame-ancestors 'none';");
+            $csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ws: wss: http: https:; font-src 'self' data:; frame-ancestors 'none';";
+            // JSON API responses never need to load anything
+            if ($request->is('api/*')) {
+                $csp = "default-src 'none'; frame-ancestors 'none'";
+            }
+            $set('Content-Security-Policy', $csp);
+            $set('Cross-Origin-Resource-Policy', 'same-site');
+            $set('Cross-Origin-Opener-Policy', 'same-origin');
+            $set('Cache-Control', $request->is('api/*') ? 'no-store' : ($response->headers->get('Cache-Control') ?: 'no-cache, private'));
 
             // Strict-Transport-Security only on secure HTTPS requests
             if ($request->isSecure()) {

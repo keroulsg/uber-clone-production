@@ -721,8 +721,17 @@ class RideController extends Controller
         }
     }
 
-    public function trackDriver(int $driverId): JsonResponse
+    public function trackDriver(Request $request, int $driverId): JsonResponse
     {
+        // A rider may only see a captain who is on one of their own live rides
+        $assigned = Ride::where('driver_id', $driverId)
+            ->where('rider_id', $request->user()->id)
+            ->whereIn('status', ['driver_assigned', 'driver_arrived', 'ride_started'])
+            ->exists();
+        if (! $assigned) {
+            return response()->json(['success' => false, 'message' => 'Forbidden', 'code' => 'FORBIDDEN'], 403);
+        }
+
         $driver = Driver::find($driverId);
 
         if (! $driver || ! $driver->is_online) {

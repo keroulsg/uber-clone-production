@@ -127,7 +127,7 @@ class RatingController extends Controller
     public function riderRatings(Request $request, int $riderId): JsonResponse
     {
         // Drivers' comments about a rider are private to that rider and admins
-        if ($request->user()->id !== $riderId && ! $request->user()->roles()->exists()) {
+        if ($request->user()->id !== $riderId && ! $request->user()->hasRole('admin')) {
             return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
         }
 
