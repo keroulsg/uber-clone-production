@@ -670,3 +670,72 @@ paths:
       responses: { '200': { description: OK } }
   /driver/payout:
     get: { summary: "Captain's InstaPay number. Returns {payout_method, payout_phone, payout_account_name}. POST the same fields to save (payout_method=instapay, payout_phone=the InstaPay number). There is no payout system: the rider pays this number directly.", responses: { '200': { description: OK } } }
+  /rides/{id}/instapay:
+    get:
+      summary: "InstaPay state for a ride (rider or captain of that ride only, else 403). Returns {ride_id,status,amount,currency,payee_number,rider_paid_at,captain_confirmed_at,reference,has_proof,disputed_by,dispute_reason,resolution_note}. status: pending|rider_paid|confirmed|disputed|resolved_paid|resolved_unpaid. amount is net of any loyalty discount."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: OK }, '403': { description: Not a party to the ride } }
+  /rides/{id}/instapay/paid:
+    post:
+      summary: "Rider says they paid. Optional reference and proof image (multipart, jpeg/png/webp, max 4 MB). Throttled 10/min. 409 ALREADY_SETTLED once confirmed or resolved."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema: { type: object, properties: { reference: { type: string, maxLength: 60 }, proof: { type: string, format: binary } } }
+      responses: { '200': { description: Updated }, '403': { description: Only the rider }, '409': { description: ALREADY_SETTLED }, '422': { description: Validation } }
+  /rides/{id}/instapay/received:
+    post:
+      summary: "Captain confirms the money arrived. Throttled 10/min."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Updated }, '403': { description: Only the captain }, '409': { description: ALREADY_SETTLED } }
+  /rides/{id}/instapay/dispute:
+    post:
+      summary: "Either party disputes. Goes to the admin review queue. Throttled 5/min."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3, maxLength: 500 } } }
+      responses: { '200': { description: Disputed }, '403': { description: Not a party }, '422': { description: Validation } }
+  /rides/{id}/instapay/proof:
+    get:
+      summary: "The proof image. Parties and admins only. Private, no-store."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Image }, '403': { description: Forbidden }, '404': { description: No proof uploaded } }
+  /admin/instapay-disputes:
+    get: { summary: "Review queue. ?status=disputed (default)|rider_paid|confirmed|resolved_paid|resolved_unpaid|all. Each item adds id, rider_id, driver_id, proof_url and signals{rider_disputes_30d,captain_disputes_30d,proof_reused,number_shared_with_other_captains,number_changed_since_trip}. Paginated 20.", responses: { '200': { description: List } } }
+  /admin/instapay-disputes/{id}:
+    get: { summary: "One dispute with fraud signals", parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK }, '404': { description: Not found } } }
+  /admin/instapay-disputes/{id}/resolve:
+    post:
+      summary: "Resolve a dispute. outcome=paid or unpaid (unpaid creates a rider penalty). Audited."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [outcome], properties: { outcome: { type: string, enum: [paid, unpaid] }, note: { type: string, maxLength: 500 } } }
+      responses: { '200': { description: Resolved }, '404': { description: Not found }, '422': { description: Validation } }
+  /loyalty/me:
+    get: { summary: "Rider loyalty. {tier,next_tier,points_earned_12m,points_balance,points_to_next,progress,tiers[],benefits_active}. benefits_active is false while the programs are switched off.", responses: { '200': { description: OK } } }
+  /loyalty/history:
+    get: { summary: "Points ledger, newest first. ?per_page (max 50) and ?role=captain for captains. {data[],meta}.", responses: { '200': { description: OK } } }
+  /driver/loyalty:
+    get: { summary: "Captain tier. {tier,next_tier,trips_90d,rating,acceptance_rate,progress,points_balance,tiers[],benefits_active}. Driver role only.", responses: { '200': { description: OK }, '404': { description: Driver not found } } }
+  /driver/bonuses/progress:
+    get: { summary: "Trip bonus progress. {active,rules[],next}. Each rule has target, trips done, percent, reached. Driver role only.", responses: { '200': { description: OK } } }
+  /driver/bonuses/history:
+    get: { summary: "Bonuses paid. [{id,rule,rule_ar,amount,period,trips,awarded_at}] with meta. Paid as a credit against commission debt.", responses: { '200': { description: OK } } }
+  /admin/loyalty/config:
+    get: { summary: "Loyalty config: programs_enabled, rider and captain tiers, points rules, abuse guards.", responses: { '200': { description: OK } } }
+    put: { summary: "Update config (partial). Tier lists are replaced whole. Captain commission reduction is capped at 5 points per tier. Audited.", responses: { '200': { description: OK }, '422': { description: Validation } } }
+  /admin/bonus-rules:
+    get: { summary: "List bonus rules", responses: { '200': { description: OK } } }
+    post:
+      summary: "Create a rule. Required name, period (daily|weekly), target_trips, reward_amount. Optional name_ar, peak_start/peak_end (H:i), streak_days, min_rating, min_acceptance_rate, is_active, starts_at, ends_at."
+      responses: { '201': { description: Created }, '422': { description: Validation } }
+  /admin/bonus-rules/{id}:
+    put: { summary: "Update a rule (partial)", parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK }, '404': { description: Not found } } }
+    delete: { summary: "Delete a rule", parameters: [{ name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK }, '404': { description: Not found } } }
+  /admin/bonus-awards:
+    get: { summary: "Bonuses paid to captains (immutable records)", responses: { '200': { description: OK } } }

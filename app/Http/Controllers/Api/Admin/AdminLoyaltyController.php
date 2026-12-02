@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\BonusRuleRequest;
+use App\Http\Requests\UpdateLoyaltyConfigRequest;
 use App\Models\BonusRule;
 use App\Models\DriverBonusAward;
 use App\Models\Setting;
@@ -18,9 +20,9 @@ class AdminLoyaltyController extends Controller
         return response()->json(['success' => true, 'data' => LoyaltyConfig::get()]);
     }
 
-    public function updateConfig(Request $request): JsonResponse
+    public function updateConfig(UpdateLoyaltyConfigRequest $request): JsonResponse
     {
-        $data = $request->validate(LoyaltyConfig::rules());
+        $data = $request->validated();
         $current = Setting::where('key', 'loyalty_config')->value('value');
         $stored = is_string($current) ? (json_decode($current, true) ?: []) : [];
         $new = array_replace_recursive($stored, $data);
@@ -35,41 +37,26 @@ class AdminLoyaltyController extends Controller
         return response()->json(['success' => true, 'data' => LoyaltyConfig::get()]);
     }
 
-    private function ruleRules(bool $create): array
-    {
-        $req = $create ? 'required' : 'sometimes';
-
-        return [
-            'name' => "$req|string|max:80", 'name_ar' => 'nullable|string|max:80',
-            'period' => "$req|in:daily,weekly", 'target_trips' => "$req|integer|min:1|max:500",
-            'reward_amount' => "$req|numeric|min:1|max:5000",
-            'peak_start' => 'nullable|date_format:H:i', 'peak_end' => 'nullable|date_format:H:i|after:peak_start|required_with:peak_start',
-            'streak_days' => 'nullable|integer|min:2|max:30',
-            'min_rating' => 'nullable|numeric|min:0|max:5', 'min_acceptance_rate' => 'nullable|numeric|min:0|max:100',
-            'is_active' => 'sometimes|boolean', 'starts_at' => 'nullable|date', 'ends_at' => 'nullable|date|after:starts_at',
-        ];
-    }
-
     public function rules(): JsonResponse
     {
         return response()->json(['success' => true, 'data' => BonusRule::orderBy('period')->orderBy('target_trips')->get()]);
     }
 
-    public function storeRule(Request $request): JsonResponse
+    public function storeRule(BonusRuleRequest $request): JsonResponse
     {
-        $rule = BonusRule::create($request->validate($this->ruleRules(true)));
+        $rule = BonusRule::create($request->validated());
         AuditLogService::log('bonus_rule_created', $request->user()->id, 'admin', BonusRule::class, $rule->id, (float) $rule->reward_amount);
 
         return response()->json(['success' => true, 'data' => $rule], 201);
     }
 
-    public function updateRule(Request $request, int $id): JsonResponse
+    public function updateRule(BonusRuleRequest $request, int $id): JsonResponse
     {
         $rule = BonusRule::find($id);
         if (! $rule) {
             return response()->json(['success' => false, 'message' => 'Not found', 'code' => 'NOT_FOUND'], 404);
         }
-        $rule->update($request->validate($this->ruleRules(false)));
+        $rule->update($request->validated());
         AuditLogService::log('bonus_rule_updated', $request->user()->id, 'admin', BonusRule::class, $rule->id, (float) $rule->reward_amount, ['active' => $rule->is_active]);
 
         return response()->json(['success' => true, 'data' => $rule->fresh()]);

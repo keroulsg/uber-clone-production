@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\InstaPayDisputeRequest;
+use App\Http\Requests\InstaPayPaidRequest;
+use App\Http\Requests\InstaPayResolveRequest;
 use App\Models\Driver;
 use App\Models\InstapayConfirmation;
 use App\Models\Notification;
@@ -66,7 +69,7 @@ class InstaPayController extends Controller
         return response()->json(['success' => true, 'data' => $this->payload($this->record($p[0]))]);
     }
 
-    public function paid(Request $request, int $rideId): JsonResponse
+    public function paid(InstaPayPaidRequest $request, int $rideId): JsonResponse
     {
         $p = $this->party($request, $rideId);
         if ($p instanceof JsonResponse) {
@@ -76,10 +79,7 @@ class InstaPayController extends Controller
         if ($role !== 'rider') {
             return $this->fail('Only the rider can say they paid', 403);
         }
-        $data = $request->validate([
-            'reference' => 'nullable|string|max:60|regex:/^[\p{L}\p{N} _\-.\/]+$/u',
-            'proof' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:4096',
-        ]);
+        $data = $request->validated();
 
         $c = $this->record($ride);
         if (in_array($c->status, ['confirmed', 'resolved_paid', 'resolved_unpaid'], true)) {
@@ -123,14 +123,14 @@ class InstaPayController extends Controller
         return response()->json(['success' => true, 'data' => $this->payload($c->fresh())]);
     }
 
-    public function dispute(Request $request, int $rideId): JsonResponse
+    public function dispute(InstaPayDisputeRequest $request, int $rideId): JsonResponse
     {
         $p = $this->party($request, $rideId);
         if ($p instanceof JsonResponse) {
             return $p;
         }
         [$ride, $role] = $p;
-        $data = $request->validate(['reason' => 'required|string|min:3|max:500']);
+        $data = $request->validated();
         $c = $this->record($ride);
         if (in_array($c->status, ['confirmed', 'resolved_paid', 'resolved_unpaid'], true)) {
             return $this->fail('This payment is already settled', 409, 'ALREADY_SETTLED');
@@ -191,13 +191,13 @@ class InstaPayController extends Controller
         return $c ? response()->json(['success' => true, 'data' => $this->adminPayload($c)]) : $this->fail('Not found', 404);
     }
 
-    public function adminResolve(Request $request, int $id): JsonResponse
+    public function adminResolve(InstaPayResolveRequest $request, int $id): JsonResponse
     {
         $c = InstapayConfirmation::find($id);
         if (! $c) {
             return $this->fail('Not found', 404);
         }
-        $data = $request->validate(['outcome' => 'required|in:paid,unpaid', 'note' => 'nullable|string|max:500']);
+        $data = $request->validated();
         if ($c->status !== 'disputed') {
             return $this->fail('Only disputed payments can be resolved', 409, 'NOT_DISPUTED');
         }
