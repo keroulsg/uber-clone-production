@@ -46,6 +46,9 @@ Route::prefix('v1')->group(function () {
         ]);
     });
 
+    // Live trip link for contacts (public, token only)
+    Route::get('trip-share/{token}', [\App\Http\Controllers\Api\SafetyController::class, 'publicView'])->middleware('throttle:30,1,trip-share');
+
     // Cancellation reasons (public — needed for both rider and driver before cancel)
     Route::get('cancellation-reasons', [CancellationReasonController::class, 'index']);
 
@@ -68,6 +71,15 @@ Route::prefix('v1')->group(function () {
             Route::post('avatar', [AuthController::class, 'uploadAvatar']);
             Route::delete('avatar', [AuthController::class, 'deleteAvatar']);
         });
+
+        // Safety: emergency contacts, trip sharing, SOS
+        Route::get('emergency-contacts', [\App\Http\Controllers\Api\SafetyController::class, 'contacts']);
+        Route::post('emergency-contacts', [\App\Http\Controllers\Api\SafetyController::class, 'addContact']);
+        Route::delete('emergency-contacts/{id}', [\App\Http\Controllers\Api\SafetyController::class, 'deleteContact']);
+        Route::post('trips/{rideId}/share', [\App\Http\Controllers\Api\SafetyController::class, 'share']);
+        Route::delete('trips/{rideId}/share', [\App\Http\Controllers\Api\SafetyController::class, 'revokeShare']);
+        Route::post('sos', [\App\Http\Controllers\Api\SafetyController::class, 'sos'])->middleware('throttle:10,1,sos');
+        Route::get('sos/me', [\App\Http\Controllers\Api\SafetyController::class, 'mySos']);
 
         // Intercity routes and driver opt-in
         Route::get('intercity/routes', [\App\Http\Controllers\Api\IntercityRouteController::class, 'index']);
@@ -279,6 +291,11 @@ Route::prefix('v1')->group(function () {
             Route::get('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'show']);
             Route::put('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'update']);
             Route::delete('promo-codes/{id}', [\App\Http\Controllers\Api\Admin\AdminPromoCodeController::class, 'destroy']);
+
+            // SOS alerts
+            Route::get('sos', [\App\Http\Controllers\Api\SafetyController::class, 'adminIndex']);
+            Route::post('sos/{id}/acknowledge', [\App\Http\Controllers\Api\SafetyController::class, 'adminAcknowledge']);
+            Route::post('sos/{id}/resolve', [\App\Http\Controllers\Api\SafetyController::class, 'adminResolve']);
 
             // Intercity routes (fixed price per route)
             Route::get('intercity-routes', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'index']);
