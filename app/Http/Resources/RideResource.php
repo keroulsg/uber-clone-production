@@ -55,6 +55,16 @@ class RideResource extends JsonResource
                 $this->payment_method === 'instapay' && $this->driver_id,
                 fn () => $this->relationLoaded('driver') ? $this->driver?->payout_phone : Driver::where('id', $this->driver_id)->value('payout_phone')
             ),
+            // Everything the rider needs to pay: where, how much, and a ready-to-copy number
+            'instapay' => $this->when(
+                $this->payment_method === 'instapay' && $this->driver_id,
+                fn () => [
+                    'number' => $this->relationLoaded('driver') ? $this->driver?->payout_phone : Driver::where('id', $this->driver_id)->value('payout_phone'),
+                    'accountName' => $this->relationLoaded('driver') ? $this->driver?->payout_account_name : Driver::where('id', $this->driver_id)->value('payout_account_name'),
+                    'amount' => (float) ($this->actual_fare ?? $this->agreed_fare ?? 0),
+                    'currency' => 'EGP',
+                ]
+            ),
             'routePolyline' => $this->route_polyline,
             'createdAt' => $this->created_at?->toISOString(),
             'pickedUpAt' => $this->picked_up_at?->toISOString(),

@@ -11,6 +11,7 @@ use App\Http\Requests\UpdateDriverProfileRequest;
 use App\Http\Resources\DriverResource;
 use App\Http\Resources\RideBriefResource;
 use App\Http\Resources\WalletResource;
+use App\Models\Driver;
 use App\Models\DriverDebt;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
@@ -18,10 +19,13 @@ use App\Models\Ride;
 use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
 use App\Repositories\WalletRepository;
+use App\Services\AuditLogService;
 use App\Services\DriverDebtService;
 use App\Services\DriverService;
+use App\Support\InstaPayNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class DriverController extends Controller
@@ -405,8 +409,37 @@ class DriverController extends Controller
             ]);
 
             $driver = $this->driverRepo->findByUserId($request->user()->id);
+            $data = $request->only(['payout_method', 'payout_phone', 'payout_account_name']);
+
+            if (($data['payout_method'] ?? null) === 'instapay') {
+                $number = InstaPayNumber::normalize($data['payout_phone']);
+                if (! $number) {
+                    return response()->json([
+                        'success' => false,
+                        'code' => 'INSTAPAY_NUMBER_INVALID',
+                        'message' => 'Enter an Egyptian mobile number (01xxxxxxxxx) or an InstaPay address (name@instapay).',
+                    ], 422);
+                }
+                $data['payout_phone'] = $number;
+
+                if ($driver && $driver->payout_phone !== $number) {
+                    // Rider is paying this number right now: it cannot change until the trip ends
+                    $liveInstapay = Ride::where('driver_id', $driver->id)->where('payment_method', 'instapay')
+                        ->whereIn('status', [RideStatus::DriverAssigned, RideStatus::DriverArrived, RideStatus::RideStarted])->exists();
+                    if ($liveInstapay) {
+                        return response()->json(['success' => false, 'code' => 'INSTAPAY_NUMBER_LOCKED', 'message' => 'You cannot change your InstaPay number during an InstaPay trip.'], 409);
+                    }
+                    // Same number on several captains is a fraud signal: allowed, but logged for review
+                    $shared = Driver::where('payout_phone', $number)->where('id', '!=', $driver->id)->count();
+                    if ($shared > 0) {
+                        Log::channel('security')->warning('instapay_number_shared', ['driver_id' => $driver->id, 'also_used_by' => $shared]);
+                        AuditLogService::log('instapay_number_shared', $request->user()->id, 'driver', Driver::class, $driver->id, null, ['also_used_by' => $shared]);
+                    }
+                }
+            }
+
             if ($driver) {
-                $driver->update($request->only(['payout_method', 'payout_phone', 'payout_account_name']));
+                $driver->update($data);
             }
 
             return response()->json([

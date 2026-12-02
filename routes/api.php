@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ComplianceController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\Driver\DriverController;
 use App\Http\Controllers\Api\HexController;
+use App\Http\Controllers\Api\InstaPayController;
 use App\Http\Controllers\Api\IntercityRouteController;
 use App\Http\Controllers\Api\IntercityTripController;
 use App\Http\Controllers\Api\Notification\NotificationController;
@@ -89,6 +90,13 @@ Route::prefix('v1')->group(function () {
             Route::post('avatar', [AuthController::class, 'uploadAvatar']);
             Route::delete('avatar', [AuthController::class, 'deleteAvatar']);
         });
+
+        // InstaPay: rider and captain confirm the direct payment; disputes go to the admin queue
+        Route::get('rides/{id}/instapay', [InstaPayController::class, 'show']);
+        Route::post('rides/{id}/instapay/paid', [InstaPayController::class, 'paid'])->middleware('throttle:10,1,instapay');
+        Route::post('rides/{id}/instapay/received', [InstaPayController::class, 'received'])->middleware('throttle:10,1,instapay');
+        Route::post('rides/{id}/instapay/dispute', [InstaPayController::class, 'dispute'])->middleware('throttle:5,1,instapay-dispute');
+        Route::get('rides/{id}/instapay/proof', [InstaPayController::class, 'proof']);
 
         Route::get('referrals/me', [ReferralController::class, 'me']);
 
@@ -360,6 +368,9 @@ Route::prefix('v1')->group(function () {
             Route::get('driver-documents/expiring', [ComplianceController::class, 'adminExpiring']);
             // Hex zones and tourism packages
             Route::get('hex-zones', [HexController::class, 'adminZones']);
+            Route::get('instapay-disputes', [InstaPayController::class, 'adminIndex']);
+            Route::get('instapay-disputes/{id}', [InstaPayController::class, 'adminShow']);
+            Route::post('instapay-disputes/{id}/resolve', [InstaPayController::class, 'adminResolve']);
             Route::post('hex-zones/override', [HexController::class, 'adminOverride']);
             Route::delete('hex-zones/{cell}', [HexController::class, 'adminClear']);
             Route::get('tour-packages', [TourController::class, 'adminPackages']);

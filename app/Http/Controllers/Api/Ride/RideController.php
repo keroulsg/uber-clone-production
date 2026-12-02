@@ -13,6 +13,7 @@ use App\Http\Resources\RideBriefResource;
 use App\Http\Resources\RideResource;
 use App\Jobs\DispatchRide;
 use App\Models\Driver;
+use App\Models\InstapayConfirmation;
 use App\Models\IntercityRoute;
 use App\Models\LedgerEntry;
 use App\Models\Notification;
@@ -569,6 +570,7 @@ class RideController extends Controller
             'fare_breakdown' => $snap['breakdown'] ?? null,
             'payment_method' => $ride->payment_method,
             'instapay_number' => $ride->payment_method === 'instapay' ? $ride->driver?->payout_phone : null,
+            'instapay_status' => $ride->payment_method === 'instapay' ? InstapayConfirmation::where('ride_id', $ride->id)->value('status') : null,
         ]]);
     }
 
