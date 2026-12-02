@@ -279,6 +279,111 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer}}
       responses:
         '200': {description: Stopped}
+  /surge/hexes:
+    get:
+      summary: Captain overlay - hexes with surge near a point (params latitude, longitude, rings, all)
+      responses:
+        '200': {description: "List of {cell, multiplier, boundary[[lat,lng] x6]}"}
+  /surge/at:
+    get:
+      summary: Rider surge indicator at a pickup point (params latitude, longitude)
+      responses:
+        '200': {description: "{cell, multiplier, is_surge}"}
+  /intercity/trips:
+    get:
+      summary: Open shared-seat and parcel departures (filters route_id, origin_area_id, date)
+      responses:
+        '200': {description: Departures with seats_left, price_per_seat, parcel_slots_left, parcel_price}
+  /intercity/trips/{id}/book:
+    post:
+      summary: Book seats or a parcel (row-locked, never oversold). Send Idempotency-Key.
+      description: "Body - kind (seat or parcel), seats 1-4, payment_method (cash or instapay), parcel needs receiver_name, receiver_phone, parcel_description. 409 codes NO_SEATS, NO_PARCEL_SPACE, BUSY."
+      responses:
+        '201': {description: Booking, with instapay_number when paying by InstaPay}
+  /intercity/bookings:
+    get:
+      summary: Rider's seat and parcel bookings
+      responses:
+        '200': {description: List}
+  /intercity/bookings/{id}/cancel:
+    post:
+      summary: Cancel up to 2 hours before departure (422 TOO_LATE after that)
+      responses:
+        '200': {description: Cancelled, seat released}
+  /driver/intercity-trips:
+    get:
+      summary: Captain's departures with bookings
+      responses:
+        '200': {description: List}
+    post:
+      summary: Publish a departure (captain must have intercity on)
+      description: "Body - intercity_route_id, departs_at, seats_total, price_per_seat (not above whole-car price), parcel_slots, parcel_price."
+      responses:
+        '201': {description: Created}
+  /driver/intercity-trips/{id}/cancel:
+    post:
+      summary: Cancel a departure and all its bookings
+      responses:
+        '200': {description: Cancelled}
+  /driver/intercity-trips/{id}/complete:
+    post:
+      summary: Mark a departure completed
+      responses:
+        '200': {description: Completed}
+  /tours/packages:
+    get:
+      summary: Active tourism and VIP packages
+      responses:
+        '200': {description: Packages}
+  /tours/bookings:
+    get:
+      summary: Rider's tour bookings
+      responses:
+        '200': {description: List}
+    post:
+      summary: Request a tour package (price computed on the server; admin confirms and assigns a captain)
+      description: "Body - tour_package_id, starts_at, hours (hourly packages), passengers, pickup_address, notes, payment_method. 422 TOO_SOON when inside the package advance time."
+      responses:
+        '201': {description: Requested}
+  /tours/bookings/{id}/cancel:
+    post:
+      summary: Cancel up to 6 hours before start
+      responses:
+        '200': {description: Cancelled}
+  /driver/tour-bookings:
+    get:
+      summary: Tours assigned to the captain
+      responses:
+        '200': {description: List}
+  /admin/hex-zones:
+    get:
+      summary: All hexes with demand, supply, multiplier and override, plus settings
+      responses:
+        '200': {description: Zones}
+  /admin/hex-zones/override:
+    post:
+      summary: Force a multiplier on a hex for N minutes (cell or latitude and longitude)
+      responses:
+        '201': {description: Override set}
+  /admin/tour-packages:
+    get:
+      summary: All packages
+      responses:
+        '200': {description: List}
+    post:
+      summary: Create a package (type fixed_route with fixed_price, or hourly with price_per_hour)
+      responses:
+        '201': {description: Created}
+  /admin/tour-bookings/{id}/assign:
+    post:
+      summary: Confirm a tour booking and assign an approved captain
+      responses:
+        '200': {description: Confirmed}
+  /admin/ledger/trial-balance:
+    get:
+      summary: Double-entry trial balance (total debit equals total credit)
+      responses:
+        '200': {description: Balance}
   /rides/{id}/cancel:
     post:
       summary: Rider cancels

@@ -511,9 +511,11 @@ class RideController extends Controller
         $lng = (float) $request->input('longitude');
         $radius = (float) config('dispatch.eta_radius_km', 10);
 
+        // Hex-ring search first, the radius search stays as the fallback
         $drivers = $request->filled('vehicle_type_id')
             ? app(\App\Repositories\DriverRepository::class)->findEligibleForRide($lat, $lng, (int) $request->input('vehicle_type_id'))
-            : app(\App\Repositories\DriverRepository::class)->findNearby($lat, $lng, $radius);
+            : (app(\App\Services\Hex\HexDispatchService::class)->nearest($lat, $lng)
+                ?? app(\App\Repositories\DriverRepository::class)->findNearby($lat, $lng, $radius));
 
         $cars = $drivers->filter(fn ($d) => $d->latitude !== null)->take(20)->map(fn ($d) => [
             'lat' => round((float) $d->latitude, 4), 'lng' => round((float) $d->longitude, 4),

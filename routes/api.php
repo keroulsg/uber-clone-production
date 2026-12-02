@@ -87,6 +87,18 @@ Route::prefix('v1')->group(function () {
         Route::get('intercity/routes', [\App\Http\Controllers\Api\IntercityRouteController::class, 'index']);
         Route::post('driver/intercity', [\App\Http\Controllers\Api\IntercityRouteController::class, 'driverOptIn']);
 
+        // Hex surge (captain overlay, rider indicator), intercity departures, tour packages
+        Route::get('surge/hexes', [\App\Http\Controllers\Api\HexController::class, 'overlay']);
+        Route::get('surge/at', [\App\Http\Controllers\Api\HexController::class, 'at']);
+        Route::get('intercity/trips', [\App\Http\Controllers\Api\IntercityTripController::class, 'index']);
+        Route::get('tours/packages', [\App\Http\Controllers\Api\TourController::class, 'packages']);
+        Route::post('intercity/trips/{id}/book', [\App\Http\Controllers\Api\IntercityTripController::class, 'book'])->middleware('role_or_profile:rider,App\Models\Rider')->middleware(['throttle:20,1,intercity-book', 'idempotent']);
+        Route::get('intercity/bookings', [\App\Http\Controllers\Api\IntercityTripController::class, 'myBookings'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::post('intercity/bookings/{id}/cancel', [\App\Http\Controllers\Api\IntercityTripController::class, 'cancelBooking'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::post('tours/bookings', [\App\Http\Controllers\Api\TourController::class, 'book'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::get('tours/bookings', [\App\Http\Controllers\Api\TourController::class, 'mine'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::post('tours/bookings/{id}/cancel', [\App\Http\Controllers\Api\TourController::class, 'cancel'])->middleware('role_or_profile:rider,App\Models\Rider');
+
         // Push device tokens (registry only, no sender yet)
         Route::post('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'store']);
         Route::delete('devices', [\App\Http\Controllers\Api\DeviceTokenController::class, 'destroy']);
@@ -145,6 +157,11 @@ Route::prefix('v1')->group(function () {
 
         // Driver
         Route::prefix('driver')->middleware('role_or_profile:driver,App\Models\Driver')->group(function () {
+            Route::post('intercity-trips', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverCreate']);
+            Route::get('intercity-trips', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverIndex']);
+            Route::post('intercity-trips/{id}/cancel', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverCancel']);
+            Route::post('intercity-trips/{id}/complete', [\App\Http\Controllers\Api\IntercityTripController::class, 'driverComplete']);
+            Route::get('tour-bookings', [\App\Http\Controllers\Api\TourController::class, 'driverMine']);
             Route::get('profile', [DriverController::class, 'show']);
             Route::post('profile', [DriverController::class, 'update']);
             Route::post('toggle-online', [DriverController::class, 'toggleOnlineStatus']);
@@ -315,6 +332,18 @@ Route::prefix('v1')->group(function () {
             Route::post('intercity-routes', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'store']);
             Route::put('intercity-routes/{id}', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'update']);
             Route::delete('intercity-routes/{id}', [\App\Http\Controllers\Api\Admin\AdminIntercityRouteController::class, 'destroy']);
+
+            // Hex zones and tourism packages
+            Route::get('hex-zones', [\App\Http\Controllers\Api\HexController::class, 'adminZones']);
+            Route::post('hex-zones/override', [\App\Http\Controllers\Api\HexController::class, 'adminOverride']);
+            Route::delete('hex-zones/{cell}', [\App\Http\Controllers\Api\HexController::class, 'adminClear']);
+            Route::get('tour-packages', [\App\Http\Controllers\Api\TourController::class, 'adminPackages']);
+            Route::post('tour-packages', [\App\Http\Controllers\Api\TourController::class, 'adminStore']);
+            Route::put('tour-packages/{id}', [\App\Http\Controllers\Api\TourController::class, 'adminUpdate']);
+            Route::get('tour-bookings', [\App\Http\Controllers\Api\TourController::class, 'adminBookings']);
+            Route::post('tour-bookings/{id}/assign', [\App\Http\Controllers\Api\TourController::class, 'adminAssign']);
+            Route::post('tour-bookings/{id}/complete', [\App\Http\Controllers\Api\TourController::class, 'adminComplete']);
+            Route::get('ledger/trial-balance', function () { return response()->json(['success' => true, 'data' => app(\App\Services\LedgerPostingService::class)->trialBalance()]); });
 
             // Service Areas
             Route::get('service-areas', [\App\Http\Controllers\Api\Admin\AdminServiceAreaController::class, 'index']);

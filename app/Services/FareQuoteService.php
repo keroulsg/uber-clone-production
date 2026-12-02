@@ -72,6 +72,9 @@ class FareQuoteService
             }
         }
 
+        // Hex-grid surge from live demand and supply, plus admin overrides
+        $multiplier = max($multiplier, app(\App\Services\Hex\HexSurgeService::class)->multiplierAt($lat, $lng));
+
         // Hard cap so a bad admin value cannot overcharge riders
         return min($multiplier, (float) config('pricing.max_surge', 3.0));
     }
