@@ -54,7 +54,10 @@ class AuthService
 
     public function login(LoginDTO $dto): array
     {
-        $user = $this->userRepo->findByEmail($dto->email);
+        // Phone keyboards capitalise the first letter and add a trailing space; match on trimmed, lower-case email
+        $email = trim($dto->email);
+        $user = $this->userRepo->findByEmail($email)
+            ?? \App\Models\User::whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->first();
 
         if (!$user || !Hash::check($dto->password, $user->password)) {
             $actorId = $user ? $user->id : null;

@@ -86,4 +86,13 @@ class TwoWayRatingTest extends TestCase
         $this->actAsRider()->getJson("/api/v1/ratings/rider/{$this->riderUser->id}")->assertOk();
         $this->getJson('/api/v1/ratings/rider/me')->assertOk()->assertJsonPath('data.meta.totalReviews', 1);
     }
+
+    public function test_login_ignores_email_case_and_spaces(): void
+    {
+        $u = User::factory()->create(['email' => 'driver@test.com', 'password' => bcrypt('password123')]);
+        foreach (['driver@test.com', 'Driver@Test.com', ' driver@test.com '] as $e) {
+            $this->postJson('/api/v1/auth/login', ['email' => $e, 'password' => 'password123'])->assertOk();
+        }
+        $this->postJson('/api/v1/auth/login', ['email' => 'driver@test.com', 'password' => 'wrong'])->assertStatus(401);
+    }
 }
