@@ -1,0 +1,94 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Driver;
+use App\Models\IntercityRoute;
+use App\Models\Rider;
+use App\Models\ServiceArea;
+use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\VehicleType;
+use App\Models\Wallet;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
+
+/**
+ * Local test data: an admin, a rider, drivers near Zamalek (Cairo) and Dokki (Giza), plus a few intercity routes.
+ * Run on purpose with `php artisan db:seed --class=DemoSeeder`. Refuses to run outside APP_ENV=local.
+ * Every account uses the password "password123".
+ */
+class DemoSeeder extends Seeder
+{
+    public function run(): void
+    {
+        if (!app()->environment('local')) {
+            throw new \RuntimeException('DemoSeeder only runs when APP_ENV=local.');
+        }
+
+        $this->call([
+            CoreDataSeeder::class,
+            ServiceAreaSeeder::class,
+            FeatureFlagSeeder::class,
+            CancellationReasonSeeder::class,
+        ]);
+
+        $admin = $this->user('admin@test.com', 'Demo Admin', '01000000001');
+        $role = Role::findOrCreate('admin', 'web');
+        if (!$admin->roles()->where('roles.id', $role->id)->exists()) {
+            $admin->roles()->attach($role->id);
+        }
+
+        $rider = $this->user('rider@test.com', 'Demo Rider', '01000000002');
+        Rider::firstOrCreate(['user_id' => $rider->id], ['is_active' => true]);
+
+        $economy = VehicleType::where('slug', 'economy')->first();
+        $comfort = VehicleType::where('slug', 'comfort')->first();
+
+        // [email, name, phone, lat, lng, vehicle type, plate, make/model]
+        $drivers = [
+            ['driver@test.com', 'Demo Driver (Zamalek)', '01000000003', 30.0600, 31.2400, $economy, 'DEMO 1001', 'Hyundai Accent'],
+            ['driver2@test.com', 'Demo Driver 2 (Dokki)', '01000000004', 30.0380, 31.2120, $economy, 'DEMO 1002', 'Kia Cerato'],
+            ['driver3@test.com', 'Demo Driver 3 (Giza)', '01000000005', 30.0131, 31.2089, $comfort, 'DEMO 1003', 'Toyota Corolla'],
+        ];
+        foreach ($drivers as [$email, $name, $phone, $lat, $lng, $type, $plate, $model]) {
+            $u = $this->user($email, $name, $phone);
+            $d = Driver::firstOrCreate(['user_id' => $u->id], [
+                'license_number' => 'LIC-' . $phone,
+                'is_online' => true, 'is_approved' => true, 'is_verified' => true, 'is_active' => true, 'status' => 'approved',
+            ]);
+            $d->forceFill(['latitude' => $lat, 'longitude' => $lng, 'is_online' => true, 'accepts_intercity' => true])->save();
+            if (!Vehicle::where('driver_id', $d->id)->exists()) {
+                Vehicle::factory()->create([
+                    'driver_id' => $d->id, 'vehicle_type_id' => $type->id, 'vehicle_class' => 'basic',
+                    'license_plate' => $plate, 'is_active' => true, 'status' => 'active',
+                ]);
+            }
+        }
+
+        $cairo = ServiceArea::where('slug', 'cairo')->first();
+        if ($cairo && $economy) {
+            foreach ([
+                ['Alexandria', 'Alexandria', 31.2001, 29.9187, 220, 1500],
+                ['Ain Sokhna', 'Suez', 29.6000, 32.3300, 120, 900],
+                ['Hurghada', 'Red Sea', 27.2579, 33.8116, 460, 3200],
+            ] as [$name, $gov, $lat, $lng, $km, $price]) {
+                IntercityRoute::updateOrCreate(
+                    ['origin_area_id' => $cairo->id, 'destination_name' => $name, 'vehicle_type_id' => $economy->id],
+                    ['destination_governorate' => $gov, 'destination_latitude' => $lat, 'destination_longitude' => $lng, 'distance_km' => $km, 'price' => $price, 'is_active' => true]
+                );
+            }
+        }
+    }
+
+    private function user(string $email, string $name, string $phone): User
+    {
+        $u = User::firstOrNew(['email' => $email]);
+        $u->forceFill(['name' => $name, 'phone' => $phone, 'password' => Hash::make('password123'), 'is_active' => true,
+            'email_verified_at' => now(), 'phone_verified_at' => now()])->save();
+        Wallet::firstOrCreate(['user_id' => $u->id], ['balance' => 0, 'currency' => 'EGP', 'is_active' => true]);
+
+        return $u;
+    }
+}
