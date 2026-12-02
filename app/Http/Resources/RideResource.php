@@ -32,6 +32,7 @@ class RideResource extends JsonResource
             'estimatedFare' => (float) ($this->estimated_fare ?? 0),
             'agreedFare' => $this->agreed_fare !== null ? (float) $this->agreed_fare : null,
             'offeredFare' => $this->offered_fare !== null ? (float) $this->offered_fare : null,
+            'scheduledAt' => $this->scheduled_at?->toIso8601String(),
             'tripType' => $this->trip_type ?? 'local',
             'intercityRouteId' => $this->intercity_route_id,
             'fareMode' => $this->fare_mode ?? 'fixed',

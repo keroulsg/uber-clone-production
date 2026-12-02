@@ -25,6 +25,7 @@ class CreateRideRequest extends FormRequest
             'female_driver_preferred' => 'nullable|boolean',
             'trip_type' => 'nullable|in:local,intercity',
             'intercity_route_id' => 'required_if:trip_type,intercity|nullable|exists:intercity_routes,id',
+            'scheduled_at' => 'nullable|date',
             'fare_mode' => 'nullable|in:fixed,negotiated',
             'offered_fare' => 'required_if:fare_mode,negotiated|nullable|numeric|min:1',
         ];

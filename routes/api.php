@@ -103,6 +103,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/', [RideController::class, 'index']);
             Route::post('/', [RideController::class, 'store'])->middleware(['throttle:5,1,book-ride', 'idempotent']);
             Route::get('current', [RideController::class, 'current']);
+            Route::get('scheduled', [RideController::class, 'scheduled']);
             Route::get('track-driver/{driverId}', [RideController::class, 'trackDriver']);
             Route::get('{id}', [RideController::class, 'show']);
             Route::post('{id}/cancel', [RideController::class, 'cancel'])->middleware('idempotent');

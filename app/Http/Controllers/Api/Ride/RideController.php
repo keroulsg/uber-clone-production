@@ -142,6 +142,24 @@ class RideController extends Controller
             return response()->json(['success' => false, 'message' => 'Pickup and destination are too far apart'], 422);
         }
 
+        $scheduledAt = null;
+        if ($request->filled('scheduled_at')) {
+            $scheduledAt = \Illuminate\Support\Carbon::parse($request->input('scheduled_at'));
+            $min = now()->addMinutes((int) config('scheduling.min_lead_minutes', 15));
+            $max = now()->addDays((int) config('scheduling.max_lead_days', 7));
+            if ($scheduledAt->lt($min) || $scheduledAt->gt($max)) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => 'SCHEDULE_OUT_OF_RANGE',
+                    'message' => 'Pick a pickup time between ' . config('scheduling.min_lead_minutes', 15) . ' minutes and ' . config('scheduling.max_lead_days', 7) . ' days from now.',
+                ], 422);
+            }
+            $open = Ride::where('rider_id', $request->user()->id)->where('status', \App\Enums\RideStatus::Scheduled)->count();
+            if ($open >= (int) config('scheduling.max_open_per_rider', 5)) {
+                return response()->json(['success' => false, 'error_code' => 'TOO_MANY_SCHEDULED', 'message' => 'You have too many scheduled rides. Cancel one first.'], 422);
+            }
+        }
+
         $negotiated = $request->input('fare_mode') === 'negotiated';
         $offered = $negotiated ? round((float) $request->input('offered_fare'), 2) : null;
         if ($negotiated) {
@@ -167,7 +185,8 @@ class RideController extends Controller
             'destination_address' => $dto->destinationAddress,
             'vehicle_type_id' => $dto->vehicleTypeId,
             'payment_method' => $paymentMethod,
-            'status' => \App\Enums\RideStatus::SearchingDriver,
+            'status' => $scheduledAt ? \App\Enums\RideStatus::Scheduled : \App\Enums\RideStatus::SearchingDriver,
+            'scheduled_at' => $scheduledAt,
             'female_driver_preferred' => $dto->femaleDriverPreferred,
             'estimated_fare' => $fare['total_fare'],
             'agreed_fare' => $negotiated ? null : $fare['total_fare'],
@@ -180,9 +199,25 @@ class RideController extends Controller
 
         \App\Models\RideStatusHistory::create([
             'ride_id' => $ride->id,
-            'status' => \App\Enums\RideStatus::SearchingDriver->value,
+            'status' => ($scheduledAt ? \App\Enums\RideStatus::Scheduled : \App\Enums\RideStatus::SearchingDriver)->value,
             'created_at' => now(),
         ]);
+
+        if ($scheduledAt) {
+            // Nothing is dispatched now: rides:release-scheduled starts the driver search shortly before pickup.
+            Notification::create([
+                'type' => 'ride_scheduled',
+                'notifiable_type' => \App\Models\User::class,
+                'notifiable_id' => $request->user()->id,
+                'data' => ['ride_id' => $ride->id, 'status' => 'scheduled', 'scheduled_at' => $scheduledAt->toIso8601String(), 'message' => 'Your ride is scheduled.'],
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Ride scheduled',
+                'data' => new RideResource($ride->fresh()->load('vehicleType', 'rider')),
+            ], 201);
+        }
 
         // Single dispatch path. On a real queue the search runs in a worker so the booking request
         // returns at once; with the sync driver (tests, local) it still runs inline.
@@ -310,6 +345,14 @@ class RideController extends Controller
             'success' => true,
             'data' => new RideResource($ride),
         ]);
+    }
+
+    public function scheduled(Request $request): JsonResponse
+    {
+        $rides = Ride::with('vehicleType')->where('rider_id', $request->user()->id)
+            ->where('status', \App\Enums\RideStatus::Scheduled)->orderBy('scheduled_at')->get();
+
+        return response()->json(['success' => true, 'data' => RideResource::collection($rides)]);
     }
 
     public function current(Request $request): JsonResponse

@@ -60,7 +60,7 @@ class RideService
         $maxOffers = (int) config('dispatch.max_offers_per_ride', 10);
         $offered = RideDriverOffer::where('ride_id', $ride->id)->count();
         // A negotiated ride is shown to a batch of drivers at once, so only the time window ends the search
-        $searchExpired = $ride->created_at->diffInSeconds(now()) >= $window || (!$negotiated && $offered >= $maxOffers);
+        $searchExpired = ($ride->dispatch_started_at ?? $ride->created_at)->diffInSeconds(now()) >= $window || (!$negotiated && $offered >= $maxOffers);
 
         $eligible = $searchExpired ? collect() : $this->driverRepo->findEligibleForRide(
             (float) $ride->pickup_latitude,

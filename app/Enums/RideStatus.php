@@ -5,6 +5,7 @@ namespace App\Enums;
 enum RideStatus: string
 {
     case Pending = 'pending';
+    case Scheduled = 'scheduled';
     case SearchingDriver = 'searching_driver';
     case DriverAssigned = 'driver_assigned';
     case DriverArrived = 'driver_arrived';
