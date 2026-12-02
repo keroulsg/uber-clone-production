@@ -109,4 +109,12 @@ class ScheduledRideTest extends TestCase
         $this->postJson('/api/v1/rides', $this->booking(['scheduled_at' => now()->addHours(9)->toIso8601String()]))
             ->assertStatus(422)->assertJsonPath('error_code', 'TOO_MANY_SCHEDULED');
     }
+
+    public function test_driver_profile_exposes_intercity_opt_in(): void
+    {
+        \Laravel\Sanctum\Sanctum::actingAs($this->driver->user);
+        $this->getJson('/api/v1/driver/profile')->assertOk()->assertJsonPath('data.accepts_intercity', false);
+        $this->postJson('/api/v1/driver/intercity', ['enabled' => true])->assertOk();
+        $this->getJson('/api/v1/driver/profile')->assertJsonPath('data.accepts_intercity', true);
+    }
 }

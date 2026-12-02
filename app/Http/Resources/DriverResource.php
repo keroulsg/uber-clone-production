@@ -18,6 +18,8 @@ class DriverResource extends JsonResource
             'gender' => $this->gender,
             'femaleOnly' => (bool) $this->female_only,
             'isOnline' => $this->is_online,
+            'accepts_intercity' => (bool) $this->accepts_intercity,
+            'acceptsIntercity' => (bool) $this->accepts_intercity,
             'isApproved' => $this->is_approved,
             'isVerified' => $this->is_verified,
             'status' => $this->status,
