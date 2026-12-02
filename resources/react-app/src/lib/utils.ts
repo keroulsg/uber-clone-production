@@ -43,3 +43,10 @@ export function getInitials(name?: string | null): string {
   if (!name) return 'U'
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
 }
+
+export function payLabel(method?: string | null): string {
+  if (!method) return 'N/A'
+  if (method === 'cash') return 'Cash'
+  if (method === 'instapay') return 'InstaPay'
+  return method.replace(/_/g, ' ')
+}

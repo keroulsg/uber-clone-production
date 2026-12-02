@@ -83,3 +83,17 @@ export const getDriverSettlements = (): Promise<ApiResponse<unknown>> =>
 
 export const createDriverSettlement = (data: FormData): Promise<ApiResponse<unknown>> =>
   apiClient.post('/driver/settlements', data, { headers: { 'Content-Type': 'multipart/form-data' } }).then((r) => r.data)
+
+export interface DriverDebt {
+  outstanding: number
+  limit: number
+  warning_threshold: number
+  percent_used: number
+  locked: boolean
+  warning: boolean
+  remaining_before_lock: number
+  platform_instapay_address: string | null
+}
+
+export const getDriverDebt = (): Promise<ApiResponse<DriverDebt>> =>
+  apiClient.get('/driver/debt').then((r) => r.data)

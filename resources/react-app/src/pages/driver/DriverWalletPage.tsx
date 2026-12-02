@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Wallet, DollarSign, TrendingUp, CreditCard, AlertTriangle, ArrowUpDown, Landmark, Upload, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { getDriverWallet, getDriverSettlements, createDriverSettlement } from '@/api/drivers'
+import { getDriverWallet, getDriverSettlements, createDriverSettlement, getDriverDebt } from '@/api/drivers'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -34,7 +34,7 @@ export default function DriverWalletPage() {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [amount, setAmount] = useState('')
-  const [method, setMethod] = useState('')
+  const method = 'instapay'
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -48,6 +48,12 @@ export default function DriverWalletPage() {
     queryFn: () => getDriverSettlements(),
   })
 
+  const { data: debtRes } = useQuery({
+    queryKey: ['driver', 'debt'],
+    queryFn: () => getDriverDebt(),
+  })
+  const debt = debtRes?.data
+
   const createSettlement = useMutation({
     mutationFn: (formData: FormData) => createDriverSettlement(formData),
     onSuccess: () => {
@@ -56,17 +62,19 @@ export default function DriverWalletPage() {
       resetForm()
       queryClient.invalidateQueries({ queryKey: ['driver', 'settlements'] })
       queryClient.invalidateQueries({ queryKey: ['driver', 'wallet'] })
+      queryClient.invalidateQueries({ queryKey: ['driver', 'debt'] })
     },
     onError: (err: any) => {
       toast.error(err?.response?.data?.message || 'Failed to submit settlement')
     },
   })
 
-  const resetForm = () => { setAmount(''); setMethod(''); setReference(''); setNote(''); setFile(null) }
+  const resetForm = () => { setAmount('');  setReference(''); setNote(''); setFile(null) }
 
   const handleSubmit = () => {
-    if (!amount || !method) { toast.error('Amount and method are required'); return }
-    if (method !== 'cash' && !reference) { toast.error('Reference number is required for this method'); return }
+    if (!amount) { toast.error('Enter the amount you transferred'); return }
+    if (!reference.trim()) { toast.error('Enter the InstaPay reference number'); return }
+    if (!file) { toast.error('Attach a screenshot of the transfer receipt'); return }
     const formData = new FormData()
     formData.append('amount', amount)
     formData.append('method', method)
@@ -89,9 +97,24 @@ export default function DriverWalletPage() {
 
       {/* Balance cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Wallet Balance</CardTitle></CardHeader>
-          <CardContent><div className="flex items-center gap-2"><Wallet className="h-5 w-5 text-primary" /><span className="text-2xl font-bold">{formatCurrency(d?.balance ?? 0)}</span></div></CardContent>
+        <Card className={debt?.locked ? 'border-red-300' : debt?.warning ? 'border-amber-300' : ''}>
+          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Company Dues</CardTitle></CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2"><Landmark className="h-5 w-5 text-primary" /><span className="text-2xl font-bold">{formatCurrency(debt?.outstanding ?? 0)}</span></div>
+            {debt && (
+              <>
+                <div className="mt-2 h-2 w-full rounded-full bg-muted overflow-hidden">
+                  <div
+                    className={'h-full ' + (debt.locked ? 'bg-red-500' : debt.warning ? 'bg-amber-500' : 'bg-emerald-500')}
+                    style={{ width: Math.min(100, debt.percent_used) + '%' }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {debt.locked ? 'Locked: pay to receive rides' : `${formatCurrency(debt.remaining_before_lock)} left before lock (limit ${formatCurrency(debt.limit)})`}
+                </p>
+              </>
+            )}
+          </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Today Earnings</CardTitle></CardHeader>
@@ -114,7 +137,6 @@ export default function DriverWalletPage() {
           <CardContent>
             <div className="space-y-3 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Cash Collected</span><span className="font-medium">{formatCurrency(d?.cash_collected ?? 0)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Wallet Earnings</span><span className="font-medium">{formatCurrency(d?.wallet_earnings ?? 0)}</span></div>
               <Separator />
               <div className="flex justify-between font-bold"><span>Total Lifetime Earnings</span><span>{formatCurrency(d?.total_earnings ?? 0)}</span></div>
             </div>
@@ -122,7 +144,7 @@ export default function DriverWalletPage() {
         </Card>
 
         {/* Company Dues */}
-        {debts.outstanding_debt > 0 && (
+        {(debt?.outstanding ?? 0) > 0 && (
           <Card className="border-amber-200 bg-amber-50/50">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -134,7 +156,7 @@ export default function DriverWalletPage() {
               <div className="text-sm space-y-2">
                 <div className="flex justify-between font-bold text-amber-700">
                   <span>You currently owe</span>
-                  <span className="text-lg">{formatCurrency(debts.outstanding_debt)}</span>
+                  <span className="text-lg">{formatCurrency(debt?.outstanding ?? 0)}</span>
                 </div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Unpaid Commission</span><span>{formatCurrency(debts.unpaid_commission)}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Cash Change Liability</span><span>{formatCurrency(debts.cash_change_liability)}</span></div>
@@ -142,7 +164,10 @@ export default function DriverWalletPage() {
                 <div className="flex justify-between"><span className="text-muted-foreground">Today's Commission</span><span>{formatCurrency(debts.today_commission)}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">This Week Commission</span><span>{formatCurrency(debts.weekly_commission)}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">This Month Commission</span><span>{formatCurrency(debts.monthly_commission)}</span></div>
-                <p className="text-xs text-muted-foreground mt-2">Cash rides create commission debt. Wallet rides do not.</p>
+                <p className="text-xs text-muted-foreground mt-2">Each cash or InstaPay ride adds the company commission to your dues. Pay by InstaPay transfer, then upload the receipt here.</p>
+                {debt?.platform_instapay_address && (
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Send to (InstaPay)</span><span className="font-mono font-medium select-all">{debt.platform_instapay_address}</span></div>
+                )}
                 <Button className="w-full mt-2 gap-2" variant="default" onClick={() => setOpen(true)}>
                   <Landmark className="h-4 w-4" />
                   Pay Company Dues
@@ -188,7 +213,7 @@ export default function DriverWalletPage() {
             </div>
           )}
           <p className="text-xs text-muted-foreground mt-3">
-            Online payment gateways will be added later. Current settlement is submitted for admin verification.
+            Each request is checked by an admin against your InstaPay receipt. Your account unlocks automatically once enough is approved.
           </p>
         </CardContent>
       </Card>
@@ -198,29 +223,15 @@ export default function DriverWalletPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Pay Company Dues</DialogTitle>
-            <DialogDescription>Your outstanding debt: {formatCurrency(debts.outstanding_debt ?? 0)}</DialogDescription>
+            <DialogDescription>Outstanding: {formatCurrency(debt?.outstanding ?? 0)}. Transfer by InstaPay{debt?.platform_instapay_address ? ` to ${debt.platform_instapay_address}` : ''}, then enter the reference and attach the receipt. You can pay part of it.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label htmlFor="amount">Amount *</Label>
-              <Input id="amount" type="number" min="0.01" step="0.01" max={debts.outstanding_debt} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
+              <Input id="amount" type="number" min="0.01" step="0.01" max={debt?.outstanding} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="method">Payment Method *</Label>
-              <Select value={method} onValueChange={setMethod}>
-                <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cash">Cash to Admin</SelectItem>
-                  <SelectItem value="instapay">Instapay</SelectItem>
-                  <SelectItem value="vodafone_cash">Vodafone Cash</SelectItem>
-                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="card">Card</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="reference">Reference / Transaction ID {method && method !== 'cash' ? '*' : ''}</Label>
+              <Label htmlFor="reference">InstaPay Reference Number *</Label>
               <Input id="reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Transaction reference" />
             </div>
             <div className="space-y-2">
@@ -228,7 +239,7 @@ export default function DriverWalletPage() {
               <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Any additional info" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="attachment">Receipt Image (optional)</Label>
+              <Label htmlFor="attachment">Receipt Screenshot *</Label>
               <Input id="attachment" type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} />
             </div>
           </div>

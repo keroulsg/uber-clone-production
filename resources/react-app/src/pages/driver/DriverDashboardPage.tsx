@@ -9,7 +9,7 @@ import { useDriverStore } from '@/stores/driverStore'
 import { useRideStore } from '@/stores/rideStore'
 import { useToggleOnlineStatus, useDriverProfile, useEarnings, usePerformance } from '@/hooks/useDrivers'
 import { usePendingRides, useAcceptRide, useRejectRide, useStartRide, useCompleteRide, useDriverCurrentRide } from '@/hooks/useDriverRides'
-import { formatCurrency, formatDistance, formatDuration, formatDate } from '@/lib/utils'
+import { formatCurrency, formatDistance, formatDuration, formatDate, payLabel } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
@@ -234,7 +234,7 @@ export default function DriverDashboardPage() {
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground font-mono">#{ride.bookingId}</span>
                         <Badge variant={ride.paymentMethod === 'cash' ? 'outline' : 'secondary'} className="text-[10px]">
-                          {ride.paymentMethod === 'wallet' ? 'Wallet' : ride.paymentMethod === 'cash' ? 'Cash' : ride.paymentMethod ?? 'N/A'}
+                          {payLabel(ride.paymentMethod)}
                         </Badge>
                         {ride.vehicleType && (
                           <Badge variant="outline" className="text-[10px]">{ride.vehicleType.name}</Badge>
@@ -393,7 +393,7 @@ export default function DriverDashboardPage() {
                         <div className="flex items-center gap-1">
                           {ride.paymentMethod && (
                             <Badge variant="outline" className="text-[10px] px-1 py-0">
-                              {ride.paymentMethod === 'wallet' ? 'Wallet' : ride.paymentMethod === 'cash' ? 'Cash' : ride.paymentMethod}
+                              {payLabel(ride.paymentMethod)}
                             </Badge>
                           )}
                           {(ride as any).driverAmount != null && Number((ride as any).driverAmount) > 0 && (

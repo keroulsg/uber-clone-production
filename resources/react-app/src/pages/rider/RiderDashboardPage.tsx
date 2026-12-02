@@ -7,7 +7,6 @@ import {
 } from 'lucide-react'
 import { useCreateRide, useEstimateFare } from '@/hooks/useRides'
 import { useVehicleTypes } from '@/hooks/useVehicles'
-import { useWallet } from '@/hooks/usePayments'
 import { useAuthStore } from '@/stores/authStore'
 import { useCreateSavedPlace, useSavedPlaces } from '@/hooks/useSavedPlaces'
 import { formatCurrency } from '@/lib/utils'
@@ -29,7 +28,7 @@ import { Map } from '@/components/common/Map'
 import { PageHeader } from '@/components/common/PageHeader'
 import { cn } from '@/lib/utils'
 import { MapService } from '@/maps/MapService'
-import type { VehicleType, FareBreakdown, Wallet as WalletType, RoutePoint, SavedPlace } from '@/types'
+import type { VehicleType, FareBreakdown, RoutePoint, SavedPlace } from '@/types'
 
 const vehicleIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   car: Car,
@@ -39,8 +38,8 @@ const vehicleIcons: Record<string, React.ComponentType<{ className?: string }>> 
 const DEFAULT_CENTER = { lat: 30.0444, lng: 31.2357 }
 
 const PAYMENT_METHODS = [
-  { value: 'wallet', label: 'Wallet', icon: Wallet, desc: 'Pay from wallet balance' },
-  { value: 'cash', label: 'Cash', icon: DollarSign, desc: 'Pay with cash' },
+  { value: 'cash', label: 'Cash', icon: DollarSign, desc: 'Pay the driver in cash' },
+  { value: 'instapay', label: 'InstaPay', icon: Wallet, desc: 'Pay the driver by InstaPay transfer' },
 ] as const
 
 export default function RiderDashboardPage() {
@@ -50,9 +49,6 @@ export default function RiderDashboardPage() {
   const estimateFare = useEstimateFare()
   const { data: vehicleTypesData, isLoading: vehicleTypesLoading } = useVehicleTypes()
   const user = useAuthStore((s) => s.user)
-  const { data: walletData } = useWallet()
-
-  const wallet = walletData?.data as WalletType | undefined
   const vehicleTypes = ((vehicleTypesData?.data ?? []) as VehicleType[]).filter((vt) => vt.is_active)
 
   const { data: savedPlacesData, isLoading: savedPlacesLoading } = useSavedPlaces()
@@ -65,7 +61,7 @@ export default function RiderDashboardPage() {
   const [destLat, setDestLat] = useState<number | null>(null)
   const [destLng, setDestLng] = useState<number | null>(null)
   const [selectedVehicleType, setSelectedVehicleType] = useState<string | null>(null)
-  const [paymentMethod, setPaymentMethod] = useState<string>('wallet')
+  const [paymentMethod, setPaymentMethod] = useState<string>('cash')
   const [isLocating, setIsLocating] = useState(false)
   const [geoDenied, setGeoDenied] = useState(false)
   const [femaleDriverPreferred, setFemaleDriverPreferred] = useState(false)
@@ -281,16 +277,6 @@ export default function RiderDashboardPage() {
   const handleRequestRide = () => {
     if (!canRequest || !pickupLat || !pickupLng || !destLat || !destLng || !selectedVehicleType) return
 
-    // Insufficient balance check
-    if (paymentMethod === 'wallet' && fareEstimate) {
-      const balance = wallet?.balance ?? 0
-      const estimate = fareEstimate.fare
-      if (balance < estimate) {
-        toast.error(`Insufficient balance. You need ${formatCurrency(estimate)} but your wallet balance is only ${formatCurrency(balance)}. Please top up or pay with cash.`)
-        return
-      }
-    }
-
     createRide.mutate(
       {
         pickup: { address: pickupAddress, lat: pickupLat, lng: pickupLng },
@@ -358,23 +344,6 @@ export default function RiderDashboardPage() {
   return (
     <div className="space-y-6 pb-24">
       <PageHeader title="Book a Ride" description="Set your pickup and destination to get started" />
-
-      <Card className="bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20">
-        <CardContent className="p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
-              <Wallet className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Wallet Balance</p>
-              <p className="text-xl font-bold">{formatCurrency(wallet?.balance ?? 0)}</p>
-            </div>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => navigate('/rider/wallet')}>
-            Add Funds
-          </Button>
-        </CardContent>
-      </Card>
 
       {geoDenied && !pickupLat && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">

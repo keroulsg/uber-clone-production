@@ -53,7 +53,6 @@ import DriverSupportPage from './pages/driver/DriverSupportPage'
 import RiderDashboardPage from './pages/rider/RiderDashboardPage'
 import RiderCurrentRidePage from './pages/rider/RiderCurrentRidePage'
 import RiderRideHistoryPage from './pages/rider/RiderRideHistoryPage'
-import RiderWalletPage from './pages/rider/RiderWalletPage'
 import RiderPaymentsPage from './pages/rider/RiderPaymentsPage'
 import RiderFavoritesPage from './pages/rider/RiderFavoritesPage'
 import RiderProfilePage from './pages/rider/RiderProfilePage'
@@ -174,7 +173,7 @@ export default function App() {
         <Route index element={<RiderDashboardPage />} />
         <Route path="current-ride" element={<RiderCurrentRidePage />} />
         <Route path="history" element={<RiderRideHistoryPage />} />
-        <Route path="wallet" element={<RiderWalletPage />} />
+        <Route path="wallet" element={<Navigate to="/rider" replace />} />
         <Route path="payments" element={<RiderPaymentsPage />} />
         <Route path="favorites" element={<RiderFavoritesPage />} />
         <Route path="profile" element={<RiderProfilePage />} />

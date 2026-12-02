@@ -24,6 +24,7 @@ import { NotificationBell } from '@/components/common/NotificationBell'
 import { stopAllSoundLoops } from '@/lib/notificationSound'
 import { useUnreadCount, useMarkAllAsRead, useMarkAsRead, useNotifications } from '@/hooks/useNotifications'
 import { queryClient } from '@/lib/queryClient'
+import { DriverDebtBanner } from '@/components/common/DriverDebtBanner'
 
 const navItems = [
   { icon: Navigation, label: 'Current Ride', href: '/driver/current-ride' },
@@ -203,6 +204,7 @@ export function DriverLayout() {
         </header>
 
         <main className="p-6">
+          <DriverDebtBanner />
           <Outlet />
         </main>
       </div>

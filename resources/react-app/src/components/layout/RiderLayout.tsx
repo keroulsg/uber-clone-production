@@ -24,7 +24,6 @@ const navItems = [
   { icon: Car, label: 'Book Ride', href: '/rider' },
   { icon: Navigation, label: 'Current Ride', href: '/rider/current-ride' },
   { icon: History, label: 'Ride History', href: '/rider/history' },
-  { icon: Wallet, label: 'Wallet', href: '/rider/wallet' },
   { icon: CreditCard, label: 'Payments', href: '/rider/payments' },
   { icon: Heart, label: 'Favorites', href: '/rider/favorites' },
   { icon: Star, label: 'Ratings', href: '/rider/ratings' },

@@ -9,7 +9,7 @@ import {
 import { useCurrentRide, useCancelRide, useAcceptAnyDriver, useRecentCompletedPendingRating, useDismissCompleted } from '@/hooks/useRides'
 import { useRideStore } from '@/stores/rideStore'
 import { useDriverTracking } from '@/hooks/useDriverTracking'
-import { formatCurrency, formatDuration, formatDistance } from '@/lib/utils'
+import { formatCurrency, formatDuration, formatDistance, payLabel } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -325,7 +325,7 @@ export default function RiderCurrentRidePage() {
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Payment Method</span>
-                <span className="font-medium capitalize">{cr.paymentMethod === 'wallet' ? 'Wallet' : cr.paymentMethod === 'cash' ? 'Cash' : cr.paymentMethod ?? 'N/A'}</span>
+                <span className="font-medium capitalize">{payLabel(cr.paymentMethod) ?? 'N/A'}</span>
               </div>
               {cr.actualDistance != null && (
                 <div className="flex items-center justify-between text-sm">
@@ -538,7 +538,7 @@ export default function RiderCurrentRidePage() {
               )}
               {currentRide.paymentMethod && (
                 <p className="text-xs text-muted-foreground">
-                  Paying with {currentRide.paymentMethod === 'wallet' ? 'Wallet' : currentRide.paymentMethod === 'cash' ? 'Cash' : currentRide.paymentMethod}
+                  Paying with {payLabel(currentRide.paymentMethod)}
                 </p>
               )}
             </div>
@@ -666,7 +666,7 @@ export default function RiderCurrentRidePage() {
               )}
             </div>
             <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-              <span>Payment: {currentRide.paymentMethod === 'wallet' ? 'Wallet' : currentRide.paymentMethod === 'cash' ? 'Cash' : currentRide.paymentMethod ?? 'N/A'}</span>
+              <span>Payment: {payLabel(currentRide.paymentMethod) ?? 'N/A'}</span>
               <span>Fare: {formatCurrency(currentRide.estimatedFare)}</span>
             </div>
           </CardContent>
@@ -695,7 +695,7 @@ export default function RiderCurrentRidePage() {
               )}
             </div>
             <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-              <span>Payment: {currentRide.paymentMethod === 'wallet' ? 'Wallet' : currentRide.paymentMethod === 'cash' ? 'Cash' : currentRide.paymentMethod ?? 'N/A'}</span>
+              <span>Payment: {payLabel(currentRide.paymentMethod) ?? 'N/A'}</span>
               <span>Fare: {formatCurrency(currentRide.estimatedFare)}</span>
             </div>
             {rideVehicle && (
@@ -727,7 +727,7 @@ export default function RiderCurrentRidePage() {
             </div>
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Payment Method</span>
-              <span className="font-medium capitalize">{currentRide.paymentMethod === 'wallet' ? 'Wallet' : currentRide.paymentMethod === 'cash' ? 'Cash' : currentRide.paymentMethod ?? 'N/A'}</span>
+              <span className="font-medium capitalize">{payLabel(currentRide.paymentMethod) ?? 'N/A'}</span>
             </div>
             {currentRide.actualDistance != null && (
               <div className="flex items-center justify-between text-sm">
