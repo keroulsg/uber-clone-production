@@ -34,10 +34,10 @@ class DriverService
         if (!$driver) {
             return false;
         }
-        return $driver->update([
-            'latitude' => $dto->latitude,
-            'longitude' => $dto->longitude,
-        ]);
+        app(\App\Services\Location\DriverLocationService::class)
+            ->update($driver, (float) $dto->latitude, (float) $dto->longitude);
+
+        return true;
     }
 
     public function toggleOnline(int $userId): ?bool
@@ -47,6 +47,9 @@ class DriverService
             return null;
         }
         $driver->update(['is_online' => !$driver->is_online]);
+        if (!$driver->fresh()->is_online) {
+            app(\App\Services\Location\DriverLocationService::class)->forget($driver->id);
+        }
         return $driver->fresh()->is_online;
     }
 }

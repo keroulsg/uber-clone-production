@@ -423,12 +423,14 @@ class RideController extends Controller
             ]);
         }
 
+        $pos = app(\App\Services\Location\DriverLocationService::class)->position($driver->id);
+
         return response()->json([
             'success' => true,
             'data' => [
-                'latitude' => $driver->latitude ? (float) $driver->latitude : null,
-                'longitude' => $driver->longitude ? (float) $driver->longitude : null,
-                'bearing' => 0,
+                'latitude' => $pos['lat'] ?? null,
+                'longitude' => $pos['lng'] ?? null,
+                'bearing' => $pos['heading'] ?? 0,
             ],
         ]);
     }

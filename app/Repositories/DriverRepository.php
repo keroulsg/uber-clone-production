@@ -48,19 +48,29 @@ class DriverRepository
         ])->pluck('driver_id')->filter()->toArray();
 
         $radiusKm = (float) config('dispatch.search_radius_km', 50);
-        $latDelta = $radiusKm / 111.32;
-        $lngDelta = $radiusKm / (111.32 * cos(deg2rad($pickupLat)));
+        $locations = app(\App\Services\Location\DriverLocationService::class);
 
-        $drivers = Driver::online()
+        $query = Driver::online()
             ->where('is_approved', true)
             ->where('status', 'approved')
             ->whereHas('user', fn($q) => $q->where('is_active', true))
-            ->whereHas('vehicles', fn($q) => $q->where('vehicle_type_id', $vehicleTypeId)->where('is_active', true)->where('status', 'active'))
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
-            ->whereBetween('latitude', [$pickupLat - $latDelta, $pickupLat + $latDelta])
-            ->whereBetween('longitude', [$pickupLng - $lngDelta, $pickupLng + $lngDelta])
-            ->get()
+            ->whereHas('vehicles', fn($q) => $q->where('vehicle_type_id', $vehicleTypeId)->where('is_active', true)->where('status', 'active'));
+
+        $distances = null;
+        if ($locations->usesRedis()) {
+            // Redis geo index: candidates come back nearest first, no row scan
+            $distances = $locations->nearbyIds($pickupLat, $pickupLng, $radiusKm);
+            $query->whereIn('id', array_keys($distances) ?: [0]);
+        } else {
+            $latDelta = $radiusKm / 111.32;
+            $lngDelta = $radiusKm / (111.32 * cos(deg2rad($pickupLat)));
+            $query->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->whereBetween('latitude', [$pickupLat - $latDelta, $pickupLat + $latDelta])
+                ->whereBetween('longitude', [$pickupLng - $lngDelta, $pickupLng + $lngDelta]);
+        }
+
+        $drivers = $query->get()
             ->reject(fn(Driver $d) => in_array($d->id, $activeRideDriverIds))
             ->reject(fn(Driver $d) => $d->debt_locked_at !== null || app(\App\Services\DriverDebtService::class)->isLocked($d->id));
 
@@ -72,7 +82,7 @@ class DriverRepository
             $drivers = $drivers->reject(fn(Driver $d) => in_array($d->id, $excludedDriverIds));
         }
 
-        return $drivers->sortBy(fn(Driver $d) => $this->haversine($pickupLat, $pickupLng, $d->latitude, $d->longitude))->values();
+        return $drivers->sortBy(fn(Driver $d) => $distances[$d->id] ?? $this->haversine($pickupLat, $pickupLng, $d->latitude, $d->longitude))->values();
     }
 
     private function haversine(float $lat1, float $lng1, float $lat2, float $lng2): float
