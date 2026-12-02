@@ -23,6 +23,7 @@ use App\Services\FareCalculationService;
 use App\Services\NegotiationService;
 use App\Services\PaymentService;
 use App\Services\RideService;
+use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -144,7 +145,7 @@ class DriverRideController extends Controller
                 'data' => ['ride_id' => $ride->id, 'driver_id' => $driver->id, 'message' => 'A driver has accepted your ride.'],
             ]);
 
-            event(new RideAccepted($ride));
+            Realtime::emit(new RideAccepted($ride));
 
             return response()->json([
                 'success' => true,

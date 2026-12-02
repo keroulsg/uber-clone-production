@@ -5,16 +5,14 @@ namespace App\Events;
 use App\Models\Driver;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /** Live position for the rider during a trip, pushed over WebSocket (Reverb). */
-class DriverLocationUpdated implements ShouldBroadcast
+class DriverLocationUpdated implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
-
-    public string $queue = 'broadcasts';
 
     public function __construct(
         public Driver $driver,

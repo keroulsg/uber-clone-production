@@ -11,6 +11,7 @@ use App\Models\Ride;
 use App\Models\RideBid;
 use App\Models\RideDriverOffer;
 use App\Models\User;
+use App\Support\Realtime;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -86,7 +87,7 @@ class NegotiationService
             return $bid;
         });
 
-        event(new RideBidReceived($bid));
+        Realtime::emit(new RideBidReceived($bid));
 
         return $bid;
     }
@@ -136,7 +137,7 @@ class NegotiationService
             'notifiable_id' => $ride->driver?->user_id,
             'data' => ['ride_id' => $ride->id, 'amount' => (float) $ride->agreed_fare, 'message' => 'The rider picked your offer.'],
         ]);
-        event(new RideAccepted($ride));
+        Realtime::emit(new RideAccepted($ride));
 
         return $ride;
     }

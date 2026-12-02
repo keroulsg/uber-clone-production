@@ -6,6 +6,7 @@ use App\Events\MessageSent;
 use App\Http\Controllers\Controller;
 use App\Models\ChatMessage;
 use App\Models\Ride;
+use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -69,7 +70,7 @@ class ChatController extends Controller
             'message' => $validated['message'],
         ]);
 
-        broadcast(new MessageSent($message->load('user')));
+        Realtime::emit(new MessageSent($message->load('user')));
 
         return response()->json([
             'success' => true,

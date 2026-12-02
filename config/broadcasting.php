@@ -17,7 +17,7 @@ return [
                 'scheme' => env('REVERB_SCHEME', 'https'),
                 'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
             ],
-            'client_options' => [],
+            'client_options' => ['timeout' => (float) env('BROADCAST_TIMEOUT', 2), 'connect_timeout' => 1],
         ],
         'pusher' => [
             'driver' => 'pusher',

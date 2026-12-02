@@ -24,3 +24,30 @@ Rule: SQL holds what must be kept and audited (trips, payments, the double-entry
 
 ## Testing Redis
 The Redis tests (`RedisDriverLocationTest`) are skipped when no Redis is reachable. In CI add a Redis service (`redis:7`, port 6379) and set `LOCATION_STORE=redis` for that job. They run against a real Redis. They were skipped in the sandbox this work was done in (no Redis available), so the Redis paths are verified by the earlier live run only, not by this pass.
+
+## Latency fix (measured)
+
+Cause of the slow stages on a phone test:
+1. Every broadcast event was queued (`ShouldBroadcast`) on the database queue, and the worker sleeps 3 seconds between polls when idle.
+2. The driver location event sat on a queue named `broadcasts`, which the documented worker (`--queue=dispatch,default`) never reads. It was never delivered.
+3. `BROADCAST_CONNECTION=log` in `.env.example`: no push at all unless the user edited it.
+4. The first ride offer waited for a worker poll.
+
+Fix: all ride-stage events are `ShouldBroadcastNow` and go through `App\Support\Realtime::emit()`, which sends after the database commit and never fails the request if the websocket server is down (logged instead). The first offer is dispatched after the booking response in the same process (`DISPATCH_AFTER_RESPONSE`, default on). Location pushes are throttled to one per second per driver (`LOCATION_BROADCAST_INTERVAL`).
+
+Measured on one machine, local Reverb, SQLite, database queue, one rider and one driver, milliseconds from sending the request to the other side receiving the push:
+
+| Stage | Before | After |
+|---|---|---|
+| Rider books, driver gets the offer | 1901 | 134 |
+| Driver accepts, rider notified | 2714 | 42 |
+| Driver location, rider map | never delivered | 47 |
+| Driver arrived, rider notified | 1776 | 50 |
+| Trip started, rider notified | 3062 | 57 |
+| Trip completed, rider notified | 3033 | 74 |
+
+Single runs, not averaged, loopback network. On a phone over Wi-Fi or mobile data add the network round trip. Not measured: the Flutter apps' own websocket handling, mobile networks, Redis queue, production Reverb behind TLS.
+
+## Place search (destination autocomplete)
+
+`GET /api/v1/places/search` and `GET /api/v1/places/reverse` (see docs/openapi.yaml). Data comes from a Photon server (OpenStreetMap), no key, configured in `config/places.php`. The public Photon server (photon.komoot.io) is fair-use: fine for development and early use, but for real traffic self-host Photon (or any Photon-compatible server) and set `PLACES_BASE_URL`. Results are cached (10 minutes for search, 1 day for reverse). Measured here: about 0.8 s for an uncached search, about 0.13 s cached, from a sandbox, so the apps should debounce typing (about 300 ms) and cancel stale requests. Coverage of Egyptian addresses and shop names in OpenStreetMap is uneven; the quality was not judged against Google Places.

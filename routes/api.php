@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\IntercityTripController;
 use App\Http\Controllers\Api\LoyaltyController;
 use App\Http\Controllers\Api\Notification\NotificationController;
 use App\Http\Controllers\Api\Payment\PaymentController;
+use App\Http\Controllers\Api\PlacesController;
 use App\Http\Controllers\Api\Rating\RatingController;
 use App\Http\Controllers\Api\ReferralController;
 use App\Http\Controllers\Api\Report\ReportController;
@@ -168,6 +169,10 @@ Route::prefix('v1')->group(function () {
         Route::get('recurring-rides', [RecurringRideController::class, 'index']);
         Route::post('recurring-rides', [RecurringRideController::class, 'store'])->middleware('role_or_profile:rider,App\Models\Rider');
         Route::delete('recurring-rides/{id}', [RecurringRideController::class, 'destroy']);
+
+        // Place search (autocomplete) and reverse geocoding
+        Route::get('places/search', [PlacesController::class, 'search'])->middleware('throttle:60,1,places');
+        Route::get('places/reverse', [PlacesController::class, 'reverse'])->middleware('throttle:30,1,places-reverse');
 
         // Saved Places
         Route::prefix('saved-places')->group(function () {

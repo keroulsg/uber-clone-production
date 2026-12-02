@@ -38,6 +38,7 @@ use App\Services\Location\DriverLocationService;
 use App\Services\NegotiationService;
 use App\Services\RideService;
 use App\Services\ServiceAreaService;
+use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -255,11 +256,15 @@ class RideController extends Controller
         if (config('queue.default') === 'sync') {
             $offer = $this->rideService->dispatchRide($ride);
         } else {
-            DispatchRide::dispatch($ride->id)->afterCommit();
+            // After the response is sent, in this same process: the first offer does not wait for a worker poll.
+            // The delayed follow-ups (offer expiry, retries) still run on the queue worker.
+            config('dispatch.after_response', true)
+                ? DispatchRide::dispatchAfterResponse($ride->id)
+                : DispatchRide::dispatch($ride->id)->afterCommit();
         }
 
         // Broadcast ride requested event
-        event(new RideRequested($ride));
+        Realtime::emit(new RideRequested($ride));
 
         // Create ride requested notification for rider
         Notification::create([
@@ -350,9 +355,13 @@ class RideController extends Controller
         if (config('queue.default') === 'sync') {
             $offer = $this->rideService->dispatchRide($ride);
         } else {
-            DispatchRide::dispatch($ride->id)->afterCommit();
+            // After the response is sent, in this same process: the first offer does not wait for a worker poll.
+            // The delayed follow-ups (offer expiry, retries) still run on the queue worker.
+            config('dispatch.after_response', true)
+                ? DispatchRide::dispatchAfterResponse($ride->id)
+                : DispatchRide::dispatch($ride->id)->afterCommit();
         }
-        event(new RideRequested($ride));
+        Realtime::emit(new RideRequested($ride));
 
         $responseData = [
             'success' => true,
@@ -702,7 +711,7 @@ class RideController extends Controller
 
             $responseData = new RideResource($ride->fresh()->load('driver.user', 'vehicleType'));
 
-            event(new RideCancelled($ride));
+            Realtime::emit(new RideCancelled($ride));
 
             return response()->json([
                 'success' => true,

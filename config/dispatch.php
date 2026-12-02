@@ -14,4 +14,7 @@ return [
     'search_radius_km' => (float) env('DISPATCH_RADIUS_KM', 50),
 
     'queue' => env('DISPATCH_QUEUE', 'dispatch'),
+
+    // Send the first offer right after the booking response instead of waiting for the queue worker to pick it up.
+    'after_response' => (bool) env('DISPATCH_AFTER_RESPONSE', true),
 ];

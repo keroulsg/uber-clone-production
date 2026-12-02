@@ -19,6 +19,7 @@ use App\Models\Vehicle;
 use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
 use App\Services\Loyalty\LoyaltyService;
+use App\Support\Realtime;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -133,7 +134,7 @@ class RideService
         }
 
         ExpireRideOffer::dispatch($offer->id)->delay(now()->addSeconds((int) config('dispatch.offer_ttl_seconds', 60)));
-        event(new RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
+        Realtime::emit(new RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
 
         Log::info('Offer sent to driver', ['ride_id' => $ride->id, 'driver_id' => $driver->id]);
 
@@ -163,7 +164,7 @@ class RideService
             }
 
             ExpireRideOffer::dispatch($offer->id)->delay(now()->addSeconds($this->offerTtl($ride)));
-            event(new RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
+            Realtime::emit(new RideOfferedToDriver($driver->id, $ride, $this->offerTtl($ride)));
         }
 
         return $first;
@@ -262,7 +263,7 @@ class RideService
             'data' => ['ride_id' => $ride->id, 'message' => 'Your driver has arrived.'],
         ]);
 
-        event(new DriverArrived($ride));
+        Realtime::emit(new DriverArrived($ride));
 
         return $ride->fresh();
     }
@@ -291,7 +292,7 @@ class RideService
             'data' => ['ride_id' => $ride->id, 'message' => 'Your ride has started.'],
         ]);
 
-        event(new RideStarted($ride));
+        Realtime::emit(new RideStarted($ride));
 
         return $ride->fresh();
     }
@@ -350,7 +351,7 @@ class RideService
                 ]);
             }
 
-            event(new RideCompleted($lockedRide));
+            Realtime::emit(new RideCompleted($lockedRide));
 
             return $lockedRide->fresh();
         });

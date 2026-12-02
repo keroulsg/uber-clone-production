@@ -8,12 +8,12 @@ use App\Models\Rider;
 use App\Services\EtaService;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /** A ride request reached this driver. Channel private-driver.{driverId}, event ride.offer. */
-class RideOfferedToDriver implements ShouldBroadcast
+class RideOfferedToDriver implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

@@ -8,6 +8,7 @@ use App\Jobs\DispatchRide;
 use App\Models\Ride;
 use App\Models\RideStatusHistory;
 use App\Services\RideService;
+use App\Support\Realtime;
 use Illuminate\Console\Command;
 
 class ReleaseScheduledRides extends Command
@@ -36,7 +37,7 @@ class ReleaseScheduledRides extends Command
                 } else {
                     DispatchRide::dispatch($id);
                 }
-                event(new RideRequested($ride));
+                Realtime::emit(new RideRequested($ride));
                 $released++;
             });
 

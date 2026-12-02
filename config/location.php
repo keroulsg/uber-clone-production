@@ -13,5 +13,5 @@ return [
     'db_write_interval_seconds' => (int) env('LOCATION_DB_WRITE_INTERVAL', 60),
 
     // Live broadcast to the rider at most this often per driver.
-    'broadcast_interval_seconds' => (int) env('LOCATION_BROADCAST_INTERVAL', 2),
+    'broadcast_interval_seconds' => (int) env('LOCATION_BROADCAST_INTERVAL', 1),
 ];

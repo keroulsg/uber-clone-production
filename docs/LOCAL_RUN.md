@@ -77,7 +77,7 @@ php artisan serve --host=0.0.0.0 --port=8000
 `--host=0.0.0.0` is what lets your phone reach it. Without it only your PC can.
 
 ```
-php artisan queue:work --queue=dispatch,default --tries=1
+php artisan queue:work --queue=dispatch,default --tries=1 --sleep=1
 ```
 This is the worker that sends ride offers to drivers. Without it a booked ride just sits at "searching".
 The `--queue=dispatch,default` part matters: dispatch jobs run on the `dispatch` queue.
@@ -89,10 +89,11 @@ Only needed to test scheduled rides. It releases them to drivers about 10 minute
 
 Check it works from the PC: open http://localhost:8000/up in a browser.
 
-## 6. Realtime (optional)
+## 6. Realtime (needed for instant ride updates)
 
-Without this the apps must refresh or poll to see driver offers and ride status.
-With `BROADCAST_CONNECTION=log` (the default) nothing is pushed live.
+`.env.example` now ships with `BROADCAST_CONNECTION=reverb` and the local keys below. Start the websocket server (below) or the apps will see offers and status changes late.
+If an old `.env` still says `BROADCAST_CONNECTION=log`, nothing is pushed live.
+Pushes are sent inside the request (no queue), so they arrive in tens of milliseconds. `--sleep=1` on the worker only affects delayed jobs (offer expiry, retries).
 
 In `.env`, change the existing `BROADCAST_CONNECTION=log` line to `reverb` (edit it, do not add a second line), and add:
 ```

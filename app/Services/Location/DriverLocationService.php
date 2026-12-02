@@ -5,6 +5,7 @@ namespace App\Services\Location;
 use App\Events\DriverLocationUpdated;
 use App\Models\Driver;
 use App\Models\Ride;
+use App\Support\Realtime;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 
@@ -128,7 +129,7 @@ class DriverLocationService
             ->value('id');
 
         if ($ride) {
-            event(new DriverLocationUpdated($driver, $lat, $lng, $heading, (int) $ride));
+            Realtime::emit(new DriverLocationUpdated($driver, $lat, $lng, $heading, (int) $ride));
         }
     }
 }
