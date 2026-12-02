@@ -20,7 +20,6 @@ class RideService
         private RideRepository $rideRepo,
         private FareCalculationService $fareCalc,
         private PaymentService $paymentService,
-        private DriverMatchingService $matchingService,
         private DriverRepository $driverRepo,
     ) {}
 
@@ -34,65 +33,122 @@ class RideService
             'created_at' => now(),
         ]);
 
-        $this->matchingService->findAndNotifyDrivers($ride);
+        $this->dispatchRide($ride);
 
         return $ride->fresh();
     }
 
+    /**
+     * The single dispatch path. Offers the ride to the nearest eligible driver who has not
+     * already rejected or let an offer expire. A queued job expires the offer after the TTL
+     * and calls this again. When nobody is eligible it retries until the search window ends,
+     * then cancels the ride.
+     */
+    public function dispatchRide(Ride $ride): ?RideDriverOffer
+    {
+        $ride = Ride::find($ride->id);
+        if (!$ride || $ride->status !== RideStatus::SearchingDriver) {
+            return null;
+        }
+
+        if (RideDriverOffer::where('ride_id', $ride->id)->where('status', 'pending')->exists()) {
+            return null; // someone is already deciding
+        }
+
+        $window = (int) config('dispatch.search_window_seconds', 300);
+        $maxOffers = (int) config('dispatch.max_offers_per_ride', 10);
+        $offered = RideDriverOffer::where('ride_id', $ride->id)->count();
+        $searchExpired = $ride->created_at->diffInSeconds(now()) >= $window || $offered >= $maxOffers;
+
+        $eligible = $searchExpired ? collect() : $this->driverRepo->findEligibleForRide(
+            (float) $ride->pickup_latitude,
+            (float) $ride->pickup_longitude,
+            (int) $ride->vehicle_type_id,
+            $ride->id,
+        );
+
+        if ($eligible->isEmpty()) {
+            if ($searchExpired) {
+                $this->cancelUnmatched($ride);
+            } else {
+                Log::info('No eligible drivers for ride, will retry', ['ride_id' => $ride->id]);
+                // A sync queue runs delayed jobs at once, which would loop forever: only retry on real queues
+                if (config('queue.default') !== 'sync') {
+                    \App\Jobs\DispatchRide::dispatch($ride->id)->delay(now()->addSeconds((int) config('dispatch.retry_interval_seconds', 15)));
+                }
+            }
+
+            return null;
+        }
+
+        $driver = $eligible->first();
+        $offer = RideDriverOffer::create([
+            'ride_id' => $ride->id,
+            'driver_id' => $driver->id,
+            'status' => 'pending',
+        ]);
+
+        if ($driver->user_id) {
+            Notification::create([
+                'type' => 'new_ride_request',
+                'notifiable_type' => \App\Models\User::class,
+                'notifiable_id' => $driver->user_id,
+                'data' => [
+                    'ride_id' => $ride->id,
+                    'pickup_address' => $ride->pickup_address,
+                    'message' => 'New ride request near ' . $ride->pickup_address,
+                ],
+            ]);
+        }
+
+        \App\Jobs\ExpireRideOffer::dispatch($offer->id)->delay(now()->addSeconds((int) config('dispatch.offer_ttl_seconds', 60)));
+
+        Log::info('Offer sent to driver', ['ride_id' => $ride->id, 'driver_id' => $driver->id]);
+
+        return $offer;
+    }
+
+    private function cancelUnmatched(Ride $ride): void
+    {
+        try {
+            $this->cancelRide($ride->id, 'No drivers available', 'system');
+        } catch (\RuntimeException $e) {
+            // already moved on
+        }
+    }
+
+    /** Expire stale offers for this ride, then offer to the next driver. */
     public function processDriverOffers(Ride $ride): void
     {
         if ($ride->status !== RideStatus::SearchingDriver) {
             return;
         }
 
-        $latestOffer = RideDriverOffer::where('ride_id', $ride->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
+        RideDriverOffer::where('ride_id', $ride->id)->where('status', 'pending')
+            ->where('created_at', '<=', now()->subSeconds((int) config('dispatch.offer_ttl_seconds', 60)))
+            ->update(['status' => 'expired']);
 
-        if ($latestOffer) {
-            $offerAge = now()->diffInSeconds($latestOffer->created_at);
-            if ($offerAge < 60) {
-                return;
-            }
-            $latestOffer->update(['status' => 'expired']);
-            Log::info('Offer expired for driver', [
-                'ride_id' => $ride->id,
-                'driver_id' => $latestOffer->driver_id,
-            ]);
-        }
-
-        if (!RideDriverOffer::where('ride_id', $ride->id)->where('status', 'pending')->exists()) {
-            $this->assignToNextDriver($ride);
-        }
+        $this->dispatchRide($ride);
     }
 
-    private function assignToNextDriver(Ride $ride): void
+    /** A driver takes the ride. Caller holds the ride lock when it needs one. */
+    public function acceptRide(Ride $ride, int $driverId): Ride
     {
-        $eligibleDrivers = $this->driverRepo->findEligibleForRide(
-            $ride->pickup_latitude,
-            $ride->pickup_longitude,
-            $ride->vehicle_type_id,
-            $ride->id,
-        );
+        RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', $driverId)->update(['status' => 'accepted']);
+        RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', '!=', $driverId)->update(['status' => 'rejected']);
 
-        if ($eligibleDrivers->isEmpty()) {
-            Log::info('No eligible drivers for ride', ['ride_id' => $ride->id]);
-            return;
-        }
-
-        $nearest = $eligibleDrivers->first();
-
-        RideDriverOffer::create([
-            'ride_id' => $ride->id,
-            'driver_id' => $nearest->id,
-            'status' => 'pending',
+        $ride->update([
+            'driver_id' => $driverId,
+            'status' => RideStatus::DriverAssigned,
         ]);
 
-        Log::info('Offer reassigned to next driver', [
+        RideStatusHistory::create([
             'ride_id' => $ride->id,
-            'driver_id' => $nearest->id,
+            'status' => RideStatus::DriverAssigned->value,
+            'created_at' => now(),
         ]);
+
+        return $ride->fresh();
     }
 
     public function driverArrived(int $rideId): Ride

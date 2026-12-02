@@ -47,7 +47,7 @@ class DriverRepository
             RideStatus::RideStarted,
         ])->pluck('driver_id')->filter()->toArray();
 
-        $radiusKm = 50;
+        $radiusKm = (float) config('dispatch.search_radius_km', 50);
         $latDelta = $radiusKm / 111.32;
         $lngDelta = $radiusKm / (111.32 * cos(deg2rad($pickupLat)));
 

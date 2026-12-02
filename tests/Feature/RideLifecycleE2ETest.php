@@ -19,7 +19,6 @@ use App\Services\FareCalculationService;
 use App\Services\PaymentService;
 use App\Services\DriverDebtService;
 use App\Services\RideService;
-use App\Services\DriverMatchingService;
 use App\Repositories\WalletRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -34,7 +33,6 @@ class RideLifecycleE2ETest extends TestCase
     protected VehicleType $vehicleType;
     protected Vehicle $vehicle;
     protected RideService $rideService;
-    protected DriverMatchingService $matchingService;
     protected PaymentService $paymentService;
     protected DriverDebtService $debtService;
     protected WalletRepository $walletRepo;
@@ -44,7 +42,6 @@ class RideLifecycleE2ETest extends TestCase
         parent::setUp();
 
         $this->rideService = $this->app->make(RideService::class);
-        $this->matchingService = $this->app->make(DriverMatchingService::class);
         $this->paymentService = $this->app->make(PaymentService::class);
         $this->debtService = $this->app->make(DriverDebtService::class);
         $this->walletRepo = $this->app->make(WalletRepository::class);
@@ -124,7 +121,7 @@ class RideLifecycleE2ETest extends TestCase
         $this->assertEquals($this->driverModel->id, $offers->first()->driver_id);
 
         // 3. Driver accepts ride
-        $this->matchingService->acceptRide($ride, $this->driverModel->id);
+        $this->rideService->acceptRide($ride, $this->driverModel->id);
         $ride->refresh();
         $this->assertEquals('driver_assigned', $ride->status->value);
         $this->assertEquals($this->driverModel->id, $ride->driver_id);
@@ -228,7 +225,7 @@ class RideLifecycleE2ETest extends TestCase
         $this->assertEquals($this->driverModel->id, $offers->first()->driver_id);
 
         // 3. Full lifecycle
-        $this->matchingService->acceptRide($ride, $this->driverModel->id);
+        $this->rideService->acceptRide($ride, $this->driverModel->id);
         $ride->refresh();
         $this->assertEquals('driver_assigned', $ride->status->value);
 

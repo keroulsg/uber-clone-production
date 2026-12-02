@@ -28,6 +28,10 @@ trait MakesRideActors
             'latitude' => 30.0600,
             'longitude' => 31.2400,
             'is_online' => true,
+            'is_approved' => true,
+            'is_verified' => true,
+            'is_active' => true,
+            'status' => 'approved',
         ]);
         $this->vehicleType = VehicleType::factory()->create([
             'slug' => 'economy',
@@ -40,6 +44,8 @@ trait MakesRideActors
             'driver_id' => $this->driver->id,
             'vehicle_type_id' => $this->vehicleType->id,
             'vehicle_class' => 'basic',
+            'is_active' => true,
+            'status' => 'active',
         ]);
         Wallet::create(['user_id' => $this->riderUser->id, 'balance' => 0, 'currency' => 'EGP']);
         Wallet::create(['user_id' => $this->driverUser->id, 'balance' => 0, 'currency' => 'EGP']);

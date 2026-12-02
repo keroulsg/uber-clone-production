@@ -100,22 +100,7 @@ class DriverRideController extends Controller
                     throw new \RuntimeException('No pending offer for this ride', 403);
                 }
 
-                $lockedRide->update([
-                    'driver_id' => $driver->id,
-                    'status' => \App\Enums\RideStatus::DriverAssigned,
-                ]);
-
-                $offer->update(['status' => 'accepted']);
-
-                \App\Models\RideDriverOffer::where('ride_id', $lockedRide->id)
-                    ->where('driver_id', '!=', $driver->id)
-                    ->update(['status' => 'rejected']);
-
-                \App\Models\RideStatusHistory::create([
-                    'ride_id' => $lockedRide->id,
-                    'status' => \App\Enums\RideStatus::DriverAssigned->value,
-                    'created_at' => now(),
-                ]);
+                $lockedRide = $this->rideService->acceptRide($lockedRide, $driver->id);
 
                 return $lockedRide;
             });

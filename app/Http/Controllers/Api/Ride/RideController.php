@@ -165,27 +165,8 @@ class RideController extends Controller
             'created_at' => now(),
         ]);
 
-        // Create offer for nearest eligible driver
-        $eligibleDrivers = $this->driverRepo->findEligibleForRide(
-            $dto->pickupLatitude,
-            $dto->pickupLongitude,
-            $dto->vehicleTypeId,
-        );
-
-        if ($eligibleDrivers->isEmpty()) {
-            Log::info('No eligible drivers for ride', ['ride_id' => $ride->id]);
-        } else {
-            $nearest = $eligibleDrivers->first();
-            RideDriverOffer::create([
-                'ride_id' => $ride->id,
-                'driver_id' => $nearest->id,
-                'status' => 'pending',
-            ]);
-            Log::info('Offer sent to driver', [
-                'ride_id' => $ride->id,
-                'driver_id' => $nearest->id,
-            ]);
-        }
+        // Single dispatch path: nearest eligible driver now, queued expiry and re-dispatch after
+        $offer = $this->rideService->dispatchRide($ride);
 
         // Broadcast ride requested event
         event(new RideRequested($ride));
@@ -198,29 +179,13 @@ class RideController extends Controller
             'data' => ['ride_id' => $ride->id, 'status' => 'searching_driver', 'message' => 'Your ride has been requested.'],
         ]);
 
-        // Create new ride request notifications for eligible drivers
-        foreach ($eligibleDrivers->take(5) as $driver) {
-            if ($driver->user_id) {
-                Notification::create([
-                    'type' => 'new_ride_request',
-                    'notifiable_type' => \App\Models\User::class,
-                    'notifiable_id' => $driver->user_id,
-                    'data' => [
-                        'ride_id' => $ride->id,
-                        'pickup_address' => $dto->pickupAddress,
-                        'message' => 'New ride request near ' . $dto->pickupAddress,
-                    ],
-                ]);
-            }
-        }
-
         $responseData = [
             'success' => true,
             'message' => 'Ride created',
             'data' => new RideResource($ride->fresh()->load('vehicleType', 'rider')),
         ];
 
-        if ($eligibleDrivers->isEmpty()) {
+        if (!$offer) {
             $responseData['no_driver_message'] = 'No nearby eligible drivers available';
         }
 
