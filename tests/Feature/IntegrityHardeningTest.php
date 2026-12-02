@@ -54,4 +54,19 @@ class IntegrityHardeningTest extends TestCase
         $this->assertEquals(5, (float) $snap['vehicle_type']['per_km_rate']);
         $this->assertArrayHasKey('surge_multiplier', $snap);
     }
+
+    public function test_rider_gets_a_receipt_only_for_own_finished_trips(): void
+    {
+        $this->makeActors();
+        $ride = Ride::factory()->create(['rider_id' => $this->riderUser->id, 'driver_id' => $this->driver->id, 'vehicle_type_id' => $this->vehicleType->id,
+            'vehicle_id' => $this->vehicle->id, 'status' => \App\Enums\RideStatus::RideStarted, 'payment_method' => 'cash', 'agreed_fare' => 64,
+            'estimated_distance' => 4, 'estimated_duration' => 9]);
+        $this->actAsRider()->getJson("/api/v1/rides/{$ride->id}/receipt")->assertStatus(422);
+        app(\App\Services\RideService::class)->completeRide($ride->id, 4, 9);
+        $this->getJson("/api/v1/rides/{$ride->id}/receipt")->assertOk()->assertJsonPath('data.total', 64)->assertJsonPath('data.receipt_no', $ride->booking_id);
+        $this->assertArrayNotHasKey('commission', $this->getJson("/api/v1/rides/{$ride->id}/receipt")->json('data'));
+        $other = \App\Models\Rider::factory()->create();
+        \Laravel\Sanctum\Sanctum::actingAs(User::find($other->user_id));
+        $this->getJson("/api/v1/rides/{$ride->id}/receipt")->assertStatus(404);
+    }
 }

@@ -106,6 +106,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/', [RideController::class, 'store'])->middleware(['throttle:5,1,book-ride', 'idempotent']);
             Route::get('current', [RideController::class, 'current']);
             Route::get('scheduled', [RideController::class, 'scheduled']);
+            Route::get('{id}/receipt', [RideController::class, 'receipt']);
             Route::get('track-driver/{driverId}', [RideController::class, 'trackDriver']);
             Route::get('{id}', [RideController::class, 'show']);
             Route::post('{id}/cancel', [RideController::class, 'cancel'])->middleware('idempotent');
@@ -114,6 +115,10 @@ Route::prefix('v1')->group(function () {
             Route::post('{id}/bids/{bidId}/select', [\App\Http\Controllers\Api\Ride\RideBidController::class, 'select'])->middleware('idempotent');
             Route::post('{id}/bids/{bidId}/reject', [\App\Http\Controllers\Api\Ride\RideBidController::class, 'reject']);
         });
+
+        Route::get('recurring-rides', [\App\Http\Controllers\Api\Ride\RecurringRideController::class, 'index']);
+        Route::post('recurring-rides', [\App\Http\Controllers\Api\Ride\RecurringRideController::class, 'store'])->middleware('role_or_profile:rider,App\Models\Rider');
+        Route::delete('recurring-rides/{id}', [\App\Http\Controllers\Api\Ride\RecurringRideController::class, 'destroy']);
 
         // Saved Places
         Route::prefix('saved-places')->group(function () {

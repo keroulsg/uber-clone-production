@@ -17,6 +17,8 @@ info:
     **Prices.** Distance, duration, surge, peak and night surcharges are computed by the server. Any distance,
     duration, surge or fare a client sends is ignored. The fare shown at booking (`agreedFare`) is the fare charged.
 
+    **Token expiry.** Access tokens expire after 30 days (401); log in again.
+
     **Retries.** Send `Idempotency-Key: <8-100 chars of A-Z a-z 0-9 . _ ->` on POST /rides, POST /rides/{id}/cancel,
     POST /driver/rides/{id}/complete, POST /driver/settlements. A retry with the same key and same body returns the
     stored response with header `Idempotent-Replay: true`. Same key with a different body is 422. Still processing is 409.
@@ -253,6 +255,30 @@ paths:
       summary: Ride detail (rider only)
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: Ride } }
+  /rides/{id}/receipt:
+    get:
+      summary: Rider receipt for a ride (fare breakdown from the pricing snapshot)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Receipt}
+  /recurring-rides:
+    get:
+      summary: List the rider's active recurring ride series
+      responses:
+        '200': {description: Series list}
+    post:
+      summary: Create a daily or weekly series (rides are scheduled up to 7 days ahead, hourly generator)
+      description: Body: pickup/destination fields, vehicle_type_id, payment_method (cash|instapay), frequency (daily|weekly), weekdays[] (weekly), time_of_day HH:MM Cairo, starts_on, ends_on.
+      responses:
+        '201': {description: Created, returns data and scheduled_rides count}
+  /recurring-rides/{id}:
+    delete:
+      summary: Stop a series and cancel its upcoming scheduled rides
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Stopped}
   /rides/{id}/cancel:
     post:
       summary: Rider cancels

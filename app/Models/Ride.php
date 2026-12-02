@@ -32,6 +32,7 @@ class Ride extends Model
         'trip_type',
         'pricing_snapshot',
         'scheduled_at',
+        'recurring_ride_id',
         'dispatch_started_at',
         'intercity_route_id',
         'actual_distance',

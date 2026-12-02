@@ -8,3 +8,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 \Illuminate\Support\Facades\Schedule::command('rides:release-scheduled')->everyMinute()->withoutOverlapping();
+\Illuminate\Support\Facades\Schedule::command('rides:generate-recurring')->hourly()->withoutOverlapping();

@@ -522,6 +522,38 @@ class RideController extends Controller
         return response()->json(['success' => true, 'data' => $cars]);
     }
 
+    /** Digital receipt for a finished trip. Rider only. Shows what was charged, not the captain's commission. */
+    public function receipt(int $id, Request $request): JsonResponse
+    {
+        $ride = Ride::with('driver.user', 'vehicle', 'vehicleType')->where('id', $id)->where('rider_id', $request->user()->id)->first();
+        if (!$ride) {
+            return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
+        }
+        if (!in_array($ride->status, [\App\Enums\RideStatus::RideCompleted, \App\Enums\RideStatus::Completed], true)) {
+            return response()->json(['success' => false, 'message' => 'The receipt is available after the trip ends'], 422);
+        }
+        $payment = \App\Models\Payment::where('ride_id', $ride->id)->first();
+        $snap = $ride->pricing_snapshot ?? [];
+
+        return response()->json(['success' => true, 'data' => [
+            'receipt_no' => $ride->booking_id,
+            'date' => $ride->completed_at?->toIso8601String(),
+            'pickup' => $ride->pickup_address,
+            'destination' => $ride->destination_address,
+            'distance_km' => $ride->actual_distance !== null ? (float) $ride->actual_distance : null,
+            'duration_min' => $ride->actual_duration,
+            'vehicle_type' => $ride->vehicleType?->name,
+            'driver' => $ride->driver?->user?->name,
+            'plate' => $ride->vehicle?->license_plate,
+            'currency' => $payment->currency ?? 'EGP',
+            'total' => $payment ? (float) $payment->amount : (float) $ride->agreed_fare,
+            'quoted_fare' => $ride->agreed_fare !== null ? (float) $ride->agreed_fare : null,
+            'fare_breakdown' => $snap['breakdown'] ?? null,
+            'payment_method' => $ride->payment_method,
+            'instapay_number' => $ride->payment_method === 'instapay' ? $ride->driver?->payout_phone : null,
+        ]]);
+    }
+
     public function cancel(int $id, CancelRideRequest $request): JsonResponse
     {
         try {
