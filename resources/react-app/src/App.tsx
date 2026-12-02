@@ -24,6 +24,10 @@ import AdminDriversPage from './pages/admin/AdminDriversPage'
 import AdminRidersPage from './pages/admin/AdminRidersPage'
 import AdminVehiclesPage from './pages/admin/AdminVehiclesPage'
 import AdminPaymentsPage from './pages/admin/AdminPaymentsPage'
+import AdminHexZonesPage from './pages/admin/AdminHexZonesPage'
+import AdminToursPage from './pages/admin/AdminToursPage'
+import AdminIntercityPage from './pages/admin/AdminIntercityPage'
+import AdminFinanceOpsPage from './pages/admin/AdminFinanceOpsPage'
 import AdminReportsPage from './pages/admin/AdminReportsPage'
 import AdminSupportPage from './pages/admin/AdminSupportPage'
 import AdminNotificationsPage from './pages/admin/AdminNotificationsPage'
@@ -143,6 +147,10 @@ export default function App() {
         <Route path="riders/:id" element={<AdminRiderProfilePage />} />
         <Route path="vehicles" element={<AdminVehiclesPage />} />
         <Route path="payments" element={<AdminPaymentsPage />} />
+        <Route path="hex-zones" element={<AdminHexZonesPage />} />
+        <Route path="tours" element={<AdminToursPage />} />
+        <Route path="intercity" element={<AdminIntercityPage />} />
+        <Route path="finance-ops" element={<AdminFinanceOpsPage />} />
         <Route path="reports" element={<AdminReportsPage />} />
         <Route path="support" element={<AdminSupportPage />} />
         <Route path="notifications" element={<AdminNotificationsPage />} />

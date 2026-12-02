@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Car, Users, UserCircle, Truck, CreditCard,
-  BarChart3, LifeBuoy, Bell, Settings, Menu, ChevronDown, Calculator, ToggleLeft,
+  BarChart3, LifeBuoy, Hexagon, Map as MapIcon, Landmark, Route as RouteIcon, Bell, Settings, Menu, ChevronDown, Calculator, ToggleLeft,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -31,6 +31,10 @@ const navItems = [
   { icon: UserCircle, label: 'Riders', href: '/admin/riders' },
   { icon: Truck, label: 'Vehicles', href: '/admin/vehicles' },
   { icon: CreditCard, label: 'Payments', href: '/admin/payments' },
+  { icon: Hexagon, label: 'Demand hexes', href: '/admin/hex-zones' },
+  { icon: RouteIcon, label: 'Intercity', href: '/admin/intercity' },
+  { icon: MapIcon, label: 'Tourism and VIP', href: '/admin/tours' },
+  { icon: Landmark, label: 'Finance and compliance', href: '/admin/finance-ops' },
   { icon: BarChart3, label: 'Reports', href: '/admin/reports' },
   { icon: LifeBuoy, label: 'Support', href: '/admin/support' },
   { icon: Bell, label: 'Notifications', href: '/admin/notifications' },
