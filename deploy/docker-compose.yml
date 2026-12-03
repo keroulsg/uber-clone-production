@@ -1,0 +1,47 @@
+# Single-server stack: API (php-fpm) + Caddy (HTTPS) + Reverb + queue worker + scheduler + Postgres + Redis.
+# NOT run by the author. Copy deploy/.env.production.example to .env first. See docs/DEPLOY.md.
+x-app: &app
+  build: { context: .., dockerfile: deploy/Dockerfile }
+  env_file: ../.env
+  restart: unless-stopped
+  depends_on: [db, redis]
+  volumes: [storage:/var/www/html/storage]
+
+services:
+  app:
+    <<: *app
+    command: sh -c "php artisan config:cache && php artisan route:cache && php-fpm"
+  worker:
+    <<: *app
+    command: php artisan queue:work --queue=dispatch,default --tries=1 --sleep=1 --max-time=3600
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+  reverb:
+    <<: *app
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { APP_DOMAIN: "${APP_DOMAIN}" }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../public:/var/www/html/public:ro
+      - caddy_data:/data
+    depends_on: [app, reverb]
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: go
+      POSTGRES_USER: go
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes: [redisdata:/data]
+
+volumes: { storage: {}, pgdata: {}, redisdata: {}, caddy_data: {} }

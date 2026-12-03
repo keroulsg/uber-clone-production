@@ -1,0 +1,10 @@
+# Automatic HTTPS (Let's Encrypt). Replace go.example.com with your domain and point its DNS A record at the server.
+{$APP_DOMAIN:localhost} {
+	root * /var/www/html/public
+	encode zstd gzip
+	# Websocket (Reverb) on the same domain, path /app and /apps
+	@ws path /app/* /apps/*
+	reverse_proxy @ws reverb:8080
+	php_fastcgi app:9000
+	file_server
+}

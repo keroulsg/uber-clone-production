@@ -12,6 +12,7 @@ use App\Events\UserRegistered;
 use App\Listeners\CreateUserWallet;
 use App\Listeners\LogUserActivity;
 use App\Listeners\ProcessRidePayment;
+use App\Listeners\PushLaravelNotification;
 use App\Listeners\QualifyReferrals;
 use App\Listeners\SendDriverArrivedNotification;
 use App\Listeners\SendRideAcceptedNotification;
@@ -22,10 +23,14 @@ use App\Listeners\SendRideStartedNotification;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Illuminate\Notifications\Events\NotificationSent;
 
 class EventServiceProvider extends ServiceProvider
 {
     protected $listen = [
+        NotificationSent::class => [
+            PushLaravelNotification::class,
+        ],
         UserRegistered::class => [
             CreateUserWallet::class,
         ],
