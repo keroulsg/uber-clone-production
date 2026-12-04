@@ -601,8 +601,22 @@ paths:
         '422': { description: Amount outside the allowed band }
   /intercity/routes:
     get:
-      summary: Active inter-governorate routes with fixed prices. Optional ?origin_area_id.
-      responses: { '200': { description: "[{id,origin,destination{name,governorate,lat,lng},vehicle_type,distance_km,price}]" } }
+      summary: Active inter-governorate routes. price is computed from distance with the fare formula (price_source formula; the stored route price only applies when INTERCITY_PRICING is route or max). Optional ?origin_area_id.
+      responses: { '200': { description: "[{id,origin,destination{name,governorate,lat,lng},vehicle_type,distance_km,duration_min,price,price_source,route_provider}] (route_provider route_table = stored road distance, no live routing)" } }
+  /intercity/estimate:
+    post:
+      summary: Live intercity quote from the real road distance. Use intercity_route_id, or destination_latitude/longitude plus vehicle_type_id for any place in Egypt. Pickup must be in Cairo or Giza. Distance 30 to 1500 km.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [pickup_latitude, pickup_longitude], properties: { pickup_latitude: { type: number }, pickup_longitude: { type: number }, intercity_route_id: { type: integer }, destination_latitude: { type: number }, destination_longitude: { type: number }, vehicle_type_id: { type: integer } } }
+      responses:
+        '200': { description: "{fare,distance_km,duration_min,route_provider(osrm|straight_line|route_table),approximate,price_source,breakdown,destination,vehicle_type_id}" }
+        '422': { description: "error_code DESTINATION_OUTSIDE_EGYPT, OUTSIDE_SERVICE_AREA, TRIP_TOO_SHORT_FOR_INTERCITY, TRIP_TOO_LONG, ROUTE_UNAVAILABLE" }
+  /intercity/destinations:
+    get:
+      summary: "Catalog of about 38 Egyptian cities for the destination picker. Optional ?lat&lng (adds approx_road_km, straight line x1.25) and ?q (name in English or Arabic). Use /intercity/estimate for the real price."
+      responses: { '200': { description: "[{key,name,name_ar,governorate,lat,lng,approx_road_km}]" } }
   /driver/intercity:
     post:
       summary: Driver opts in or out of intercity offers (off by default)
@@ -746,6 +760,6 @@ paths:
       responses: { '200': { description: OK }, '422': { description: Validation } }
   /places/reverse:
     get:
-      summary: "Address for a map pin. ?lat&lng. Returns data{name,address,lat,lng} or null with meta.provider_error=true. Throttled 30/min. Call it when the user stops dragging the pin, not on every move."
+      summary: "Address for a map pin. ?lat&lng. Returns data{name,address,label (one readable line, show this as the pickup text),lat,lng (matched place),point{lat,lng} (the exact pin)} or null with meta.provider_error=true. Throttled 30/min. Call it when the user stops dragging the pin, not on every move."
       parameters: [{ name: lat, in: query, required: true, schema: { type: number } }, { name: lng, in: query, required: true, schema: { type: number } }]
       responses: { '200': { description: OK } }

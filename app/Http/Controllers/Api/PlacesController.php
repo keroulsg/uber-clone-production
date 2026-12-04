@@ -54,6 +54,6 @@ class PlacesController extends Controller
         $data = $request->validate(['lat' => 'required|numeric|between:-90,90', 'lng' => 'required|numeric|between:-180,180']);
         $item = $this->places->reverse((float) $data['lat'], (float) $data['lng']);
 
-        return response()->json(['success' => true, 'data' => $item, 'meta' => ['provider_error' => $item === null]]);
+        return response()->json(['success' => true, 'data' => $item ? $item + ['point' => ['lat' => (float) $data['lat'], 'lng' => (float) $data['lng']]] : null, 'meta' => ['provider_error' => $item === null]]);
     }
 }

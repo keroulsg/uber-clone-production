@@ -343,18 +343,6 @@ parameters:
 			path: app/Http/Controllers/Api/Admin/AdminDriverController.php
 
 		-
-			message: '#^Relation ''originArea'' is not found in App\\Models\\IntercityRoute model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Api/Admin/AdminIntercityRouteController.php
-
-		-
-			message: '#^Relation ''vehicleType'' is not found in App\\Models\\IntercityRoute model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Api/Admin/AdminIntercityRouteController.php
-
-		-
 			message: '#^Call to function in_array\(\) with arguments string, array\{App\\Enums\\RideStatus\:\:Cancelled, App\\Enums\\RideStatus\:\:CancelledByRider, App\\Enums\\RideStatus\:\:CancelledByDriver\} and true will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
@@ -527,30 +515,6 @@ parameters:
 			identifier: method.nonObject
 			count: 2
 			path: app/Http/Controllers/Api/InstaPayController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\IntercityRoute\:\:\$originArea\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/IntercityRouteController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\IntercityRoute\:\:\$vehicleType\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Api/IntercityRouteController.php
-
-		-
-			message: '#^Relation ''originArea'' is not found in App\\Models\\IntercityRoute model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Api/IntercityRouteController.php
-
-		-
-			message: '#^Relation ''vehicleType'' is not found in App\\Models\\IntercityRoute model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Api/IntercityRouteController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\IntercityTrip\:\:\$bookings\.$#'
@@ -910,12 +874,6 @@ parameters:
 			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
 			identifier: larastan.relationExistence
 			count: 4
-			path: app/Http/Controllers/Api/Ride/RideController.php
-
-		-
-			message: '#^Relation ''originArea'' is not found in App\\Models\\IntercityRoute model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
 			path: app/Http/Controllers/Api/Ride/RideController.php
 
 		-

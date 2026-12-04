@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleType;
 use App\Models\Wallet;
+use App\Services\Routing\StraightLineRouting;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -68,14 +69,16 @@ class DemoSeeder extends Seeder
 
         $cairo = ServiceArea::where('slug', 'cairo')->first();
         if ($cairo && $economy) {
-            foreach ([
-                ['Alexandria', 'Alexandria', 31.2001, 29.9187, 220, 1500],
-                ['Ain Sokhna', 'Suez', 29.6000, 32.3300, 120, 900],
-                ['Hurghada', 'Red Sea', 27.2579, 33.8116, 460, 3200],
-            ] as [$name, $gov, $lat, $lng, $km, $price]) {
+            // Known road distances; every other catalog city uses straight line x 1.25 (the quote always re-routes live)
+            $known = ['alexandria' => 220, 'ain-sokhna' => 120, 'hurghada' => 460];
+            foreach (config('intercity_destinations') as $c) {
+                $km = $known[$c['key']] ?? (int) round(StraightLineRouting::haversineKm((float) $cairo->center_latitude, (float) $cairo->center_longitude, $c['lat'], $c['lng']) * 1.25);
+                if ($km < (int) config('intercity.min_km')) {
+                    continue;
+                }
                 IntercityRoute::updateOrCreate(
-                    ['origin_area_id' => $cairo->id, 'destination_name' => $name, 'vehicle_type_id' => $economy->id],
-                    ['destination_governorate' => $gov, 'destination_latitude' => $lat, 'destination_longitude' => $lng, 'distance_km' => $km, 'price' => $price, 'is_active' => true]
+                    ['origin_area_id' => $cairo->id, 'destination_name' => $c['name'], 'vehicle_type_id' => $economy->id],
+                    ['destination_governorate' => $c['governorate'], 'destination_latitude' => $c['lat'], 'destination_longitude' => $c['lng'], 'distance_km' => $km, 'price' => round(15 + $km * 8, 0), 'is_active' => true]
                 );
             }
         }

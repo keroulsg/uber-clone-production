@@ -121,6 +121,8 @@ Route::prefix('v1')->group(function () {
 
         // Intercity routes and driver opt-in
         Route::get('intercity/routes', [IntercityRouteController::class, 'index']);
+        Route::post('intercity/estimate', [IntercityRouteController::class, 'estimate'])->middleware('throttle:30,1,intercity-estimate');
+        Route::get('intercity/destinations', [IntercityRouteController::class, 'destinations']);
         Route::post('driver/intercity', [IntercityRouteController::class, 'driverOptIn']);
 
         // Hex surge (captain overlay, rider indicator), intercity departures, tour packages

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class IntercityRoute extends Model
 {
@@ -16,12 +17,14 @@ class IntercityRoute extends Model
         return ['is_active' => 'boolean', 'price' => 'decimal:2'];
     }
 
-    public function originArea()
+    /** @return BelongsTo<ServiceArea, $this> */
+    public function originArea(): BelongsTo
     {
         return $this->belongsTo(ServiceArea::class, 'origin_area_id');
     }
 
-    public function vehicleType()
+    /** @return BelongsTo<VehicleType, $this> */
+    public function vehicleType(): BelongsTo
     {
         return $this->belongsTo(VehicleType::class);
     }

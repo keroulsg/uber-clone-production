@@ -11,6 +11,7 @@ use App\Models\VehicleType;
 use App\Services\RideService;
 use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
@@ -51,7 +52,9 @@ class IntercityTest extends TestCase
         $this->route->replicate()->fill(['destination_name' => 'Hidden', 'is_active' => false])->save();
         $rows = $this->actAsRider()->getJson('/api/v1/intercity/routes')->assertOk()->json('data');
         $this->assertCount(1, $rows);
-        $this->assertEquals(650.0, $rows[0]['price']);
+        $this->assertNotEquals(650.0, $rows[0]['price']);
+        $this->assertEquals('formula', $rows[0]['price_source']);
+        $this->assertEquals('route_table', $rows[0]['route_provider']);
         $this->assertEquals('Alexandria', $rows[0]['destination']['name']);
     }
 
@@ -60,10 +63,12 @@ class IntercityTest extends TestCase
         $this->driver->update(['accepts_intercity' => true]);
         $this->actAsRider()->postJson('/api/v1/rides', $this->body([
             'agreed_fare' => 1, 'estimated_fare' => 1, 'destination_latitude' => 30.0, 'destination_longitude' => 31.0,
-        ]))->assertStatus(201)->assertJsonPath('data.tripType', 'intercity')->assertJsonPath('data.fareMode', 'route');
+        ]))->assertStatus(201)->assertJsonPath('data.tripType', 'intercity')->assertJsonPath('data.fareMode', 'fixed');
 
         $ride = Ride::first();
-        $this->assertEquals(650.0, (float) $ride->agreed_fare);
+        $quote = $this->actAsRider()->postJson('/api/v1/intercity/estimate', ['intercity_route_id' => $this->route->id, 'pickup_latitude' => 30.06, 'pickup_longitude' => 31.24])->assertOk()->json('data');
+        $this->assertEquals($quote['fare'], (float) $ride->agreed_fare);
+        $this->assertEquals('formula', $ride->pricing_snapshot['price_source']);
         $this->assertEqualsWithDelta(31.2001, (float) $ride->destination_latitude, 0.0001);
         $this->assertEquals('Alexandria', $ride->destination_address);
         $this->assertEquals($this->driver->id, RideDriverOffer::first()->driver_id);
@@ -119,7 +124,52 @@ class IntercityTest extends TestCase
         $svc->startRide($ride->id);
         $svc->completeRide($ride->id, 220.0, 190);
 
-        $this->assertEquals(650.0, (float) $ride->fresh()->actual_fare);
+        $this->assertEquals((float) $ride->agreed_fare, (float) $ride->fresh()->actual_fare);
+    }
+
+    public function test_estimate_uses_osrm_distance_and_flags_provider(): void
+    {
+        config(['routing.driver' => 'osrm', 'routing.osrm.base_url' => 'http://osrm.test']);
+        Http::fake(['osrm.test/*' => Http::response(['code' => 'Ok', 'routes' => [['distance' => 460350, 'duration' => 20000]]])]);
+        $d = $this->actAsRider()->postJson('/api/v1/intercity/estimate', [
+            'pickup_latitude' => 30.0444, 'pickup_longitude' => 31.2357, 'destination_latitude' => 27.2579, 'destination_longitude' => 33.8116,
+            'vehicle_type_id' => $this->vehicleType->id,
+        ])->assertOk()->assertJsonPath('data.route_provider', 'osrm')->json('data');
+        $this->assertEquals(460.4, $d['distance_km']);
+        $this->assertGreaterThan(3000, $d['fare']);
+        $this->assertFalse($d['approximate']);
+    }
+
+    public function test_booking_by_coordinates_without_a_route_row(): void
+    {
+        $this->actAsRider()->postJson('/api/v1/rides', [
+            'trip_type' => 'intercity', 'pickup_latitude' => 30.06, 'pickup_longitude' => 31.24, 'pickup_address' => 'Zamalek',
+            'destination_latitude' => 27.2579, 'destination_longitude' => 33.8116, 'destination_address' => 'Hurghada',
+            'vehicle_type_id' => $this->vehicleType->id, 'payment_method' => 'cash',
+        ])->assertStatus(201);
+        $ride = Ride::first();
+        $this->assertNull($ride->intercity_route_id);
+        $this->assertGreaterThan(300, (float) $ride->estimated_distance);
+        $this->assertGreaterThan(2000, (float) $ride->agreed_fare);
+    }
+
+    public function test_estimate_refuses_short_and_non_egypt_destinations(): void
+    {
+        $base = ['pickup_latitude' => 30.06, 'pickup_longitude' => 31.24, 'vehicle_type_id' => $this->vehicleType->id];
+        $this->actAsRider()->postJson('/api/v1/intercity/estimate', $base + ['destination_latitude' => 30.0131, 'destination_longitude' => 31.2089])
+            ->assertStatus(422)->assertJsonPath('error_code', 'TRIP_TOO_SHORT_FOR_INTERCITY');
+        $this->actAsRider()->postJson('/api/v1/intercity/estimate', $base + ['destination_latitude' => 48.85, 'destination_longitude' => 2.35])
+            ->assertStatus(422)->assertJsonPath('error_code', 'DESTINATION_OUTSIDE_EGYPT');
+    }
+
+    public function test_destinations_catalog(): void
+    {
+        $rows = $this->actAsRider()->getJson('/api/v1/intercity/destinations?lat=30.06&lng=31.24')->assertOk()->json('data');
+        $this->assertGreaterThan(30, count($rows));
+        $hur = collect($rows)->firstWhere('key', 'hurghada');
+        $this->assertEquals('الغردقة', $hur['name_ar']);
+        $this->assertGreaterThan(300, $hur['approx_road_km']);
+        $this->actAsRider()->getJson('/api/v1/intercity/destinations?q=luxor')->assertOk()->assertJsonCount(1, 'data');
     }
 
     public function test_admin_manages_routes_and_riders_cannot(): void

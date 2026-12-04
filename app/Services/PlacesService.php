@@ -87,6 +87,8 @@ class PlacesService
             'id' => ($p['osm_type'] ?? '').($p['osm_id'] ?? ''),
             'name' => $name,
             'address' => implode('، ', $parts),
+            // One readable line for the pickup field: name plus the two nearest areas, never coordinates
+            'label' => implode('، ', array_slice(array_merge([$name], $parts), 0, 3)),
             'lat' => (float) $c[1],
             'lng' => (float) $c[0],
             'type' => $p['osm_value'] ?? ($p['type'] ?? null),

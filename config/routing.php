@@ -2,7 +2,7 @@
 
 return [
     // straight_line | osrm. Any provider failure falls back to straight_line.
-    'driver' => env('ROUTING_DRIVER', 'straight_line'),
+    'driver' => env('ROUTING_DRIVER', 'osrm'),
 
     // Straight-line fallback: crow-flies distance times a road factor, at an average city speed.
     'road_factor' => (float) env('ROUTING_ROAD_FACTOR', 1.3),

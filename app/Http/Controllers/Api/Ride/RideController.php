@@ -6,6 +6,7 @@ use App\DTOs\CreateRideDTO;
 use App\Enums\RideStatus;
 use App\Events\RideCancelled;
 use App\Events\RideRequested;
+use App\Http\Controllers\Api\IntercityRouteController;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CancelRideRequest;
 use App\Http\Requests\CreateRideRequest;
@@ -34,6 +35,7 @@ use App\Services\FareCalculationService;
 use App\Services\FareQuoteService;
 use App\Services\FeatureFlagService;
 use App\Services\Hex\HexDispatchService;
+use App\Services\IntercityQuoteService;
 use App\Services\Location\DriverLocationService;
 use App\Services\NegotiationService;
 use App\Services\RideService;
@@ -287,26 +289,36 @@ class RideController extends Controller
         return response()->json($responseData, 201);
     }
 
-    /** Inter-governorate trip: priced from the route table, destination fixed by the route. */
+    /** Inter-governorate trip: priced from the real road distance with the fare formula (a stored route price is only an optional override). */
     private function storeIntercity(CreateRideRequest $request): JsonResponse
     {
-        $route = IntercityRoute::with('originArea')->find($request->input('intercity_route_id'));
-        if (! $route || ! $route->is_active) {
+        $route = $request->filled('intercity_route_id') ? IntercityRoute::with('originArea', 'vehicleType')->find($request->input('intercity_route_id')) : null;
+        if ($request->filled('intercity_route_id') && (! $route || ! $route->is_active)) {
             return response()->json(['success' => false, 'error_code' => 'ROUTE_UNAVAILABLE', 'message' => 'This route is not available'], 422);
         }
-        if ($request->filled('vehicle_type_id') && (int) $request->input('vehicle_type_id') !== (int) $route->vehicle_type_id) {
+        if ($route && $request->filled('vehicle_type_id') && (int) $request->input('vehicle_type_id') !== (int) $route->vehicle_type_id) {
             return response()->json(['success' => false, 'error_code' => 'ROUTE_VEHICLE_MISMATCH', 'message' => 'This route is priced for a different vehicle type'], 422);
         }
+        $type = $route ? $route->vehicleType : VehicleType::query()->find((int) $request->input('vehicle_type_id'));
+        $dLat = $route ? (float) $route->destination_latitude : (float) $request->input('destination_latitude');
+        $dLng = $route ? (float) $route->destination_longitude : (float) $request->input('destination_longitude');
 
         $pLat = (float) $request->input('pickup_latitude');
         $pLng = (float) $request->input('pickup_longitude');
         $area = app(ServiceAreaService::class)->areaFor($pLat, $pLng);
-        if (! $area || $area->id !== $route->origin_area_id) {
+        if ($route && (! $area || $area->id !== $route->origin_area_id)) {
             return response()->json([
                 'success' => false,
                 'error_code' => 'PICKUP_OUTSIDE_ROUTE_ORIGIN',
                 'message' => 'Pickup must be inside '.($route->originArea?->name ?? 'the route origin').' for this route.',
             ], 422);
+        }
+        if ($err = IntercityRouteController::checkTrip($pLat, $pLng, $dLat, $dLng)) {
+            return $err;
+        }
+        $quote = app(IntercityQuoteService::class)->quote($type, $pLat, $pLng, $dLat, $dLng, $route);
+        if ($err = IntercityRouteController::checkDistance($quote['distance_km'])) {
+            return $err;
         }
 
         $paymentMethod = $request->input('payment_method') ?? config('payments.default_method', 'cash');
@@ -315,33 +327,37 @@ class RideController extends Controller
             return response()->json(['success' => false, 'message' => 'Cash payments are currently disabled'], 403);
         }
 
-        $price = round((float) $route->price, 2);
+        $price = $quote['fare'];
         $ride = Ride::create([
             'booking_id' => 'RIDE-'.strtoupper(Str::random(10)),
             'rider_id' => $request->user()->id,
             'pickup_latitude' => $pLat,
             'pickup_longitude' => $pLng,
             'pickup_address' => $request->input('pickup_address'),
-            'destination_latitude' => $route->destination_latitude,
-            'destination_longitude' => $route->destination_longitude,
-            'destination_address' => $request->input('destination_address') ?: $route->destination_name,
-            'vehicle_type_id' => $route->vehicle_type_id,
+            'destination_latitude' => $dLat,
+            'destination_longitude' => $dLng,
+            'destination_address' => $request->input('destination_address') ?: $route?->destination_name,
+            'vehicle_type_id' => $type->id,
             'payment_method' => $paymentMethod,
             'status' => RideStatus::SearchingDriver,
             'estimated_fare' => $price,
             'agreed_fare' => $price,
-            'fare_mode' => 'route',
+            'fare_mode' => 'fixed',
             'trip_type' => 'intercity',
-            'intercity_route_id' => $route->id,
+            'intercity_route_id' => $route?->id,
             'surge_multiplier' => 1,
-            'estimated_distance' => $route->distance_km,
-            'estimated_duration' => $route->distance_km ? (int) round((float) $route->distance_km / 70 * 60) : null,
+            'estimated_distance' => $quote['distance_km'],
+            'estimated_duration' => $quote['duration_min'],
             'pricing_snapshot' => [
-                'kind' => 'intercity_route',
+                'kind' => 'intercity_formula',
                 'quoted_at' => now()->toIso8601String(),
-                'route_id' => $route->id,
-                'route_price' => $price,
-                'distance_km' => $route->distance_km,
+                'route_id' => $route?->id,
+                'route_price' => $route ? (float) $route->price : null,
+                'price_source' => $quote['price_source'],
+                'route_provider' => $quote['route_provider'],
+                'distance_km' => $quote['distance_km'],
+                'duration_min' => $quote['duration_min'],
+                'fare' => $price,
             ],
         ]);
 
