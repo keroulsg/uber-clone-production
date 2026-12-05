@@ -216,4 +216,22 @@ class SafetyAndPromoTest extends TestCase
         $this->assertSame('approved', $this->driver->fresh()->selfie_status);
         $this->assertDatabaseHas('notifications', ['type' => 'selfie_approved', 'notifiable_id' => $this->driverUser->id]);
     }
+
+    public function test_the_selfie_photo_needs_its_signed_link(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('driver-selfies/me.png', 'fake-image-bytes');
+        $this->driver->update(['selfie_path' => 'driver-selfies/me.png', 'selfie_status' => 'pending', 'selfie_submitted_at' => now()]);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
+
+        $url = $this->actingAs($admin)
+            ->getJson('/api/v1/admin/selfie-checks')
+            ->assertOk()
+            ->json('data.pending.0.photo_url');
+
+        $this->assertNotNull($url);
+        $this->get($url)->assertOk();
+        $this->get("/api/v1/safety/selfie/{$this->driver->id}")->assertForbidden();
+    }
 }

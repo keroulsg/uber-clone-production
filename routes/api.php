@@ -77,6 +77,11 @@ Route::prefix('v1')->group(function () {
     // Cancellation reasons (public — needed for both rider and driver before cancel)
     Route::get('cancellation-reasons', [CancellationReasonController::class, 'index']);
 
+    // Captain selfie photo, reachable only through the short-lived signed link the admin panel builds.
+    Route::get('safety/selfie/{driverId}', [AdminSafetyController::class, 'selfieImage'])
+        ->name('safety.selfie')
+        ->middleware('signed');
+
     // Authenticated routes
     Route::middleware(['auth:sanctum', 'throttle:200,1,api', 'not_suspended'])->group(function () {
 

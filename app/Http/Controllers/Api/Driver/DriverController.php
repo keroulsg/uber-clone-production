@@ -311,6 +311,7 @@ class DriverController extends Controller
             'identity_front' => 'identity_front_image',
             'identity_back' => 'identity_back_image',
             'criminal_record' => 'criminal_record',
+            'selfie' => 'selfie_path',
         ];
 
         $column = $columnMap[$validated['type']];
@@ -386,7 +387,7 @@ class DriverController extends Controller
         }
 
         // Prevent path traversal
-        if (str_contains($path, '..') || ! str_starts_with($path, 'driver-documents/')) {
+        if (str_contains($path, '..') || (! str_starts_with($path, 'driver-documents/') && ! str_starts_with($path, 'driver-selfies/'))) {
             return response()->json(['success' => false, 'message' => 'Invalid file path'], 400);
         }
 

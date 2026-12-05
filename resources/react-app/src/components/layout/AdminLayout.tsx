@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Car, Users, UserCircle, Truck, CreditCard,
-  BarChart3, LifeBuoy, Hexagon, Map as MapIcon, Landmark, Route as RouteIcon, Bell, Settings, Menu, ChevronDown, Calculator, ToggleLeft, HeartHandshake,
+  BarChart3, LifeBuoy, Hexagon, Map as MapIcon, Landmark, Route as RouteIcon, Bell, Settings, Menu, ChevronDown, Calculator, ToggleLeft, HeartHandshake, PhoneCall,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -39,6 +39,7 @@ const navItems = [
   { icon: Landmark, label: 'InstaPay disputes', href: '/admin/instapay' },
   { icon: Landmark, label: 'Bonuses and loyalty', href: '/admin/rewards' },
   { icon: HeartHandshake, label: 'Women and children', href: '/admin/women-mode' },
+  { icon: PhoneCall, label: 'Calls and captain checks', href: '/admin/safety' },
   { icon: BarChart3, label: 'Reports', href: '/admin/reports' },
   { icon: LifeBuoy, label: 'Support', href: '/admin/support' },
   { icon: Bell, label: 'Notifications', href: '/admin/notifications' },

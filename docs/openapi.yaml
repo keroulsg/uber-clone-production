@@ -926,7 +926,7 @@ paths:
       responses: { '200': { description: OK } }
   /admin/selfie-checks:
     get:
-      summary: "Captain selfie queue. data {required, pending[], recent[]}; each row {driver_id, name, phone, status, submitted_at, reviewed_at, rejection_reason, expires_at, photo_url (signed, 5 min)}."
+      summary: "Captain selfie queue. data {required, pending[], recent[]}; each row {driver_id, name, phone, status, submitted_at, reviewed_at, rejection_reason, expires_at, photo_url (signed, 10 min)}."
       responses: { '200': { description: OK } }
   /admin/drivers/{id}/selfie/review:
     post:
@@ -940,7 +940,7 @@ paths:
       responses: { '200': { description: 'data = the selfie row' }, '404': { description: Not found } }
   /admin/call-sessions:
     get:
-      summary: "Masked call log. data {enabled, provider, today, total, sessions[]}: no phone numbers, only the masked number and which side called."
+      summary: "In-app call log. data {enabled, provider, today, total, sessions[]}: ride, who started it, status and times. No phone numbers are stored or returned."
       responses: { '200': { description: OK } }
   /admin/switches:
     post:
@@ -950,6 +950,11 @@ paths:
           application/json:
             schema: { type: object, properties: { selfie_check_required: { type: boolean }, in_app_calls_enabled: { type: boolean } } }
       responses: { '200': { description: 'data {selfie_check_required, in_app_calls_enabled}' } }
+  /safety/selfie/{driverId}:
+    get:
+      summary: "The captain selfie image. Not for the apps: the admin panel gets a short-lived signed link from /admin/selfie-checks and puts it in an img tag. A request without a valid signature is refused."
+      parameters: [{ name: driverId, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: 'the image bytes' }, '403': { description: 'missing or expired signature' }, '404': { description: 'no selfie on file' } }
   /admin/drivers/{id}/reject:
     post:
       summary: "Reject a captain's documents. Body reason (optional here for older clients, the web requires it, max 500): it is stored on verification_document.rejection_reason, written to the audit log, and sent to the captain as driver_verification_rejected (in-app notification and phone push). Sets status rejected, is_approved false. The captain sees the reason on /driver/profile and can upload again, which puts them back in the queue."

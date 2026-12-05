@@ -37,6 +37,7 @@ import AdminSettingsPage from './pages/admin/AdminSettingsPage'
 import AdminPricingCalculatorPage from './pages/admin/AdminPricingCalculatorPage'
 import AdminFeatureManagementPage from './pages/admin/AdminFeatureManagementPage'
 import AdminWomenModePage from './pages/admin/AdminWomenModePage'
+import AdminSafetyPage from './pages/admin/AdminSafetyPage'
 import AdminDriverProfilePage from './pages/admin/AdminDriverProfilePage'
 import AdminRiderProfilePage from './pages/admin/AdminRiderProfilePage'
 import AdminRideDetailPage from './pages/admin/AdminRideDetailPage'
@@ -156,6 +157,7 @@ export default function App() {
         <Route path="finance-ops" element={<AdminFinanceOpsPage />} />
         <Route path="rewards" element={<AdminRewardsPage />} />
         <Route path="women-mode" element={<AdminWomenModePage />} />
+        <Route path="safety" element={<AdminSafetyPage />} />
         <Route path="instapay" element={<AdminInstapayPage />} />
         <Route path="reports" element={<AdminReportsPage />} />
         <Route path="support" element={<AdminSupportPage />} />

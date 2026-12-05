@@ -12,6 +12,7 @@ use App\Services\CallService;
 use App\Services\DriverSelfieService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
 /** Captain selfie checks and masked-call sessions, plus the two switches that turn them on. */
@@ -117,6 +118,30 @@ class AdminSafetyController extends Controller
         ]]);
     }
 
+    /**
+     * The selfie image itself. Reachable only through the short-lived signed link the admin
+     * panel builds, so the <img> tag works without an API token in the browser and nobody
+     * can guess the address.
+     */
+    public function selfieImage(int $driverId)
+    {
+        $driver = Driver::find($driverId);
+        if (! $driver || ! $driver->selfie_path) {
+            return response()->json(['success' => false, 'message' => 'No selfie'], 404);
+        }
+
+        $path = $driver->selfie_path;
+        if (str_contains($path, '..') || ! str_starts_with($path, 'driver-selfies/')) {
+            return response()->json(['success' => false, 'message' => 'Invalid file path'], 400);
+        }
+
+        if (! Storage::disk('local')->exists($path)) {
+            return response()->json(['success' => false, 'message' => 'File not found'], 404);
+        }
+
+        return Storage::disk('local')->response($path);
+    }
+
     private function selfieRow(Driver $driver): array
     {
         return [
@@ -129,7 +154,7 @@ class AdminSafetyController extends Controller
             'rejection_reason' => $driver->selfie_rejection_reason,
             'expires_at' => $driver->selfie_expires_at?->toIso8601String(),
             'photo_url' => $driver->selfie_path
-                ? URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $driver->id, 'type' => 'selfie'])
+                ? URL::temporarySignedRoute('safety.selfie', now()->addMinutes(10), ['driverId' => $driver->id])
                 : null,
         ];
     }
