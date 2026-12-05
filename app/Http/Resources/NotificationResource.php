@@ -33,7 +33,16 @@ class NotificationResource extends JsonResource
             'ticket_replied' => 'Ticket Replied',
             'ticket_closed' => 'Ticket Closed',
             'driver_verification_approved' => 'Documents Approved',
+            'gender_consent_needed' => 'Choose your captain',
+            'women_mode_approved' => "Women's mode enabled",
+            'women_mode_removed' => "Women's mode removed",
             'driver_verification_rejected' => 'Documents Rejected',
+            'child_ride_booked' => "Your child's ride",
+            'child_ride_pickup_confirmed' => 'Child picked up',
+            'child_ride_dropoff_confirmed' => 'Child handed over',
+            'child_ride_stop_requested' => 'Captain asks to stop',
+            'child_ride_stop_approved' => 'Stop allowed',
+            'child_ride_stop_declined' => 'Stop refused',
         ];
 
         return $titles[$this->type] ?? ucfirst(str_replace('_', ' ', $this->type));

@@ -36,6 +36,20 @@ class AdminDriverController extends Controller
             $query->where('is_online', $request->boolean('is_online'));
         }
 
+        switch ((string) $request->input('women_mode', '')) {
+            case 'approved':
+                $query->where('female_only', true)->whereNotNull('women_mode_approved_at');
+                break;
+            case 'not_approved':
+                $query->where(function ($q) {
+                    $q->where('female_only', false)->orWhereNull('women_mode_approved_at');
+                });
+                break;
+            case 'child_seat':
+                $query->where('has_child_seat', true);
+                break;
+        }
+
         switch ((string) $request->input('verification', '')) {
             case 'pending':
                 $query->where('verification_document->status', 'pending_review');
@@ -333,6 +347,58 @@ class AdminDriverController extends Controller
             'notifiable_type' => User::class,
             'notifiable_id' => $userId,
             'data' => $data,
+        ]);
+    }
+
+    /**
+     * Women's mode is granted by an admin, never by the captain. She is a female captain whose
+     * documents were checked; the child-seat flag is recorded at the same time.
+     */
+    public function womenMode(int $id, Request $request): JsonResponse
+    {
+        $driver = Driver::find($id);
+        if (! $driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'approved' => 'required|boolean',
+            'has_child_seat' => 'nullable|boolean',
+            'child_seat_type' => 'nullable|in:seat,booster',
+        ]);
+
+        $approved = (bool) $validated['approved'];
+
+        $driver->update([
+            'female_only' => $approved,
+            'women_mode_approved_at' => $approved ? now() : null,
+            'women_mode_approved_by' => $approved ? $request->user()->id : null,
+            'has_child_seat' => array_key_exists('has_child_seat', $validated) ? (bool) $validated['has_child_seat'] : $driver->has_child_seat,
+            'child_seat_type' => $validated['child_seat_type'] ?? $driver->child_seat_type,
+        ]);
+
+        AuditLogService::log(
+            'women_mode_updated',
+            $request->user()->id,
+            'admin',
+            Driver::class,
+            $driver->id,
+            null,
+            ['approved' => $approved, 'has_child_seat' => (bool) $driver->has_child_seat],
+        );
+
+        $this->notifyCaptain($driver->user_id, $approved ? 'women_mode_approved' : 'women_mode_removed', [
+            'title' => $approved ? "Women's mode enabled" : "Women's mode removed",
+            'message' => $approved
+                ? "You are approved for women's mode. Riders who choose it can now be matched with you."
+                : "Your women's mode approval was removed. Contact support if this is a mistake.",
+            'driver_id' => $driver->id,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Women's mode updated",
+            'data' => new DriverResource($driver->fresh()->load('user')),
         ]);
     }
 

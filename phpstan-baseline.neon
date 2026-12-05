@@ -409,6 +409,42 @@ parameters:
 			path: app/Http/Controllers/Api/Admin/AdminVehicleController.php
 
 		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminWomenModeController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$rider\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/Admin/AdminWomenModeController.php
+
+		-
+			message: '#^Cannot call method diffInSeconds\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminWomenModeController.php
+
+		-
+			message: '#^Instanceof between string and BackedEnum will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminWomenModeController.php
+
+		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminWomenModeController.php
+
+		-
+			message: '#^Relation ''rider'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminWomenModeController.php
+
+		-
 			message: '#^Offset ''appearance'' on array\{\}\|string on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -867,7 +903,7 @@ parameters:
 		-
 			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
 			identifier: larastan.relationExistence
-			count: 4
+			count: 5
 			path: app/Http/Controllers/Api/Ride/RideController.php
 
 		-
@@ -895,6 +931,12 @@ parameters:
 			path: app/Http/Controllers/Api/Ride/RideController.php
 
 		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RideStatus\:\:SearchingDriver will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Api/Ride/RideController.php
+
+		-
 			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\RideStatus\:\:Cancelled will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
@@ -903,7 +945,7 @@ parameters:
 		-
 			message: '#^Unreachable statement \- code above always terminates\.$#'
 			identifier: deadCode.unreachable
-			count: 1
+			count: 2
 			path: app/Http/Controllers/Api/Ride/RideController.php
 
 		-
@@ -1111,6 +1153,12 @@ parameters:
 			path: app/Http/Resources/DriverBriefResource.php
 
 		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverBriefResource\:\:\$women_mode_approved_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverBriefResource.php
+
+		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$acceptance_rate\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1130,6 +1178,12 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$average_rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$child_seat_type\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/DriverResource.php
@@ -1172,6 +1226,12 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$gender\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$has_child_seat\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/DriverResource.php
@@ -1294,6 +1354,12 @@ parameters:
 			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$verification_document\.$#'
 			identifier: property.notFound
 			count: 1
+			path: app/Http/Resources/DriverResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DriverResource\:\:\$women_mode_approved_at\.$#'
+			identifier: property.notFound
+			count: 2
 			path: app/Http/Resources/DriverResource.php
 
 		-
@@ -1723,7 +1789,25 @@ parameters:
 			path: app/Http/Resources/RideResource.php
 
 		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$child_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$child_seat_required\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$completed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$consent_requested_at\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/RideResource.php
@@ -1755,7 +1839,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$driver\.$#'
 			identifier: property.notFound
-			count: 6
+			count: 7
 			path: app/Http/Resources/RideResource.php
 
 		-
@@ -1807,6 +1891,12 @@ parameters:
 			path: app/Http/Resources/RideResource.php
 
 		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$gender_match_state\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 2
@@ -1822,6 +1912,12 @@ parameters:
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$loyalty_discount_pct\.$#'
 			identifier: property.notFound
 			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$male_captain_consent\.$#'
+			identifier: property.notFound
+			count: 1
 			path: app/Http/Resources/RideResource.php
 
 		-
@@ -1879,6 +1975,12 @@ parameters:
 			path: app/Http/Resources/RideResource.php
 
 		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$rider_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$route_polyline\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1900,6 +2002,24 @@ parameters:
 			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$surge_multiplier\.$#'
 			identifier: property.notFound
 			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$unaccompanied_child\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$with_children\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RideResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RideResource\:\:\$women_mode\.$#'
+			identifier: property.notFound
+			count: 2
 			path: app/Http/Resources/RideResource.php
 
 		-
@@ -2761,6 +2881,30 @@ parameters:
 			path: app/Services/AuthService.php
 
 		-
+			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/ChildRideService.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Services/ChildRideService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RideStatus\:\:RideStarted will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/ChildRideService.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Services/ChildRideService.php
+
+		-
 			message: '#^Method App\\Services\\DriverDebtService\:\:markAsPaid\(\) should return bool but returns int\.$#'
 			identifier: return.type
 			count: 1
@@ -3134,6 +3278,12 @@ parameters:
 
 		-
 			message: '#^Method App\\Services\\RideService\:\:offerToBatch\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: app/Services/RideService.php
+
+		-
+			message: '#^Method App\\Services\\RideService\:\:requestGenderConsent\(\) is unused\.$#'
 			identifier: method.unused
 			count: 1
 			path: app/Services/RideService.php

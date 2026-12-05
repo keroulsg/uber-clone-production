@@ -30,6 +30,7 @@ use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
 use App\Repositories\VehicleTypeRepository;
 use App\Services\AuditLogService;
+use App\Services\ChildRideService;
 use App\Services\EtaService;
 use App\Services\FareCalculationService;
 use App\Services\FareQuoteService;
@@ -121,6 +122,32 @@ class RideController extends Controller
         }
         $dto = CreateRideDTO::fromRequest($request->validated(), $request->user()->id);
 
+        $unaccompanied = $request->boolean('unaccompanied_child');
+        $childAge = $request->filled('child_passenger_age') ? (int) $request->input('child_passenger_age') : null;
+
+        if ($unaccompanied && $childAge !== null) {
+            $min = (int) config('women_mode.min_unaccompanied_age', 6);
+            $max = (int) config('women_mode.max_unaccompanied_age', 17);
+            if ($childAge < $min || $childAge > $max) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => 'CHILD_AGE_OUT_OF_RANGE',
+                    'message' => "A child travelling alone must be between {$min} and {$max}.",
+                ], 422);
+            }
+        }
+
+        // A child travelling alone is always matched like women's mode: a female captain unless she says otherwise
+        $womenMode = $request->boolean('women_mode') || $unaccompanied;
+
+        if ($request->boolean('child_seat_required') && ! $request->boolean('with_children')) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'CHILD_SEAT_WITHOUT_CHILDREN',
+                'message' => 'A child seat only applies when you are travelling with children.',
+            ], 422);
+        }
+
         $paymentMethod = $dto->paymentMethod ?? config('payments.default_method', 'cash');
         $featureService = app(FeatureFlagService::class);
         if ($paymentMethod === 'cash' && ! $featureService->isEnabled('cash_payments')) {
@@ -152,7 +179,7 @@ class RideController extends Controller
             $dto->pickupLongitude,
             $dto->destinationLatitude,
             $dto->destinationLongitude,
-            (bool) $dto->femaleDriverPreferred,
+            (bool) $dto->femaleDriverPreferred || $request->boolean('women_mode'),
         );
         $distance = $quote['distance_km'];
         $duration = $quote['duration_min'];
@@ -208,6 +235,17 @@ class RideController extends Controller
             'status' => $scheduledAt ? RideStatus::Scheduled : RideStatus::SearchingDriver,
             'scheduled_at' => $scheduledAt,
             'female_driver_preferred' => $dto->femaleDriverPreferred,
+            'women_mode' => $womenMode,
+            'male_captain_consent' => $request->boolean('male_captain_consent'),
+            'gender_match_state' => $womenMode
+                ? ($request->boolean('male_captain_consent') ? 'consented' : 'searching_female')
+                : null,
+            'with_children' => $request->boolean('with_children'),
+            'child_count' => $request->filled('child_count') ? (int) $request->input('child_count') : null,
+            'child_seat_required' => $request->boolean('child_seat_required'),
+            'unaccompanied_child' => $unaccompanied,
+            'child_passenger_name' => $request->input('child_passenger_name'),
+            'child_passenger_age' => $childAge,
             'estimated_fare' => $fare['total_fare'],
             'agreed_fare' => $negotiated ? null : $fare['total_fare'],
             'fare_mode' => $negotiated ? 'negotiated' : 'fixed',
@@ -235,6 +273,11 @@ class RideController extends Controller
             'status' => ($scheduledAt ? RideStatus::Scheduled : RideStatus::SearchingDriver)->value,
             'created_at' => now(),
         ]);
+
+        // A child travelling alone: the handover codes and the guardian's live link exist before anyone is offered the ride
+        if ($ride->unaccompanied_child) {
+            $ride = app(ChildRideService::class)->prepare($ride);
+        }
 
         if ($scheduledAt) {
             // Nothing is dispatched now: rides:release-scheduled starts the driver search shortly before pickup.
@@ -783,6 +826,114 @@ class RideController extends Controller
                 'bearing' => $pos['heading'] ?? 0,
             ],
         ]);
+    }
+
+    /**
+     * Women's mode: she answers whether a male captain is acceptable. Until she says yes,
+     * no male captain is offered the ride or allowed to take it.
+     */
+    public function genderConsent(int $id, Request $request): JsonResponse
+    {
+        $validated = $request->validate(['allow' => 'required|boolean']);
+
+        $ride = Ride::where('id', $id)->where('rider_id', $request->user()->id)->first();
+        if (! $ride) {
+            return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
+        }
+
+        if (! $ride->women_mode) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'NOT_WOMENS_MODE',
+                'message' => "This ride is not in women's mode.",
+            ], 422);
+        }
+
+        if ($ride->status !== RideStatus::SearchingDriver) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'RIDE_NOT_SEARCHING',
+                'message' => 'This ride is no longer looking for a captain.',
+            ], 409);
+        }
+
+        if ($validated['allow']) {
+            $ride->update([
+                'male_captain_consent' => true,
+                'gender_match_state' => 'consented',
+                'consent_requested_at' => null,
+            ]);
+            app(RideService::class)->dispatchRide($ride);
+            $message = 'Any captain can take this ride now.';
+        } else {
+            $ride->update([
+                'gender_match_state' => 'searching_female',
+                'consent_requested_at' => null,
+            ]);
+            $message = 'We will keep looking for a female captain. You can cancel at any time.';
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'data' => new RideResource($ride->fresh()),
+        ]);
+    }
+
+    /** Child ride: the guardian answers a stop the captain asked for. */
+    public function stopDecision(int $id, Request $request): JsonResponse
+    {
+        $validated = $request->validate(['approve' => 'required|boolean']);
+
+        $ride = Ride::where('id', $id)->where('rider_id', $request->user()->id)->first();
+        if (! $ride) {
+            return response()->json(['success' => false, 'message' => 'Ride not found'], 404);
+        }
+
+        try {
+            $ride = app(ChildRideService::class)->decideStop($ride, (bool) $validated['approve']);
+        } catch (\RuntimeException $e) {
+            $code = $e->getCode();
+            if ($code < 100 || $code >= 600) {
+                $code = 400;
+            }
+
+            return response()->json(['success' => false, 'message' => $e->getMessage()], $code);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['approve'] ? 'Stop allowed' : 'Stop refused',
+            'data' => new RideResource($ride->load('driver.user')),
+        ]);
+    }
+
+    /** Whether women's mode can be offered here right now, so the app can warn before she books. */
+    public function womenModeAvailability(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'vehicle_type_id' => 'required|exists:vehicle_types,id',
+        ]);
+
+        $enabled = (bool) config('women_mode.enabled', true);
+        $count = $enabled
+            ? app(DriverRepository::class)->findEligibleForRide(
+                (float) $data['latitude'],
+                (float) $data['longitude'],
+                (int) $data['vehicle_type_id'],
+                null,
+                false,
+                true,
+            )->count()
+            : 0;
+
+        return response()->json(['success' => true, 'data' => [
+            'enabled' => $enabled,
+            'female_captains_available' => $count,
+            'consent_after_seconds' => (int) config('women_mode.consent_after_seconds', 45),
+        ]]);
     }
 
     public function acceptAnyDriver(int $id, Request $request): JsonResponse

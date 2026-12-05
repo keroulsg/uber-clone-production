@@ -31,6 +31,7 @@ const pages = [
   '/admin/intercity',
   '/admin/support',
   '/admin/settings',
+  '/admin/women-mode',
 ]
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {})

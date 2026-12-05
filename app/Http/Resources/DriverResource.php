@@ -18,6 +18,12 @@ class DriverResource extends JsonResource
             'licenseNumber' => $this->license_number,
             'gender' => $this->gender,
             'femaleOnly' => (bool) $this->female_only,
+            'womenMode' => [
+                'approved' => $this->women_mode_approved_at !== null,
+                'approvedAt' => $this->women_mode_approved_at?->toIso8601String(),
+                'hasChildSeat' => (bool) $this->has_child_seat,
+                'childSeatType' => $this->child_seat_type,
+            ],
             'isOnline' => $this->is_online,
             'accepts_intercity' => (bool) $this->accepts_intercity,
             'acceptsIntercity' => (bool) $this->accepts_intercity,

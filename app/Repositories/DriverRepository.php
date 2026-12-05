@@ -44,7 +44,7 @@ class DriverRepository
             ->get();
     }
 
-    public function findEligibleForRide(float $pickupLat, float $pickupLng, int $vehicleTypeId, ?int $excludeRideId = null, bool $intercity = false): Collection
+    public function findEligibleForRide(float $pickupLat, float $pickupLng, int $vehicleTypeId, ?int $excludeRideId = null, bool $intercity = false, bool $femaleOnly = false, bool $childSeatRequired = false): Collection
     {
         $radiusKm = (float) config('dispatch.search_radius_km', 50);
         $locations = app(DriverLocationService::class);
@@ -57,6 +57,15 @@ class DriverRepository
 
         if ($intercity) {
             $query->where('accepts_intercity', true);
+        }
+
+        // Women's mode: only captains an admin approved as female, never a self-declared flag
+        if ($femaleOnly) {
+            $query->where('female_only', true)->whereNotNull('women_mode_approved_at');
+        }
+
+        if ($childSeatRequired) {
+            $query->where('has_child_seat', true);
         }
 
         $distances = null;

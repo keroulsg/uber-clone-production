@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\RideStatus;
 use App\Models\Driver;
+use App\Services\ChildRideService;
 use App\Services\EtaService;
 use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Http\Request;
@@ -17,7 +18,9 @@ class RideResource extends JsonResource
             'id' => (string) $this->id,
             'bookingId' => $this->booking_id ?? 'RIDE-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT),
             'rider' => new UserBriefResource($this->whenLoaded('rider')),
-            'driver' => new DriverBriefResource($this->whenLoaded('driver')),
+            'driver' => $this->whenLoaded('driver', fn () => (new DriverBriefResource($this->driver))->hideGender(
+                (bool) config('women_mode.hide_captain_gender', false) && ! $this->women_mode && ! $this->with_children
+            )),
             'vehicle' => new VehicleBriefResource($this->whenLoaded('vehicle')),
             'vehicleType' => new VehicleTypeResource($this->whenLoaded('vehicleType')),
             'pickup' => [
@@ -81,6 +84,32 @@ class RideResource extends JsonResource
             'cancellationReasonId' => $this->cancellation_reason_id ? (string) $this->cancellation_reason_id : null,
             'cancellationComment' => $this->cancellation_comment,
             'femaleDriverPreferred' => $this->female_driver_preferred,
+            'womenMode' => [
+                'enabled' => (bool) $this->women_mode,
+                'state' => $this->gender_match_state,
+                'awaitingConsent' => $this->gender_match_state === 'awaiting_consent',
+                'consentRequestedAt' => $this->consent_requested_at?->toISOString(),
+                'maleCaptainConsent' => (bool) $this->male_captain_consent,
+            ],
+            'family' => [
+                'withChildren' => (bool) $this->with_children,
+                'childCount' => $this->child_count,
+                'childSeatRequired' => (bool) $this->child_seat_required,
+            ],
+            // A child travelling alone: the codes and the live link are only for the guardian, never the captain
+            'childRide' => $this->when((bool) $this->unaccompanied_child, function () use ($request) {
+                $isGuardian = $request->user() !== null && (int) $request->user()->id === (int) $this->rider_id;
+                $payload = app(ChildRideService::class)->guardianPayload($this->resource);
+
+                if (! $isGuardian) {
+                    $payload['pickupCode'] = null;
+                    $payload['dropoffCode'] = null;
+                    $payload['tripShareUrl'] = null;
+                    $payload['captainPhone'] = null;
+                }
+
+                return $payload;
+            }),
             'femaleDriverUnavailable' => $this->female_driver_unavailable,
             'fallbackAvailable' => $this->fallback_available,
             'fallbackToAnyDriverAccepted' => $this->fallback_to_any_driver_accepted,

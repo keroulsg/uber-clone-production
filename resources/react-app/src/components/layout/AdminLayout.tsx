@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Car, Users, UserCircle, Truck, CreditCard,
-  BarChart3, LifeBuoy, Hexagon, Map as MapIcon, Landmark, Route as RouteIcon, Bell, Settings, Menu, ChevronDown, Calculator, ToggleLeft,
+  BarChart3, LifeBuoy, Hexagon, Map as MapIcon, Landmark, Route as RouteIcon, Bell, Settings, Menu, ChevronDown, Calculator, ToggleLeft, HeartHandshake,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,7 @@ const navItems = [
   { icon: Landmark, label: 'Finance and compliance', href: '/admin/finance-ops' },
   { icon: Landmark, label: 'InstaPay disputes', href: '/admin/instapay' },
   { icon: Landmark, label: 'Bonuses and loyalty', href: '/admin/rewards' },
+  { icon: HeartHandshake, label: 'Women and children', href: '/admin/women-mode' },
   { icon: BarChart3, label: 'Reports', href: '/admin/reports' },
   { icon: LifeBuoy, label: 'Support', href: '/admin/support' },
   { icon: Bell, label: 'Notifications', href: '/admin/notifications' },
@@ -136,7 +137,7 @@ export function AdminLayout() {
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink href={location.pathname}>
-                  {navItems.find(i => location.pathname.startsWith(i.href))?.label ?? 'Page'}
+                  {navItems.filter(i => location.pathname === i.href || location.pathname.startsWith(i.href + '/')).sort((a, b) => b.href.length - a.href.length)[0]?.label ?? 'Page'}
                 </BreadcrumbLink>
               </BreadcrumbItem>
             </BreadcrumbList>

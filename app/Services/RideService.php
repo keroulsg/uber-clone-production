@@ -43,6 +43,9 @@ class RideService
             'created_at' => now(),
         ]);
 
+        // A child travelling alone: handover codes and the guardian's live link exist before anyone is offered the ride
+        $ride = app(ChildRideService::class)->prepare($ride);
+
         $this->dispatchRide($ride);
 
         return $ride->fresh();
@@ -87,16 +90,40 @@ class RideService
         // A negotiated ride is shown to a batch of drivers at once, so only the time window ends the search
         $searchExpired = ($ride->dispatch_started_at ?? $ride->created_at)->diffInSeconds(now()) >= $window || (! $negotiated && $offered >= $maxOffers);
 
+        // Women's mode: until she says yes to a male captain, only female captains are offered this ride.
+        $femaleOnly = (bool) $ride->women_mode && ! $ride->male_captain_consent;
+        $childSeatRequired = (bool) $ride->child_seat_required;
+
+        if ($femaleOnly) {
+            // A rider who asked for a female captain waits for one: the offer cap and the search window do not end it.
+            $searchExpired = false;
+        }
+
+        // She was asked and never answered: stop holding the ride open forever.
+        if ($femaleOnly && $ride->consent_requested_at
+            && $ride->consent_requested_at->diffInSeconds(now()) >= (int) config('women_mode.max_wait_seconds', 900)) {
+            $this->cancelUnmatched($ride);
+
+            return null;
+        }
+
         $eligible = $searchExpired ? collect() : $this->driverRepo->findEligibleForRide(
             (float) $ride->pickup_latitude,
             (float) $ride->pickup_longitude,
             (int) $ride->vehicle_type_id,
             $ride->id,
             ($ride->trip_type ?? 'local') === 'intercity',
+            $femaleOnly,
+            $childSeatRequired,
         );
 
         if ($eligible->isEmpty()) {
-            if ($searchExpired) {
+            if ($femaleOnly) {
+                // Never fall back to a male captain on our own. Ask her, and keep looking for a female one.
+                $this->requestGenderConsent($ride);
+            }
+
+            if ($searchExpired && ! $femaleOnly) {
                 $this->cancelUnmatched($ride);
             } else {
                 Log::info('No eligible drivers for ride, will retry', ['ride_id' => $ride->id]);
@@ -170,6 +197,37 @@ class RideService
         return $first;
     }
 
+    /**
+     * Women's mode with no female captain free: ask the rider before a male captain is offered.
+     * Asked once, and never before the grace period so a female captain gets a fair chance.
+     */
+    private function requestGenderConsent(Ride $ride): void
+    {
+        if ($ride->male_captain_consent || $ride->consent_requested_at !== null) {
+            return;
+        }
+
+        $grace = (int) config('women_mode.consent_after_seconds', 45);
+        if ($ride->created_at && $ride->created_at->diffInSeconds(now()) < $grace) {
+            return;
+        }
+
+        $ride->update([
+            'gender_match_state' => 'awaiting_consent',
+            'consent_requested_at' => now(),
+        ]);
+
+        Notification::create([
+            'type' => 'gender_consent_needed',
+            'notifiable_type' => User::class,
+            'notifiable_id' => $ride->rider_id,
+            'data' => [
+                'ride_id' => $ride->id,
+                'message' => 'No female captain is free right now. You can allow a male captain, keep waiting, or cancel.',
+            ],
+        ]);
+    }
+
     public function offerTtl(Ride $ride): int
     {
         return $ride->fare_mode === 'negotiated'
@@ -220,6 +278,21 @@ class RideService
 
     private function assignDriver(Ride $ride, int $driverId): Ride
     {
+        $driver = Driver::find($driverId);
+        if (! $driver) {
+            throw new \RuntimeException('Driver not found', 404);
+        }
+
+        // Defence in depth: an offer is never sent to a male captain in women's mode, and if one
+        // arrives by another path he still cannot take the ride without her consent.
+        if ($ride->women_mode && ! $ride->male_captain_consent && ! $driver->servesWomenMode()) {
+            throw new \RuntimeException('This ride is for a female captain', 403);
+        }
+
+        if ($ride->child_seat_required && ! $driver->has_child_seat) {
+            throw new \RuntimeException('This ride needs a captain with a child seat', 403);
+        }
+
         RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', $driverId)->update(['status' => 'accepted']);
         RideDriverOffer::where('ride_id', $ride->id)->where('driver_id', '!=', $driverId)->update(['status' => 'rejected']);
 
@@ -231,6 +304,9 @@ class RideService
             'driver_id' => $driverId,
             'vehicle_id' => $vehicle?->id,
             'status' => RideStatus::DriverAssigned,
+            'gender_match_state' => $ride->women_mode
+                ? ($driver->servesWomenMode() ? 'matched_female' : 'matched_male_consented')
+                : $ride->gender_match_state,
         ]);
 
         RideStatusHistory::create([
@@ -275,6 +351,11 @@ class RideService
             throw new \RuntimeException('Invalid state transition');
         }
 
+        // A child is only driven away once the captain has the pickup code from whoever handed the child over
+        if ($ride->unaccompanied_child && $ride->pickup_code_verified_at === null) {
+            throw new \RuntimeException('Enter the pickup code before starting the trip', 422);
+        }
+
         $ride->update([
             'status' => RideStatus::RideStarted,
             'started_at' => now(),
@@ -302,6 +383,11 @@ class RideService
         $ride = $this->rideRepo->findById($rideId);
         if (! $ride) {
             throw new \RuntimeException('Ride not found');
+        }
+
+        // The ride is not finished until the adult meeting the child gives the drop-off code
+        if ($ride->unaccompanied_child && $ride->dropoff_code_verified_at === null) {
+            throw new \RuntimeException('Enter the drop-off code before completing the trip', 422);
         }
 
         $ride = DB::transaction(function () use ($ride, $actualDistanceKm, $actualDurationMin, $cashReceived, $creditChange) {

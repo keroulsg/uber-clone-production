@@ -44,6 +44,10 @@ class Driver extends Model
         'longitude',
         'gender',
         'female_only',
+        'women_mode_approved_at',
+        'women_mode_approved_by',
+        'has_child_seat',
+        'child_seat_type',
     ];
 
     protected function casts(): array
@@ -67,6 +71,8 @@ class Driver extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'female_only' => 'boolean',
+            'women_mode_approved_at' => 'datetime',
+            'has_child_seat' => 'boolean',
             'verification_document' => 'array',
         ];
     }
@@ -78,6 +84,15 @@ class Driver extends Model
         $documents = $this->verification_document;
 
         return $documents ?? [];
+    }
+
+    /**
+     * Approved for women's mode: a female captain whose identity an admin checked.
+     * `female_only` alone is not enough, so a captain can never opt herself in.
+     */
+    public function servesWomenMode(): bool
+    {
+        return (bool) $this->female_only && $this->women_mode_approved_at !== null;
     }
 
     public function user()

@@ -18,6 +18,7 @@ use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
 use App\Repositories\VehicleTypeRepository;
 use App\Repositories\WalletRepository;
+use App\Services\ChildRideService;
 use App\Services\DriverDebtService;
 use App\Services\FareCalculationService;
 use App\Services\NegotiationService;
@@ -297,6 +298,93 @@ class DriverRideController extends Controller
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 400);
         }
+    }
+
+    /** Child ride: the captain types the code given by whoever hands the child over. */
+    public function pickupCode(int $rideId, Request $request): JsonResponse
+    {
+        $request->validate(['code' => 'required|string|max:8']);
+
+        $driver = $this->driverRepo->findByUserId($request->user()->id);
+        if (! $driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+
+        $ride = Ride::find($rideId);
+        if (! $ride || (int) $ride->driver_id !== (int) $driver->id) {
+            return response()->json(['success' => false, 'message' => 'This ride is not assigned to you'], 403);
+        }
+
+        try {
+            $ride = app(ChildRideService::class)->verifyPickup($ride, (string) $request->input('code'));
+        } catch (\RuntimeException $e) {
+            $code = $e->getCode();
+            if ($code < 100 || $code >= 600) {
+                $code = 400;
+            }
+
+            return response()->json(['success' => false, 'message' => $e->getMessage()], $code);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Pickup code accepted', 'data' => new RideResource($ride)]);
+    }
+
+    /** Child ride: the adult meeting the child gives the code that ends the trip. */
+    public function dropoffCode(int $rideId, Request $request): JsonResponse
+    {
+        $request->validate(['code' => 'required|string|max:8']);
+
+        $driver = $this->driverRepo->findByUserId($request->user()->id);
+        if (! $driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+
+        $ride = Ride::find($rideId);
+        if (! $ride || (int) $ride->driver_id !== (int) $driver->id) {
+            return response()->json(['success' => false, 'message' => 'This ride is not assigned to you'], 403);
+        }
+
+        try {
+            $ride = app(ChildRideService::class)->verifyDropoff($ride, (string) $request->input('code'));
+        } catch (\RuntimeException $e) {
+            $code = $e->getCode();
+            if ($code < 100 || $code >= 600) {
+                $code = 400;
+            }
+
+            return response()->json(['success' => false, 'message' => $e->getMessage()], $code);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Drop-off code accepted', 'data' => new RideResource($ride)]);
+    }
+
+    /** Child ride: a stop or a detour is asked for, never taken on his own. */
+    public function requestStop(int $rideId, Request $request): JsonResponse
+    {
+        $request->validate(['reason' => 'required|string|max:200']);
+
+        $driver = $this->driverRepo->findByUserId($request->user()->id);
+        if (! $driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+
+        $ride = Ride::find($rideId);
+        if (! $ride || (int) $ride->driver_id !== (int) $driver->id) {
+            return response()->json(['success' => false, 'message' => 'This ride is not assigned to you'], 403);
+        }
+
+        try {
+            $ride = app(ChildRideService::class)->requestStop($ride, (string) $request->input('reason'));
+        } catch (\RuntimeException $e) {
+            $code = $e->getCode();
+            if ($code < 100 || $code >= 600) {
+                $code = 400;
+            }
+
+            return response()->json(['success' => false, 'message' => $e->getMessage()], $code);
+        }
+
+        return response()->json(['success' => true, 'message' => 'The guardian has been asked to allow the stop', 'data' => new RideResource($ride)]);
     }
 
     public function complete(int $rideId, Request $request): JsonResponse

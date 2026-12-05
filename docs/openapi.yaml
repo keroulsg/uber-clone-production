@@ -240,6 +240,15 @@ paths:
                 vehicle_type_id: { type: integer }
                 payment_method: { type: string, enum: [cash, instapay], default: cash }
                 female_driver_preferred: { type: boolean }
+                women_mode: { type: boolean, description: "Women's mode: only female captains are offered until she allows a male one. The estimate carries the female captain surcharge." }
+                male_captain_consent: { type: boolean, description: 'She already agreed to a male captain while booking, so both genders can be offered.' }
+                with_children: { type: boolean }
+                child_count: { type: integer, minimum: 1, maximum: 4 }
+                child_seat_required: { type: boolean, description: 'Only captains who carry a child seat are offered. Requires with_children (422 CHILD_SEAT_WITHOUT_CHILDREN).' }
+                unaccompanied_child: { type: boolean, description: "A child travelling alone. The mother books from her own account, so she is the rider and the guardian. Forces women's mode (a female captain unless she allows a male one), creates two handover codes and a live trip link for her. The captain cannot start without the pickup code, cannot finish without the drop-off code, and must ask her before any stop." }
+                child_passenger_name: { type: string, maxLength: 60 }
+                child_passenger_age: { type: integer, minimum: 1, maximum: 17, description: 'Checked against women_mode.min_unaccompanied_age (422 CHILD_AGE_OUT_OF_RANGE).' }
+
       responses:
         '201': { description: 'data: Ride. `no_driver_message` is set when nobody is nearby yet; the server keeps searching for up to 5 minutes, then cancels with cancelledBy=system.' }
         '422': { description: 'OUTSIDE_SERVICE_AREA or validation' }
@@ -262,6 +271,34 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer}}
       responses:
         '200': {description: Receipt}
+  /rides/women-mode/availability:
+    get:
+      summary: "Women's mode check before booking: data {enabled, female_captains_available, consent_after_seconds}. When female_captains_available is 0 she can still choose women's mode; say a female captain may take a little longer and that the app will ask before any male captain is offered."
+      parameters:
+        - { name: latitude, in: query, required: true, schema: { type: number } }
+        - { name: longitude, in: query, required: true, schema: { type: number } }
+        - { name: vehicle_type_id, in: query, required: true, schema: { type: integer } }
+      responses: { '200': { description: OK }, '422': { description: Validation } }
+  /rides/{id}/gender-consent:
+    post:
+      summary: "Women's mode consent. allow=true: a male captain may take this ride now; dispatch re-runs immediately and genderMatchState becomes consented. allow=false: keep waiting for a female captain (searching_female). data = Ride. 404 when the ride is not hers, 422 NOT_WOMENS_MODE, 409 RIDE_NOT_SEARCHING."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [allow], properties: { allow: { type: boolean } } }
+      responses: { '200': { description: 'data = Ride' }, '404': { description: Not found }, '409': { description: RIDE_NOT_SEARCHING }, '422': { description: NOT_WOMENS_MODE or validation } }
+  /rides/{id}/stop-decision:
+    post:
+      summary: "Child ride: the guardian answers a stop the captain asked for. Body approve (required). data = Ride; childRide.stop.state becomes approved or declined. 422 when nothing is waiting."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [approve], properties: { approve: { type: boolean } } }
+      responses: { '200': { description: 'data = Ride' }, '404': { description: Not found }, '422': { description: 'No stop waiting, or not a child ride' } }
   /recurring-rides:
     get:
       summary: List the rider's active recurring ride series
@@ -481,6 +518,36 @@ paths:
     post:
       parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: Ride } }
+  /driver/rides/{rideId}/pickup-code:
+    post:
+      summary: "Child ride: the captain types the code given by whoever hands the child over. Required before /start (422 until it matches). Body code (required)."
+      parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 8 } } }
+      responses: { '200': { description: 'Code accepted; data = Ride' }, '403': { description: 'Not your ride' }, '422': { description: 'Wrong code' } }
+  /driver/rides/{rideId}/dropoff-code:
+    post:
+      summary: "Child ride: the adult meeting the child gives the code that ends the trip. Required before /complete (422 until it matches)."
+      parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 8 } } }
+      responses: { '200': { description: 'Code accepted; data = Ride' }, '403': { description: 'Not your ride' }, '422': { description: 'Wrong code' } }
+  /driver/rides/{rideId}/request-stop:
+    post:
+      summary: "Child ride: a stop or detour is asked for, never taken. The guardian is notified and answers on /rides/{id}/stop-decision. Body reason (required, max 200). Only during the trip (422)."
+      parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 200 } } }
+      responses: { '200': { description: 'The guardian has been asked; data = Ride' }, '403': { description: 'Not your ride' }, '422': { description: 'Not during the trip' } }
   /driver/rides/{rideId}/start:
     post:
       parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
@@ -781,14 +848,34 @@ paths:
       responses: { '200': { description: OK }, '404': { description: No captain profile } }
   /admin/drivers:
     get:
-      summary: "Captains for the review screen. Filters: status (pending|approved|rejected|suspended, or all), is_online=true|false, verification (pending|approved|rejected|none), q (name, email, phone, license), page, per_page (max 50). Each row is {driver, outstanding_debt, unpaid_commission, ...}; driver.verificationDocument is the review state. meta.pending_verification is the number waiting for review, for the badge on the queue button."
-      parameters: [{ name: status, in: query, schema: { type: string } }, { name: is_online, in: query, schema: { type: boolean } }, { name: verification, in: query, schema: { type: string, enum: [pending, approved, rejected, none] } }, { name: q, in: query, schema: { type: string } }, { name: page, in: query, schema: { type: integer } }, { name: per_page, in: query, schema: { type: integer, maximum: 50 } }]
+      summary: "Captains for the review screen. Filters: status (pending|approved|rejected|suspended, or all), is_online=true|false, verification (pending|approved|rejected|none), women_mode (approved|not_approved|child_seat), q (name, email, phone, license), page, per_page (max 50). Each row is {driver, outstanding_debt, unpaid_commission, ...}; driver.verificationDocument is the review state. meta.pending_verification is the number waiting for review, for the badge on the queue button."
+      parameters: [{ name: status, in: query, schema: { type: string } }, { name: is_online, in: query, schema: { type: boolean } }, { name: verification, in: query, schema: { type: string, enum: [pending, approved, rejected, none] } }, { name: women_mode, in: query, schema: { type: string, enum: [approved, not_approved, child_seat] } }, { name: q, in: query, schema: { type: string } }, { name: page, in: query, schema: { type: integer } }, { name: per_page, in: query, schema: { type: integer, maximum: 50 } }]
       responses: { '200': { description: OK } }
   /admin/drivers/{id}/approve:
     post:
       summary: "Approve a captain. Sets status approved, is_approved and is_verified true, is_active true, and verification_document = {status: approved, reviewed_at, reviewed_by, rejection_reason: null}. Sends the captain an in-app notification (driver_verification_approved) and a phone push. Only now can they go online."
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: "data = driver profile" }, '404': { description: Not found } }
+  /admin/drivers/{id}/women-mode:
+    post:
+      summary: "Grant or remove women's mode for a captain after the interview and document check. Body approved (required), has_child_seat, child_seat_type (seat|booster). approved=true sets female_only, women_mode_approved_at/by so she can receive women's mode rides; approved=false clears the approval. The captain is notified (women_mode_approved / women_mode_removed) and the change is audit logged. A captain cannot set this herself."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [approved], properties: { approved: { type: boolean }, has_child_seat: { type: boolean }, child_seat_type: { type: string, enum: [seat, booster] } } }
+      responses: { '200': { description: 'data = driver profile' }, '404': { description: Not found }, '422': { description: Validation } }
+  /admin/women-mode/stats:
+    get:
+      summary: "Women's mode and family ride stats. Query days (1..90, default 30). data {asked, matched_female, matched_male_with_consent, awaiting_consent_now, cancelled, consent_asked, average_seconds_to_consent_question, family_rides, child_seat_required, unaccompanied_rides, unaccompanied_awaiting_pickup_code, child_stops_pending, female_captains_approved, captains_with_child_seat, recent[]}."
+      parameters: [{ name: days, in: query, schema: { type: integer, maximum: 90 } }]
+      responses: { '200': { description: OK } }
+  /admin/child-rides:
+    get:
+      summary: "Child rides for the support desk. Query days (1..90, default 30), state (ride status or all). data {window_days, count, rides[{id, booking_id, guardian, guardian_phone, passenger, passenger_age, status, captain, captain_phone, gender_match, pickup_confirmed, dropoff_confirmed, stop_state, stop_reason, pickup_address, destination_address, created_at}]}."
+      parameters: [{ name: days, in: query, schema: { type: integer, maximum: 90 } }, { name: state, in: query, schema: { type: string } }]
+      responses: { '200': { description: OK } }
   /admin/drivers/{id}/reject:
     post:
       summary: "Reject a captain's documents. Body reason (optional here for older clients, the web requires it, max 500): it is stored on verification_document.rejection_reason, written to the audit log, and sent to the captain as driver_verification_rejected (in-app notification and phone push). Sets status rejected, is_approved false. The captain sees the reason on /driver/profile and can upload again, which puts them back in the queue."
