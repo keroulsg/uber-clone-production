@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api\Chat;
 use App\Events\MessageSent;
 use App\Http\Controllers\Controller;
 use App\Models\ChatMessage;
+use App\Models\Driver;
+use App\Models\Notification;
 use App\Models\Ride;
+use App\Models\User;
 use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,6 +74,22 @@ class ChatController extends Controller
         ]);
 
         Realtime::emit(new MessageSent($message->load('user')));
+
+        // The other side gets a notification so a message is not missed while the app is in the background.
+        $recipientId = $isRider
+            ? ($ride->driver_id ? Driver::whereKey($ride->driver_id)->value('user_id') : null)
+            : $ride->rider_id;
+        if ($recipientId && (int) $recipientId !== (int) $user->id) {
+            Notification::create([
+                'type' => 'chat_message',
+                'notifiable_type' => User::class,
+                'notifiable_id' => $recipientId,
+                'data' => [
+                    'ride_id' => $rideId,
+                    'message' => mb_substr($validated['message'], 0, 120),
+                ],
+            ]);
+        }
 
         return response()->json([
             'success' => true,

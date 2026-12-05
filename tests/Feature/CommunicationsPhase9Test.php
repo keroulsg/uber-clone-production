@@ -99,6 +99,22 @@ class CommunicationsPhase9Test extends TestCase
         ]);
     }
 
+    public function test_a_chat_message_notifies_the_other_side(): void
+    {
+        $this->actingAs($this->rider)->postJson("/api/v1/rides/{$this->ride->id}/chat", [
+            'message' => 'I am at the corner',
+        ])->assertStatus(201);
+
+        $this->assertDatabaseHas('notifications', [
+            'type' => 'chat_message',
+            'notifiable_id' => $this->driver->id,
+        ]);
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'chat_message',
+            'notifiable_id' => $this->rider->id,
+        ]);
+    }
+
     public function test_driver_can_send_chat_message(): void
     {
         $response = $this->actingAs($this->driver)->postJson("/api/v1/rides/{$this->ride->id}/chat", [

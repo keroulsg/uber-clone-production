@@ -44,6 +44,7 @@ class NotificationResource extends JsonResource
             'child_ride_stop_approved' => 'Stop allowed',
             'child_ride_stop_declined' => 'Stop refused',
             'call_incoming' => 'Incoming call',
+            'chat_message' => 'New message',
             'selfie_approved' => 'Selfie approved',
             'selfie_rejected' => 'Selfie rejected',
             'promo_code_rejected' => 'Promo code not applied',
