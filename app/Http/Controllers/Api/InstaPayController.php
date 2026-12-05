@@ -158,7 +158,7 @@ class InstaPayController extends Controller
         if (! $ride) {
             return $this->fail('Not found', 404);
         }
-        $isAdmin = $request->user()->hasRole('admin');
+        $isAdmin = $request->user()->isAdmin();
         if (! $isAdmin) {
             $p = $this->party($request, $rideId);
             if ($p instanceof JsonResponse) {

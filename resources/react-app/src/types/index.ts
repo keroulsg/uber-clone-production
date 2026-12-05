@@ -398,6 +398,68 @@ export interface UserSettings {
   appearance: string
 }
 
+
+/** One address search hit from /places/search (saved place, recent destination or provider result). */
+export interface PlaceResult {
+  id: string
+  name: string
+  address: string
+  lat: number
+  lng: number
+  type?: string | null
+  source?: string
+}
+
+/** /places/reverse: one readable line plus the exact pin. */
+export interface ReverseGeocode {
+  name: string
+  address: string
+  label: string
+  lat: number
+  lng: number
+}
+
+/** /intercity/estimate: fare from the real road distance, same formula as an in-city trip. */
+export interface IntercityEstimate {
+  fare: number
+  distance_km: number
+  duration_min: number
+  route_provider: string
+  price_source: string
+  approximate: boolean
+  vehicle_type_id: number
+  destination: { lat: number; lng: number; name?: string | null }
+  breakdown: FareBreakdown
+}
+
+/** One row of the Egyptian destination catalog. */
+export interface IntercityDestination {
+  name: string
+  name_ar: string
+  governorate: string
+  lat: number
+  lng: number
+  approx_road_km: number | null
+}
+
+
+/** One ride-type card from /rides/estimate-all. */
+export interface VehicleQuote {
+  vehicle_type_id: number
+  name: string
+  slug: string
+  seating_capacity: number
+  fare: number
+  distance_km: number
+  duration_min: number
+  route_provider: string
+  approximate: boolean
+  surge_multiplier: number
+  eta_min: number | null
+  nearby_drivers: number
+  negotiation?: { min: number; max: number; suggested?: number }
+}
+
 export interface RoutePoint {
   lat: number
   lng: number

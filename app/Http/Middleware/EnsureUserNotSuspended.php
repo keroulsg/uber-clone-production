@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserNotSuspended
@@ -28,16 +27,7 @@ class EnsureUserNotSuspended
         }
 
         // Admins bypass the suspension checks to manage user and driver profiles
-        $roles = $user->roles ?? [];
-        if ($roles instanceof Collection) {
-            $roles = $roles->map(fn ($r) => is_object($r) ? ($r->name ?? '') : (string) $r)->toArray();
-        } elseif (is_array($roles)) {
-            $roles = array_map(fn ($r) => is_object($r) ? ($r->name ?? '') : (string) $r, $roles);
-        } else {
-            $roles = [];
-        }
-
-        if (in_array('admin', $roles) || (method_exists($user, 'hasRole') && $user->hasRole('admin'))) {
+        if ($user->isAdmin()) {
             return $next($request);
         }
 

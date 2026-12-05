@@ -47,9 +47,11 @@ export const MAP_COLORS: Record<string, string> = {
   purple: '#a855f7',
 }
 
-// Primary tile provider (Carto - very reliable, always responds)
-export const OSM_TILE_URL_PRIMARY = 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'
-// Fallback to OpenStreetMap standard tile server
+// OpenStreetMap standard tiles: free, no key, no watermark. Swap for your own tile server
+// (or a keyed provider) with VITE_MAP_TILES when traffic grows.
+export const OSM_TILE_URL_PRIMARY =
+  (import.meta.env.VITE_MAP_TILES as string | undefined) || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+// Fallback to the same public server; kept for callers that pass an override
 export const OSM_TILE_URL_FALLBACK = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 // Legacy URL for compatibility
 export const OSM_TILE_URL = OSM_TILE_URL_PRIMARY
@@ -59,8 +61,7 @@ export function createOSMStyle(tileUrl?: string) {
   // Use primary URL, but allow override
   const url = tileUrl ?? OSM_TILE_URL_PRIMARY
   const attribution =
-    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' +
-    ' | &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   
   return {
     version: 8,
@@ -77,6 +78,12 @@ export function createOSMStyle(tileUrl?: string) {
         id: 'osm',
         type: 'raster' as const,
         source: 'osm',
+        // Darken the standard tiles so the map belongs to the dark theme
+        paint: {
+          'raster-brightness-max': 0.42,
+          'raster-saturation': -0.35,
+          'raster-contrast': 0.15,
+        },
       },
     ],
   }

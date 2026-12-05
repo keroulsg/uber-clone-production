@@ -469,12 +469,6 @@ parameters:
 			path: app/Http/Controllers/Api/ComplianceController.php
 
 		-
-			message: '#^Call to function method_exists\(\) with App\\Models\\User and ''hasRole'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Http/Controllers/Api/Driver/DriverController.php
-
-		-
 			message: '#^Cannot access property \$value on string\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -1033,24 +1027,6 @@ parameters:
 			path: app/Http/Controllers/Api/Vehicle/VehicleController.php
 
 		-
-			message: '#^Call to function is_object\(\) with \*NEVER\* will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Http/Middleware/AdminMiddleware.php
-
-		-
-			message: '#^Call to function method_exists\(\) with App\\Models\\User and ''hasRole'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Http/Middleware/AdminMiddleware.php
-
-		-
-			message: '#^Instanceof between array\|string and Illuminate\\Support\\Collection will always evaluate to false\.$#'
-			identifier: instanceof.alwaysFalse
-			count: 1
-			path: app/Http/Middleware/AdminMiddleware.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\User\:\:\$driver\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1059,24 +1035,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\User\:\:\$rider\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Http/Middleware/EnsureUserNotSuspended.php
-
-		-
-			message: '#^Call to function is_object\(\) with \*NEVER\* will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Http/Middleware/EnsureUserNotSuspended.php
-
-		-
-			message: '#^Call to function method_exists\(\) with App\\Models\\User and ''hasRole'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Http/Middleware/EnsureUserNotSuspended.php
-
-		-
-			message: '#^Instanceof between array\|string and Illuminate\\Support\\Collection will always evaluate to false\.$#'
-			identifier: instanceof.alwaysFalse
 			count: 1
 			path: app/Http/Middleware/EnsureUserNotSuspended.php
 

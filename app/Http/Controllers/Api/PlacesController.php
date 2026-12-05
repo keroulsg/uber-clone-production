@@ -20,6 +20,8 @@ class PlacesController extends Controller
             'q' => 'required|string|max:100',
             'lat' => 'nullable|numeric|between:-90,90', 'lng' => 'nullable|numeric|between:-180,180',
             'limit' => 'nullable|integer|min:1|max:15',
+            // city = Cairo and Giza only (default). egypt = any Egyptian address, for intercity destinations.
+            'scope' => 'nullable|in:city,egypt',
         ]);
         $q = trim($data['q']);
         if (mb_strlen($q) < config('places.min_query_length')) {
@@ -41,11 +43,25 @@ class PlacesController extends Controller
                 'lat' => (float) $r->destination_latitude, 'lng' => (float) $r->destination_longitude, 'type' => null, 'source' => 'recent',
             ]);
 
-        [$found, $failed] = $this->places->search($q, isset($data['lat']) ? (float) $data['lat'] : null, isset($data['lng']) ? (float) $data['lng'] : null, $limit);
+        [$found, $failed] = $this->places->search(
+            $q,
+            isset($data['lat']) ? (float) $data['lat'] : null,
+            isset($data['lng']) ? (float) $data['lng'] : null,
+            $limit,
+            ($data['scope'] ?? 'city') === 'egypt' ? $this->egyptBbox() : null,
+        );
 
         $rows = $saved->concat($recent)->concat($found)->unique(fn ($r) => round($r['lat'], 4).':'.round($r['lng'], 4))->take($limit)->values();
 
         return response()->json(['success' => true, 'data' => $rows, 'meta' => ['provider_error' => $failed]]);
+    }
+
+    /** Egypt box in the provider's order: min_lon,min_lat,max_lon,max_lat (config keeps min_lat,max_lat,min_lng,max_lng). */
+    private function egyptBbox(): string
+    {
+        [$minLat, $maxLat, $minLng, $maxLng] = config('intercity.bbox');
+
+        return implode(',', [$minLng, $minLat, $maxLng, $maxLat]);
     }
 
     /** Turn a map pin (lat, lng) into an address for the pickup or destination field. */

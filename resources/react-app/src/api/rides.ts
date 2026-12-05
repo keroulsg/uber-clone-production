@@ -5,6 +5,9 @@ import type {
   RideBrief,
   Ride,
   FareBreakdown,
+  IntercityEstimate,
+  IntercityDestination,
+  VehicleQuote,
 } from '../types'
 
 export const getRides = (
@@ -33,6 +36,10 @@ const normalizeCreateRidePayload = (data: Record<string, unknown>) => {
   }
   if (data.payment_method !== undefined) {
     payload.payment_method = data.payment_method
+  }
+  // Inter-governorate trips: priced by the server from the destination coordinates
+  if (data.trip_type !== undefined) {
+    payload.trip_type = data.trip_type
   }
   return payload
 }
@@ -98,3 +105,51 @@ export const acceptAnyDriver = (
   rideId: string
 ): Promise<ApiResponse<Ride>> =>
   apiClient.post(`/rides/${rideId}/accept-any-driver`).then((r) => r.data)
+
+/** Inter-governorate quote: real road distance and the in-city formula, no route row needed. */
+export const estimateIntercity = (params: {
+  pickupLat: number
+  pickupLng: number
+  destLat: number
+  destLng: number
+  vehicleTypeId: string | number
+}): Promise<ApiResponse<IntercityEstimate>> =>
+  apiClient
+    .post('/intercity/estimate', {
+      pickup_latitude: params.pickupLat,
+      pickup_longitude: params.pickupLng,
+      destination_latitude: params.destLat,
+      destination_longitude: params.destLng,
+      vehicle_type_id: params.vehicleTypeId,
+    })
+    .then((r) => r.data)
+
+/** The Egyptian city catalog with an approximate road distance from the pickup. */
+export const getIntercityDestinations = (params: {
+  lat?: number | null
+  lng?: number | null
+  q?: string
+} = {}): Promise<ApiResponse<IntercityDestination[]>> =>
+  apiClient
+    .get('/intercity/destinations', {
+      params: { lat: params.lat ?? undefined, lng: params.lng ?? undefined, q: params.q || undefined },
+    })
+    .then((r) => r.data)
+
+/** Every active ride type in one call: fare, distance, duration, pickup ETA and nearby cars. */
+export const estimateAll = (params: {
+  pickupLat: number
+  pickupLng: number
+  destLat: number
+  destLng: number
+  isFemale?: boolean
+}): Promise<ApiResponse<{ vehicle_types: VehicleQuote[] }>> =>
+  apiClient
+    .post('/rides/estimate-all', {
+      pickup_latitude: params.pickupLat,
+      pickup_longitude: params.pickupLng,
+      destination_latitude: params.destLat,
+      destination_longitude: params.destLng,
+      is_female: params.isFemale ?? false,
+    })
+    .then((r) => r.data)

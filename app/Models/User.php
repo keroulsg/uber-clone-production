@@ -50,7 +50,13 @@ class User extends Authenticatable
             return $this->getRelationValue('roles');
         }
 
-        return json_decode($value, true) ?? [];
+        return json_decode($value ?? '[]', true) ?? [];
+    }
+
+    /** One place for the admin check so super-admin accounts are never locked out of admin routes. */
+    public function isAdmin(): bool
+    {
+        return $this->hasAnyRole(['admin', 'super-admin']);
     }
 
     public function rider()

@@ -480,6 +480,9 @@ class RideController extends Controller
                 'fare' => $quote['fare']['total_fare'],
                 'distance_km' => $quote['distance_km'],
                 'duration_min' => $quote['duration_min'],
+                // Which routing engine priced this, so the client can say "approximate" on a fallback
+                'route_provider' => $quote['route_provider'],
+                'approximate' => $quote['route_provider'] === 'straight_line',
                 'breakdown' => $quote['fare'],
                 'negotiation' => app(NegotiationService::class)->bounds((float) $quote['fare']['total_fare']) + ['suggested' => $quote['fare']['total_fare']],
             ],
@@ -528,6 +531,8 @@ class RideController extends Controller
                 'fare' => $q['fare']['total_fare'],
                 'distance_km' => $q['distance_km'],
                 'duration_min' => $q['duration_min'],
+                'route_provider' => $q['route_provider'],
+                'approximate' => $q['route_provider'] === 'straight_line',
                 'surge_multiplier' => $q['surge_multiplier'],
                 'eta_min' => $near['eta_min'],
                 'nearby_drivers' => $near['nearby_count'],

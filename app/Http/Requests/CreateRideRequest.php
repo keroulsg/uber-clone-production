@@ -14,11 +14,11 @@ class CreateRideRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'pickup_latitude' => 'required|numeric',
-            'pickup_longitude' => 'required|numeric',
+            'pickup_latitude' => 'required|numeric|between:-90,90',
+            'pickup_longitude' => 'required|numeric|between:-180,180',
             'pickup_address' => 'required|string|max:500',
-            'destination_latitude' => 'required_unless:trip_type,intercity|required_without:intercity_route_id|nullable|numeric',
-            'destination_longitude' => 'required_unless:trip_type,intercity|required_without:intercity_route_id|nullable|numeric',
+            'destination_latitude' => 'required_unless:trip_type,intercity|required_without:intercity_route_id|nullable|numeric|between:-90,90',
+            'destination_longitude' => 'required_unless:trip_type,intercity|required_without:intercity_route_id|nullable|numeric|between:-180,180',
             'destination_address' => 'required_unless:trip_type,intercity|nullable|string|max:500',
             'vehicle_type_id' => 'required_unless:trip_type,intercity|required_without:intercity_route_id|nullable|exists:vehicle_types,id',
             'payment_method' => ['nullable', 'string', 'in:'.implode(',', array_filter(array_merge(config('payments.methods', ['cash', 'instapay']), config('payments.wallet_enabled') ? ['wallet'] : [])))],

@@ -8,16 +8,16 @@ class DriverPolicy
 {
     public function viewAny(User $user): bool
     {
-        return in_array('admin', $user->roles ?? []);
+        return $user->isAdmin();
     }
 
     public function view(User $user, User $model): bool
     {
-        return $user->id === $model->id || in_array('admin', $user->roles ?? []);
+        return $user->id === $model->id || $user->isAdmin();
     }
 
     public function update(User $user, User $model): bool
     {
-        return $user->id === $model->id || in_array('admin', $user->roles ?? []);
+        return $user->id === $model->id || $user->isAdmin();
     }
 }

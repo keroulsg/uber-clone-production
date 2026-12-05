@@ -32,9 +32,10 @@ class RoutingService
         } catch (\Throwable $e) {
             Log::warning('Routing provider failed, using straight-line fallback', ['error' => $e->getMessage()]);
 
-            // Short cache so a provider outage does not add latency to every request
+            // Short cache so a provider outage does not add latency to every request, but short
+            // enough that a transient blip cannot hold a straight-line price for long.
             $result = (new StraightLineRouting)->route($fromLat, $fromLng, $toLat, $toLng);
-            Cache::put($key, $result, now()->addMinutes(2));
+            Cache::put($key, $result, now()->addSeconds(30));
 
             return $result;
         }

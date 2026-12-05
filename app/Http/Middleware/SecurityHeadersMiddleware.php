@@ -34,7 +34,8 @@ class SecurityHeadersMiddleware
             $set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
 
             // Content-Security-Policy: safe for API and SPAs (with Vite support)
-            $csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ws: wss: http: https:; font-src 'self' data:; frame-ancestors 'none';";
+            // worker-src blob: is required by MapLibre (it builds its tile worker from a blob)
+            $csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:; child-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ws: wss: http: https:; font-src 'self' data:; frame-ancestors 'none';";
             // JSON API responses never need to load anything
             if ($request->is('api/*')) {
                 $csp = "default-src 'none'; frame-ancestors 'none'";

@@ -309,13 +309,7 @@ class DriverController extends Controller
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
-        $roles = $user->roles ?? [];
-        $isAdmin = false;
-        if (is_array($roles) && in_array('admin', $roles)) {
-            $isAdmin = true;
-        } elseif (method_exists($user, 'hasRole') && $user->hasRole('admin')) {
-            $isAdmin = true;
-        }
+        $isAdmin = $user->isAdmin();
         $isOwner = $driver->user_id === $user->id;
 
         if (! $isAdmin && ! $isOwner) {

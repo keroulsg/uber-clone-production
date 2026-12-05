@@ -8,11 +8,11 @@ class VehiclePolicy
 {
     public function create(User $user): bool
     {
-        return in_array('driver', $user->roles ?? []);
+        return $user->hasRole('driver');
     }
 
     public function update(User $user, User $model): bool
     {
-        return in_array('driver', $user->roles ?? []);
+        return $user->hasRole('driver');
     }
 }

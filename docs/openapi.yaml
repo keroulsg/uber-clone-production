@@ -213,7 +213,7 @@ paths:
                 is_female: { type: boolean }
       responses:
         '200':
-          description: 'data: { fare, distance_km, duration_min, breakdown }'
+          description: 'data: { fare, distance_km, duration_min, route_provider, approximate, breakdown }. route_provider straight_line means the road router was unreachable: show "approximate".'
         '422': { description: 'error_code OUTSIDE_SERVICE_AREA, or too far for a local trip' }
   /rides:
     post:
@@ -676,7 +676,7 @@ paths:
 
   /rides/estimate-all:
     post:
-      summary: "Ride-type cards in one call. Body pickup_latitude/longitude, destination_latitude/longitude, is_female?. Returns data.vehicle_types[{vehicle_type_id,name,slug,seating_capacity,fare,distance_km,duration_min,surge_multiplier,eta_min (null when no driver),nearby_drivers,negotiation{min,max}}]."
+      summary: "Ride-type cards in one call. Body pickup_latitude/longitude, destination_latitude/longitude, is_female?. Returns data.vehicle_types[{vehicle_type_id,name,slug,seating_capacity,fare,distance_km,duration_min,route_provider,approximate,surge_multiplier,eta_min (null when no driver),nearby_drivers,negotiation{min,max}}]."
       responses: { '200': { description: OK }, '422': { description: OUTSIDE_SERVICE_AREA or too far } }
   /rides/nearby-drivers:
     get:
@@ -755,8 +755,8 @@ paths:
     get: { summary: "Bonuses paid to captains (immutable records)", responses: { '200': { description: OK } } }
   /places/search:
     get:
-      summary: "Destination autocomplete. ?q (min 2 chars, send after about 300 ms of no typing), optional lat,lng (user position, biases results), limit (max 15, default 8). Returns data[{id,name,address,lat,lng,type,source}] with source saved|recent|search: own saved places and recent destinations first, then OpenStreetMap results limited to Cairo and Giza. Arabic names by default. meta.provider_error=true means the address provider is down: only saved and recent places are returned. Throttled 60/min. No paid key."
-      parameters: [{ name: q, in: query, required: true, schema: { type: string, maxLength: 100 } }, { name: lat, in: query, schema: { type: number } }, { name: lng, in: query, schema: { type: number } }, { name: limit, in: query, schema: { type: integer } }]
+      summary: "Destination autocomplete. ?q (min 2 chars, send after about 300 ms of no typing), optional lat,lng (user position, biases results), limit (max 15, default 8), scope=city|egypt (default city = Cairo and Giza only; egypt = any Egyptian address, use it for intercity destinations). Returns data[{id,name,address,lat,lng,type,source}] with source saved|recent|search: own saved places and recent destinations first, then OpenStreetMap results. Arabic names by default. meta.provider_error=true means the address provider is down: only saved and recent places are returned. Throttled 60/min. No paid key."
+      parameters: [{ name: q, in: query, required: true, schema: { type: string, maxLength: 100 } }, { name: lat, in: query, schema: { type: number } }, { name: lng, in: query, schema: { type: number } }, { name: limit, in: query, schema: { type: integer } }, { name: scope, in: query, schema: { type: string, enum: [city, egypt] } }]
       responses: { '200': { description: OK }, '422': { description: Validation } }
   /places/reverse:
     get:

@@ -10,14 +10,17 @@ use Throwable;
 /** Address search and reverse geocoding through a Photon-compatible server (no paid key). */
 class PlacesService
 {
-    /** @return array{0: array<int, array<string, mixed>>, 1: bool} results and whether the provider failed */
-    public function search(string $q, ?float $lat, ?float $lng, int $limit): array
+    /**
+     * @param  string|null  $bbox  min_lon,min_lat,max_lon,max_lat. Null uses the city box from config.
+     * @return array{0: array<int, array<string, mixed>>, 1: bool} results and whether the provider failed
+     */
+    public function search(string $q, ?float $lat, ?float $lng, int $limit, ?string $bbox = null): array
     {
         $q = trim(preg_replace('/\s+/u', ' ', $q));
         // Round the bias point so nearby riders share cache entries
         $biasLat = $lat !== null ? round($lat, 2) : null;
         $biasLng = $lng !== null ? round($lng, 2) : null;
-        $key = 'places:s:'.md5(mb_strtolower($q).'|'.$biasLat.'|'.$biasLng.'|'.$limit);
+        $key = 'places:s:'.md5(mb_strtolower($q).'|'.$biasLat.'|'.$biasLng.'|'.$limit.'|'.($bbox ?? 'city'));
         if (($hit = Cache::get($key)) !== null) {
             return [$hit, false];
         }
@@ -25,7 +28,7 @@ class PlacesService
         try {
             $res = Http::withUserAgent(config('places.user_agent'))->timeout(config('places.timeout'))->acceptJson()
                 ->get(rtrim(config('places.base_url'), '/').'/api/', array_filter([
-                    'q' => $q, 'limit' => $limit, 'lang' => 'default', 'bbox' => config('places.bbox'),
+                    'q' => $q, 'limit' => $limit, 'lang' => 'default', 'bbox' => $bbox ?? config('places.bbox'),
                     'lat' => $biasLat, 'lon' => $biasLng,
                 ], fn ($v) => $v !== null));
             if (! $res->ok()) {

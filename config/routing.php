@@ -10,7 +10,7 @@ return [
 
     'osrm' => [
         'base_url' => env('OSRM_BASE_URL', 'https://router.project-osrm.org'),
-        'timeout' => (int) env('OSRM_TIMEOUT', 3),
+        'timeout' => (int) env('OSRM_TIMEOUT', 5),
     ],
 
     'cache_minutes' => 30,
