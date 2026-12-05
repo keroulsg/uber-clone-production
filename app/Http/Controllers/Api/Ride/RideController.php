@@ -126,6 +126,15 @@ class RideController extends Controller
         $unaccompanied = $request->boolean('unaccompanied_child');
         $childAge = $request->filled('child_passenger_age') ? (int) $request->input('child_passenger_age') : null;
 
+        // Child rides are their own switch, off until the admin turns them on: the app hides the option.
+        if ($unaccompanied && ! app(ChildRideService::class)->enabled()) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'CHILD_RIDES_DISABLED',
+                'message' => 'Rides for a child travelling alone are not open yet.',
+            ], 403);
+        }
+
         if ($unaccompanied && $childAge !== null) {
             $min = (int) config('women_mode.min_unaccompanied_age', 6);
             $max = (int) config('women_mode.max_unaccompanied_age', 17);

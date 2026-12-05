@@ -373,6 +373,7 @@ Route::prefix('v1')->group(function () {
             Route::get('selfie-checks', [AdminSafetyController::class, 'selfieChecks']);
             Route::post('drivers/{id}/selfie/review', [AdminSafetyController::class, 'reviewSelfie']);
             Route::get('call-sessions', [AdminSafetyController::class, 'callSessions']);
+            Route::get('switches', [AdminSafetyController::class, 'switchState']);
             Route::post('switches', [AdminSafetyController::class, 'switches']);
 
             // Riders

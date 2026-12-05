@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\CallService;
+use App\Services\ChildRideService;
 use App\Services\DriverSelfieService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -96,6 +97,16 @@ class AdminSafetyController extends Controller
         ]]);
     }
 
+    /** The three switches as they stand right now, for the admin panel to draw. */
+    public function switchState(): JsonResponse
+    {
+        return response()->json(['success' => true, 'data' => [
+            'selfie_check_required' => app(DriverSelfieService::class)->required(),
+            'in_app_calls_enabled' => app(CallService::class)->enabled(),
+            'child_rides_enabled' => app(ChildRideService::class)->enabled(),
+        ]]);
+    }
+
     /** The two switches, kept in settings so they can be flipped without a deploy. */
     public function switches(Request $request): JsonResponse
     {
@@ -103,6 +114,7 @@ class AdminSafetyController extends Controller
             'selfie_check_required' => 'nullable|boolean',
             'masked_calls_enabled' => 'nullable|boolean',
             'in_app_calls_enabled' => 'nullable|boolean',
+            'child_rides_enabled' => 'nullable|boolean',
         ]);
 
         foreach ($validated as $key => $value) {
@@ -115,6 +127,7 @@ class AdminSafetyController extends Controller
         return response()->json(['success' => true, 'data' => [
             'selfie_check_required' => app(DriverSelfieService::class)->required(),
             'in_app_calls_enabled' => app(CallService::class)->enabled(),
+            'child_rides_enabled' => app(ChildRideService::class)->enabled(),
         ]]);
     }
 

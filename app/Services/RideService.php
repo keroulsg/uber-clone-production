@@ -91,7 +91,8 @@ class RideService
         $searchExpired = ($ride->dispatch_started_at ?? $ride->created_at)->diffInSeconds(now()) >= $window || (! $negotiated && $offered >= $maxOffers);
 
         // Women's mode: until she says yes to a male captain, only female captains are offered this ride.
-        $femaleOnly = (bool) $ride->women_mode && ! $ride->male_captain_consent;
+        // A child travelling alone: only female captains, and there is no yes that changes that.
+        $femaleOnly = (bool) $ride->unaccompanied_child || ((bool) $ride->women_mode && ! $ride->male_captain_consent);
         $childSeatRequired = (bool) $ride->child_seat_required;
 
         if ($femaleOnly) {
@@ -102,6 +103,14 @@ class RideService
         // She was asked and never answered: stop holding the ride open forever.
         if ($femaleOnly && $ride->consent_requested_at
             && $ride->consent_requested_at->diffInSeconds(now()) >= (int) config('women_mode.max_wait_seconds', 900)) {
+            $this->cancelUnmatched($ride);
+
+            return null;
+        }
+
+        // A child ride waits for a female captain, but not forever: stop and let the guardian know.
+        if ($ride->unaccompanied_child && $ride->consent_requested_at === null
+            && ($ride->dispatch_started_at ?? $ride->created_at)->diffInSeconds(now()) >= (int) config('women_mode.max_wait_seconds', 900)) {
             $this->cancelUnmatched($ride);
 
             return null;
@@ -203,6 +212,11 @@ class RideService
      */
     private function requestGenderConsent(Ride $ride): void
     {
+        // A child travelling alone is never offered to a male captain, so the guardian is never asked.
+        if ($ride->unaccompanied_child) {
+            return;
+        }
+
         if ($ride->male_captain_consent || $ride->consent_requested_at !== null) {
             return;
         }
@@ -283,6 +297,11 @@ class RideService
             throw new \RuntimeException('Driver not found', 404);
         }
 
+        // Defence in depth: a child travelling alone is never given to a male captain, whatever the ride row says.
+        if ($ride->unaccompanied_child && ! $driver->servesWomenMode()) {
+            throw new \RuntimeException('A child ride goes to a female captain only', 403);
+        }
+
         // Defence in depth: an offer is never sent to a male captain in women's mode, and if one
         // arrives by another path he still cannot take the ride without her consent.
         if ($ride->women_mode && ! $ride->male_captain_consent && ! $driver->servesWomenMode()) {
@@ -304,9 +323,11 @@ class RideService
             'driver_id' => $driverId,
             'vehicle_id' => $vehicle?->id,
             'status' => RideStatus::DriverAssigned,
-            'gender_match_state' => $ride->women_mode
-                ? ($driver->servesWomenMode() ? 'matched_female' : 'matched_male_consented')
-                : $ride->gender_match_state,
+            'gender_match_state' => $ride->unaccompanied_child
+                ? 'matched_female'
+                : ($ride->women_mode
+                    ? ($driver->servesWomenMode() ? 'matched_female' : 'matched_male_consented')
+                    : $ride->gender_match_state),
         ]);
 
         RideStatusHistory::create([

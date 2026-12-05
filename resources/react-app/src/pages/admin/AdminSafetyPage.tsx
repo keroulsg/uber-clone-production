@@ -33,6 +33,7 @@ export default function AdminSafetyPage() {
 
   const selfies = useQuery({ queryKey: ['admin', 'selfie-checks'], queryFn: () => get('/admin/selfie-checks') })
   const calls = useQuery({ queryKey: ['admin', 'call-sessions'], queryFn: () => get('/admin/call-sessions') })
+  const switches = useQuery({ queryKey: ['admin', 'switches'], queryFn: () => get('/admin/switches') })
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] })
   const fail = (e: any) => toast.error(e?.response?.data?.message ?? 'Something went wrong')
@@ -56,9 +57,9 @@ export default function AdminSafetyPage() {
     onError: fail,
   })
 
-  if (selfies.isLoading || calls.isLoading) return <LoadingScreen />
-  if (selfies.isError || calls.isError) {
-    return <ErrorState onRetry={() => { selfies.refetch(); calls.refetch() }} />
+  if (selfies.isLoading || calls.isLoading || switches.isLoading) return <LoadingScreen />
+  if (selfies.isError || calls.isError || switches.isError) {
+    return <ErrorState onRetry={() => { selfies.refetch(); calls.refetch(); switches.refetch() }} />
   }
 
   const s = selfies.data?.data ?? {}
@@ -66,17 +67,19 @@ export default function AdminSafetyPage() {
   const pending = s.pending ?? []
   const recent = s.recent ?? []
   const sessions = c.sessions ?? []
-  const selfieOn = !!s.required
-  const callsOn = !!c.enabled
+  const sw = switches.data?.data ?? {}
+  const selfieOn = !!sw.selfie_check_required
+  const callsOn = !!sw.in_app_calls_enabled
+  const childOn = !!sw.child_rides_enabled
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Calls and captain checks"
-        description="The two switches, the selfie queue, and the call log. Both switches ship off: nothing changes for riders or captains until you turn one on."
+        description="The switches, the selfie queue, and the call log. All three switches ship off: nothing changes for riders or captains until you turn one on."
       />
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-3">
         <Switch
           label="Selfie check before going online"
           hint="A captain sends a selfie and waits for your approval before taking trips. Off means any approved captain can go online as before."
@@ -90,6 +93,13 @@ export default function AdminSafetyPage() {
           on={callsOn}
           busy={flip.isPending}
           onToggle={() => flip.mutate({ in_app_calls_enabled: !callsOn })}
+        />
+        <Switch
+          label="Rides for a child travelling alone"
+          hint="Separate from women's mode. Off means the apps hide the option and the server refuses the booking. On means a guardian can book, and the ride is always given to a female captain: there is no fallback to a male captain."
+          on={childOn}
+          busy={flip.isPending}
+          onToggle={() => flip.mutate({ child_rides_enabled: !childOn })}
         />
       </div>
 

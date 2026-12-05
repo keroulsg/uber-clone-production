@@ -245,7 +245,7 @@ paths:
                 with_children: { type: boolean }
                 child_count: { type: integer, minimum: 1, maximum: 4 }
                 child_seat_required: { type: boolean, description: 'Only captains who carry a child seat are offered. Requires with_children (422 CHILD_SEAT_WITHOUT_CHILDREN).' }
-                unaccompanied_child: { type: boolean, description: "A child travelling alone. The mother books from her own account, so she is the rider and the guardian. Forces women's mode (a female captain unless she allows a male one), creates two handover codes and a live trip link for her. The captain cannot start without the pickup code, cannot finish without the drop-off code, and must ask her before any stop." }
+                unaccompanied_child: { type: boolean, description: "A child travelling alone. The mother books from her own account, so she is the rider and the guardian. Its own switch, off by default: while it is off the booking is refused with 403 CHILD_RIDES_DISABLED and the app must hide the option (check the switch before showing it, or handle that error code). When on: the ride is always given to a female captain, never a male one, and the guardian is never asked whether a male captain is acceptable. Creates two handover codes and a live trip link for her. The captain cannot start without the pickup code, cannot finish without the drop-off code, and must ask her before any stop." }
                 child_passenger_name: { type: string, maxLength: 60 }
                 child_passenger_age: { type: integer, minimum: 1, maximum: 17, description: 'Checked against women_mode.min_unaccompanied_age (422 CHILD_AGE_OUT_OF_RANGE).' }
 
@@ -943,13 +943,16 @@ paths:
       summary: "In-app call log. data {enabled, provider, today, total, sessions[]}: ride, who started it, status and times. No phone numbers are stored or returned."
       responses: { '200': { description: OK } }
   /admin/switches:
+    get:
+      summary: "The three switches as they stand now. data {selfie_check_required, in_app_calls_enabled, child_rides_enabled}. All three ship off."
+      responses: { '200': { description: OK } }
     post:
-      summary: "Turn the two safety switches on or off without a deploy. Body selfie_check_required and/or in_app_calls_enabled. data = current state of both."
+      summary: "Turn the three switches on or off without a deploy. Body any of selfie_check_required, in_app_calls_enabled, child_rides_enabled. data = current state of all three."
       requestBody:
         content:
           application/json:
-            schema: { type: object, properties: { selfie_check_required: { type: boolean }, in_app_calls_enabled: { type: boolean } } }
-      responses: { '200': { description: 'data {selfie_check_required, in_app_calls_enabled}' } }
+            schema: { type: object, properties: { selfie_check_required: { type: boolean }, in_app_calls_enabled: { type: boolean }, child_rides_enabled: { type: boolean } } }
+      responses: { '200': { description: 'data {selfie_check_required, in_app_calls_enabled, child_rides_enabled}' } }
   /safety/selfie/{driverId}:
     get:
       summary: "The captain selfie image. Not for the apps: the admin panel gets a short-lived signed link from /admin/selfie-checks and puts it in an img tag. A request without a valid signature is refused."

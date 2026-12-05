@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\RideStatus;
 use App\Models\Notification;
 use App\Models\Ride;
+use App\Models\Setting;
 use App\Models\TripShare;
 use App\Models\User;
 
@@ -16,6 +17,20 @@ use App\Models\User;
 class ChildRideService
 {
     public function __construct(private TripShareService $shares) {}
+
+    /**
+     * Child rides are their own switch: off by default, separate from women's mode, and flipped
+     * from the admin panel. While it is off the booking is refused, so the apps hide the option.
+     */
+    public function enabled(): bool
+    {
+        $setting = Setting::cached('child_rides_enabled');
+        if ($setting !== null && $setting !== '') {
+            return in_array((string) $setting, ['1', 'true', 'on'], true);
+        }
+
+        return (bool) config('women_mode.child_rides_enabled', false);
+    }
 
     /** Called once the ride row exists: codes, automatic live link, and the guardian's notification. */
     public function prepare(Ride $ride): Ride

@@ -20,6 +20,11 @@ return [
     'min_unaccompanied_age' => (int) env('WOMEN_MODE_MIN_CHILD_AGE', 6),
     'max_unaccompanied_age' => 17,
 
+    // Rides for a child travelling alone are a separate thing from women's mode and ship OFF.
+    // Off means the booking is refused with CHILD_RIDES_DISABLED, so the apps hide the option.
+    // Flip it from the admin panel; the setting wins over this value.
+    'child_rides_enabled' => (bool) env('CHILD_RIDES_ENABLED', false),
+
     // Family rides: children the rider may declare, and the seat types a captain can carry.
     'max_children' => 4,
     'child_seat_types' => ['seat', 'booster'],

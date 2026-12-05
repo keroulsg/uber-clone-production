@@ -25,7 +25,7 @@ class ChildRideTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['queue.default' => 'sync', 'women_mode.enabled' => true]);
+        config(['queue.default' => 'sync', 'women_mode.enabled' => true, 'women_mode.child_rides_enabled' => true]);
         $this->makeActors();
         $this->driver->update(['gender' => 'male']);
     }
@@ -324,5 +324,88 @@ class ChildRideTest extends TestCase
         $this->actingAs($this->driverUser)
             ->postJson("/api/v1/driver/rides/{$ride->id}/pickup-code", ['code' => '1234'])
             ->assertStatus(403);
+    }
+
+    private function bookingPayload(array $extra = []): array
+    {
+        return array_merge([
+            'pickup_latitude' => 30.0600,
+            'pickup_longitude' => 31.2400,
+            'pickup_address' => 'Dokki, Giza',
+            'destination_latitude' => 30.0444,
+            'destination_longitude' => 31.2357,
+            'destination_address' => 'Tahrir, Cairo',
+            'vehicle_type_id' => $this->vehicleType->id,
+            'unaccompanied_child' => true,
+            'child_passenger_name' => 'Yassin',
+            'child_passenger_age' => 8,
+        ], $extra);
+    }
+
+    public function test_a_child_ride_cannot_be_booked_while_the_switch_is_off(): void
+    {
+        config(['women_mode.child_rides_enabled' => false]);
+
+        $this->actingAs($this->riderUser)
+            ->postJson('/api/v1/rides', $this->bookingPayload())
+            ->assertStatus(403)
+            ->assertJsonPath('error_code', 'CHILD_RIDES_DISABLED');
+
+        $this->assertDatabaseCount('rides', 0);
+    }
+
+    public function test_the_admin_switch_opens_child_rides(): void
+    {
+        config(['women_mode.child_rides_enabled' => false]);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
+
+        $this->actingAs($admin)
+            ->getJson('/api/v1/admin/switches')
+            ->assertOk()
+            ->assertJsonPath('data.child_rides_enabled', false);
+
+        $this->actingAs($admin)
+            ->postJson('/api/v1/admin/switches', ['child_rides_enabled' => true])
+            ->assertOk()
+            ->assertJsonPath('data.child_rides_enabled', true);
+
+        $this->actingAs($this->riderUser)
+            ->postJson('/api/v1/rides', $this->bookingPayload())
+            ->assertStatus(201)
+            ->assertJsonPath('data.childRide.unaccompanied', true);
+
+        $this->assertDatabaseHas('rides', ['unaccompanied_child' => true, 'women_mode' => true]);
+    }
+
+    public function test_the_guardian_is_never_asked_to_allow_a_male_captain(): void
+    {
+        Queue::fake();
+        $ride = $this->childRide(['created_at' => now()->subMinutes(10)]);
+
+        // The only captain around is male, so women's mode would have asked her by now.
+        app(RideService::class)->dispatchRide($ride);
+
+        $ride->refresh();
+        $this->assertNull($ride->consent_requested_at);
+        $this->assertNotSame('awaiting_consent', $ride->gender_match_state);
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'gender_consent_needed',
+            'notifiable_id' => $this->riderUser->id,
+        ]);
+    }
+
+    public function test_a_male_captain_cannot_take_a_child_ride_even_if_she_agreed(): void
+    {
+        $ride = $this->childRide(['male_captain_consent' => true]);
+
+        try {
+            app(RideService::class)->acceptRide($ride, $this->driver->id);
+            $this->fail('A male captain took a child ride');
+        } catch (\RuntimeException $e) {
+            $this->assertSame(403, $e->getCode());
+        }
+
+        $this->assertNull($ride->fresh()->driver_id);
     }
 }
