@@ -39,6 +39,7 @@ use App\Services\Hex\HexDispatchService;
 use App\Services\IntercityQuoteService;
 use App\Services\Location\DriverLocationService;
 use App\Services\NegotiationService;
+use App\Services\PromoService;
 use App\Services\RideService;
 use App\Services\ServiceAreaService;
 use App\Support\Realtime;
@@ -221,6 +222,14 @@ class RideController extends Controller
             }
         }
 
+        $promoCode = trim((string) $request->input('promo_code', ''));
+        $promo = ['valid' => false, 'code' => null, 'discount' => 0.0, 'message' => ''];
+        if ($promoCode !== '') {
+            $promo = app(PromoService::class)->quote($promoCode, (float) $fare['total_fare']);
+        }
+        $promoDiscount = $promo['valid'] ? (float) $promo['discount'] : 0.0;
+        $netFare = round((float) $fare['total_fare'] - $promoDiscount, 2);
+
         $ride = Ride::create([
             'booking_id' => 'RIDE-'.strtoupper(Str::random(10)),
             'rider_id' => $request->user()->id,
@@ -246,8 +255,10 @@ class RideController extends Controller
             'unaccompanied_child' => $unaccompanied,
             'child_passenger_name' => $request->input('child_passenger_name'),
             'child_passenger_age' => $childAge,
-            'estimated_fare' => $fare['total_fare'],
-            'agreed_fare' => $negotiated ? null : $fare['total_fare'],
+            'estimated_fare' => $netFare,
+            'agreed_fare' => $negotiated ? null : $netFare,
+            'promo_code' => $promo['valid'] ? $promo['code'] : null,
+            'promo_discount' => $promoDiscount > 0 ? $promoDiscount : null,
             'fare_mode' => $negotiated ? 'negotiated' : 'fixed',
             'offered_fare' => $offered,
             'surge_multiplier' => $quote['surge_multiplier'],
@@ -273,6 +284,10 @@ class RideController extends Controller
             'status' => ($scheduledAt ? RideStatus::Scheduled : RideStatus::SearchingDriver)->value,
             'created_at' => now(),
         ]);
+
+        if ($promo['valid']) {
+            app(PromoService::class)->consume((string) $promo['code']);
+        }
 
         // A child travelling alone: the handover codes and the guardian's live link exist before anyone is offered the ride
         if ($ride->unaccompanied_child) {
@@ -877,6 +892,20 @@ class RideController extends Controller
             'success' => true,
             'message' => $message,
             'data' => new RideResource($ride->fresh()),
+        ]);
+    }
+
+    /** A promo code the rider typed: what it is worth on this fare, before they book. */
+    public function validatePromo(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => 'required|string|max:40',
+            'fare' => 'nullable|numeric|min:0',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => app(PromoService::class)->quote($data['code'], (float) ($data['fare'] ?? 0)),
         ]);
     }
 

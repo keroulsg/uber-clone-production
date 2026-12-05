@@ -21,6 +21,7 @@ use App\Repositories\RideRepository;
 use App\Repositories\WalletRepository;
 use App\Services\AuditLogService;
 use App\Services\DriverDebtService;
+use App\Services\DriverSelfieService;
 use App\Services\DriverService;
 use App\Support\InstaPayNumber;
 use Illuminate\Http\JsonResponse;
@@ -94,6 +95,15 @@ class DriverController extends Controller
             return response()->json(['success' => false, 'message' => 'Your account is suspended. You cannot perform this action.'], 403);
         }
 
+        // Selfie check: proof it is the account holder driving. Off unless the switch is on.
+        if (! $driver->is_online && app(DriverSelfieService::class)->blocksGoingOnline($driver)) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'SELFIE_REQUIRED',
+                'message' => 'Send a selfie so we can confirm it is you before you go online.',
+            ], 403);
+        }
+
         // Debt limit blocking (configurable limit): locked until commission is paid
         $debtService = app(DriverDebtService::class);
         if (! $driver->is_online && $debtService->isLocked($driver->id)) {
@@ -114,6 +124,30 @@ class DriverController extends Controller
             'message' => $isOnline ? 'You are now online' : 'You are now offline',
             'is_online' => $isOnline,
         ]);
+    }
+
+    /** The selfie an admin looks at to confirm the account holder is the one driving. */
+    public function submitSelfie(Request $request): JsonResponse
+    {
+        $driver = $this->driverRepo->findByUserId($request->user()->id);
+        if (! $driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+
+        $request->validate([
+            'file' => 'required|file|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+
+        try {
+            $driver = app(DriverSelfieService::class)->submit($driver, $request->file('file'));
+        } catch (\RuntimeException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Selfie sent for review', 'data' => [
+            'status' => $driver->selfie_status,
+            'submitted_at' => $driver->selfie_submitted_at?->toIso8601String(),
+        ]]);
     }
 
     public function updateLocation(UpdateDriverLocationRequest $request): JsonResponse

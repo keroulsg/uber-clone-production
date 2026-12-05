@@ -48,6 +48,13 @@ class Driver extends Model
         'women_mode_approved_by',
         'has_child_seat',
         'child_seat_type',
+        'selfie_path',
+        'selfie_status',
+        'selfie_submitted_at',
+        'selfie_reviewed_at',
+        'selfie_reviewed_by',
+        'selfie_rejection_reason',
+        'selfie_expires_at',
     ];
 
     protected function casts(): array
@@ -73,6 +80,9 @@ class Driver extends Model
             'female_only' => 'boolean',
             'women_mode_approved_at' => 'datetime',
             'has_child_seat' => 'boolean',
+            'selfie_submitted_at' => 'datetime',
+            'selfie_reviewed_at' => 'datetime',
+            'selfie_expires_at' => 'datetime',
             'verification_document' => 'array',
         ];
     }

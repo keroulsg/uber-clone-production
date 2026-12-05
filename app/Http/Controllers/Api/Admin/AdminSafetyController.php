@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers\Api\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\CallSession;
+use App\Models\Driver;
+use App\Models\Notification;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\CallService;
+use App\Services\DriverSelfieService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
+
+/** Captain selfie checks and masked-call sessions, plus the two switches that turn them on. */
+class AdminSafetyController extends Controller
+{
+    public function selfieChecks(Request $request): JsonResponse
+    {
+        $pending = Driver::with('user:id,name,phone')
+            ->where('selfie_status', 'pending')
+            ->latest('selfie_submitted_at')
+            ->take(50)
+            ->get()
+            ->map(fn (Driver $d) => $this->selfieRow($d));
+
+        $recent = Driver::with('user:id,name,phone')
+            ->whereIn('selfie_status', ['approved', 'rejected'])
+            ->latest('selfie_reviewed_at')
+            ->take(20)
+            ->get()
+            ->map(fn (Driver $d) => $this->selfieRow($d));
+
+        return response()->json(['success' => true, 'data' => [
+            'required' => app(DriverSelfieService::class)->required(),
+            'pending' => $pending,
+            'recent' => $recent,
+        ]]);
+    }
+
+    public function reviewSelfie(int $id, Request $request): JsonResponse
+    {
+        $driver = Driver::find($id);
+        if (! $driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'approved' => 'required|boolean',
+            'reason' => 'nullable|string|max:300',
+        ]);
+
+        $driver = app(DriverSelfieService::class)->review(
+            $driver,
+            (bool) $validated['approved'],
+            $validated['reason'] ?? null,
+            (int) $request->user()->id,
+        );
+
+        Notification::create([
+            'type' => $validated['approved'] ? 'selfie_approved' : 'selfie_rejected',
+            'notifiable_type' => User::class,
+            'notifiable_id' => $driver->user_id,
+            'data' => [
+                'message' => $validated['approved']
+                    ? 'Your selfie was approved.'
+                    : 'Your selfie was rejected: '.($validated['reason'] ?? 'send a clearer photo.'),
+            ],
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Selfie reviewed', 'data' => $this->selfieRow($driver->fresh()->load('user:id,name,phone'))]);
+    }
+
+    public function callSessions(Request $request): JsonResponse
+    {
+        $sessions = CallSession::latest('id')->take(50)->get()->map(fn (CallSession $s) => [
+            'id' => $s->id,
+            'ride_id' => $s->ride_id,
+            'caller_role' => $s->caller_role,
+            'kind' => $s->kind,
+            'provider' => $s->provider,
+            'status' => $s->status,
+            'started_at' => $s->started_at?->toIso8601String(),
+            'expires_at' => $s->expires_at?->toIso8601String(),
+        ]);
+
+        return response()->json(['success' => true, 'data' => [
+            'enabled' => app(CallService::class)->enabled(),
+            'provider' => config('calls.provider'),
+            'today' => CallSession::whereDate('started_at', now()->toDateString())->count(),
+            'total' => CallSession::count(),
+            'sessions' => $sessions,
+        ]]);
+    }
+
+    /** The two switches, kept in settings so they can be flipped without a deploy. */
+    public function switches(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'selfie_check_required' => 'nullable|boolean',
+            'masked_calls_enabled' => 'nullable|boolean',
+            'in_app_calls_enabled' => 'nullable|boolean',
+        ]);
+
+        foreach ($validated as $key => $value) {
+            if ($value === null) {
+                continue;
+            }
+            Setting::updateOrCreate(['key' => $key], ['value' => $value ? '1' : '0']);
+        }
+
+        return response()->json(['success' => true, 'data' => [
+            'selfie_check_required' => app(DriverSelfieService::class)->required(),
+            'in_app_calls_enabled' => app(CallService::class)->enabled(),
+        ]]);
+    }
+
+    private function selfieRow(Driver $driver): array
+    {
+        return [
+            'driver_id' => (string) $driver->id,
+            'name' => $driver->user?->name,
+            'phone' => $driver->user?->phone,
+            'status' => $driver->selfie_status,
+            'submitted_at' => $driver->selfie_submitted_at?->toIso8601String(),
+            'reviewed_at' => $driver->selfie_reviewed_at?->toIso8601String(),
+            'rejection_reason' => $driver->selfie_rejection_reason,
+            'expires_at' => $driver->selfie_expires_at?->toIso8601String(),
+            'photo_url' => $driver->selfie_path
+                ? URL::temporarySignedRoute('driver.document', now()->addMinutes(5), ['driverId' => $driver->id, 'type' => 'selfie'])
+                : null,
+        ];
+    }
+}

@@ -397,6 +397,36 @@ parameters:
 			path: app/Http/Controllers/Api/Admin/AdminRiderController.php
 
 		-
+			message: '#^Access to an undefined property App\\Models\\Driver\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminSafetyController.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 5
+			path: app/Http/Controllers/Api/Admin/AdminSafetyController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\CallSession\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminSafetyController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Driver model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminSafetyController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminSafetyController.php
+
+		-
 			message: '#^Relation ''driver'' is not found in App\\Models\\Vehicle model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
@@ -418,12 +448,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$rider\.$#'
 			identifier: property.notFound
 			count: 3
-			path: app/Http/Controllers/Api/Admin/AdminWomenModeController.php
-
-		-
-			message: '#^Cannot call method diffInSeconds\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
 			path: app/Http/Controllers/Api/Admin/AdminWomenModeController.php
 
 		-
@@ -469,6 +493,12 @@ parameters:
 			path: app/Http/Controllers/Api/Auth/AuthController.php
 
 		-
+			message: '#^Relation ''driver'' is not found in App\\Models\\Ride model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/CallController.php
+
+		-
 			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
 			identifier: property.notFound
 			count: 2
@@ -512,6 +542,12 @@ parameters:
 
 		-
 			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/Driver/DriverController.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: app/Http/Controllers/Api/Driver/DriverController.php
@@ -2722,6 +2758,12 @@ parameters:
 			message: '#^Cannot call method isFuture\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
+			path: app/Models/CallSession.php
+
+		-
+			message: '#^Cannot call method isFuture\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
 			path: app/Models/TripShare.php
 
 		-
@@ -2881,6 +2923,30 @@ parameters:
 			path: app/Services/AuthService.php
 
 		-
+			message: '#^Call to function in_array\(\) with arguments string, array\{App\\Enums\\RideStatus\:\:DriverAssigned, App\\Enums\\RideStatus\:\:DriverArrived, App\\Enums\\RideStatus\:\:RideStarted\} and true will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Services/CallService.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/CallService.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Services/CallService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/CallService.php
+
+		-
 			message: '#^Access to an undefined property App\\Models\\Ride\:\:\$driver\.$#'
 			identifier: property.notFound
 			count: 3
@@ -2909,6 +2975,12 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Services/DriverDebtService.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/DriverSelfieService.php
 
 		-
 			message: '#^Property App\\Services\\DriverService\:\:\$vehicleRepo is never read, only written\.$#'
@@ -3095,6 +3167,18 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/PromoService.php
+
+		-
+			message: '#^Instanceof between string and BackedEnum will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: app/Services/PromoService.php
 
 		-
 			message: '#^Cannot access property \$value on string\.$#'

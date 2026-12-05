@@ -41,6 +41,8 @@ class Ride extends Model
         'agreed_fare',
         'fare_mode',
         'offered_fare',
+        'promo_code',
+        'promo_discount',
         'trip_type',
         'pricing_snapshot',
         'scheduled_at',
@@ -135,6 +137,7 @@ class Ride extends Model
             'rating_by_driver' => 'boolean',
             'rider_completed_dismissed_at' => 'datetime',
             'driver_completed_dismissed_at' => 'datetime',
+            'promo_discount' => 'decimal:2',
         ];
     }
 

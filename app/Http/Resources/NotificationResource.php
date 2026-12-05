@@ -43,6 +43,10 @@ class NotificationResource extends JsonResource
             'child_ride_stop_requested' => 'Captain asks to stop',
             'child_ride_stop_approved' => 'Stop allowed',
             'child_ride_stop_declined' => 'Stop refused',
+            'call_incoming' => 'Incoming call',
+            'selfie_approved' => 'Selfie approved',
+            'selfie_rejected' => 'Selfie rejected',
+            'promo_code_rejected' => 'Promo code not applied',
         ];
 
         return $titles[$this->type] ?? ucfirst(str_replace('_', ' ', $this->type));

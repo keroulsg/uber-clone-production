@@ -289,6 +289,45 @@ paths:
           application/json:
             schema: { type: object, required: [allow], properties: { allow: { type: boolean } } }
       responses: { '200': { description: 'data = Ride' }, '404': { description: Not found }, '409': { description: RIDE_NOT_SEARCHING }, '422': { description: NOT_WOMENS_MODE or validation } }
+  /rides/promo/validate:
+    post:
+      summary: "Check a promo code before booking. Body code (required), fare (optional). data {valid, code, discount, message}. A valid code is applied by sending promo_code on POST /rides; the discount comes off the quoted fare and is recorded on the ride as promoCode/promoDiscount."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 40 }, fare: { type: number } } }
+      responses: { '200': { description: 'data {valid, code, discount, message}' }, '422': { description: Validation } }
+  /rides/{id}/call:
+    post:
+      summary: "Start an in-app voice call (rider or captain on the ride). No phone numbers, no telephony provider: the audio goes phone to phone over WebRTC and our server only carries the signaling. data = the call state {id, ride_id, role (caller|callee), status (ringing|active|ended), enabled, ice_servers[], offer, answer, ice_from_caller[], ice_from_callee[], expires_at}. The other side gets notification call_incoming with call_session_id. 503 CALLING_UNAVAILABLE while the switch is off (grey or hide the button then), 422 when the ride is not running or has no captain, 404 for someone else's ride."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: 'data = call state' }, '404': { description: Not found }, '422': { description: 'Ride not running or no captain' }, '503': { description: CALLING_UNAVAILABLE } }
+  /calls/{id}:
+    get:
+      summary: "Poll the call state (offer, answer, candidates from the other side, status). The app polls this every 1-2s while ringing and until the call is connected."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: 'data = call state' }, '404': { description: Not found } }
+  /calls/{id}/offer:
+    post:
+      summary: "Caller posts the WebRTC offer. Body sdp (object). 403 if the callee tries to send it, 422 when the call has ended."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: 'data = call state' }, '403': { description: 'Wrong side' }, '422': { description: 'Call ended' } }
+  /calls/{id}/answer:
+    post:
+      summary: "Callee accepts and posts the WebRTC answer. Body sdp (object). Status becomes active."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: 'data = call state' }, '403': { description: 'Wrong side' }, '422': { description: 'Call ended' } }
+  /calls/{id}/candidate:
+    post:
+      summary: "Either side posts an ICE candidate. Body candidate (object). Both sides poll the other's list from the state."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: 'data = call state' }, '422': { description: 'Call ended' } }
+  /calls/{id}/end:
+    post:
+      summary: "Hang up. Either side, idempotent. Status becomes ended."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: 'data = call state' }, '404': { description: Not found } }
   /rides/{id}/stop-decision:
     post:
       summary: "Child ride: the guardian answers a stop the captain asked for. Body approve (required). data = Ride; childRide.stop.state becomes approved or declined. 422 when nothing is waiting."
@@ -830,6 +869,15 @@ paths:
       summary: "Address for a map pin. ?lat&lng. Returns data{name,address,label (one readable line, show this as the pickup text),lat,lng (matched place),point{lat,lng} (the exact pin)} or null with meta.provider_error=true. Throttled 30/min. Call it when the user stops dragging the pin, not on every move."
       parameters: [{ name: lat, in: query, required: true, schema: { type: number } }, { name: lng, in: query, required: true, schema: { type: number } }]
       responses: { '200': { description: OK } }
+  /driver/selfie:
+    post:
+      summary: "Captain sends a selfie for review (multipart file: jpg/png/webp, max 5MB). data {status: pending, submitted_at}. When selfie_check_required is on, a captain with no approved, unexpired selfie is refused going online with 403 SELFIE_REQUIRED on POST /driver/toggle-online."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses: { '200': { description: 'data {status, submitted_at}' }, '422': { description: Validation } }
   /driver/documents:
     post:
       summary: "Captain uploads one document. Multipart: type (license_front|license_back|identity_front|identity_back|criminal_record) and file (jpg/jpeg/png/webp/pdf, max 5 MB). Stored privately; only the captain and admins can open it through the signed URL in the profile response. Uploading does not submit the set for review: call /driver/submit-verification after all five are in. A captain whose set was rejected goes back to pending_review as soon as they upload again, so the admin queue picks them up. A captain already approved keeps working while the new document waits."
@@ -876,6 +924,32 @@ paths:
       summary: "Child rides for the support desk. Query days (1..90, default 30), state (ride status or all). data {window_days, count, rides[{id, booking_id, guardian, guardian_phone, passenger, passenger_age, status, captain, captain_phone, gender_match, pickup_confirmed, dropoff_confirmed, stop_state, stop_reason, pickup_address, destination_address, created_at}]}."
       parameters: [{ name: days, in: query, schema: { type: integer, maximum: 90 } }, { name: state, in: query, schema: { type: string } }]
       responses: { '200': { description: OK } }
+  /admin/selfie-checks:
+    get:
+      summary: "Captain selfie queue. data {required, pending[], recent[]}; each row {driver_id, name, phone, status, submitted_at, reviewed_at, rejection_reason, expires_at, photo_url (signed, 5 min)}."
+      responses: { '200': { description: OK } }
+  /admin/drivers/{id}/selfie/review:
+    post:
+      summary: "Approve or reject a captain's selfie. Body approved (required), reason (when rejecting). The captain is notified (selfie_approved / selfie_rejected). An approval is good for selfie.valid_days (30)."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [approved], properties: { approved: { type: boolean }, reason: { type: string, maxLength: 300 } } }
+      responses: { '200': { description: 'data = the selfie row' }, '404': { description: Not found } }
+  /admin/call-sessions:
+    get:
+      summary: "Masked call log. data {enabled, provider, today, total, sessions[]}: no phone numbers, only the masked number and which side called."
+      responses: { '200': { description: OK } }
+  /admin/switches:
+    post:
+      summary: "Turn the two safety switches on or off without a deploy. Body selfie_check_required and/or in_app_calls_enabled. data = current state of both."
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { selfie_check_required: { type: boolean }, in_app_calls_enabled: { type: boolean } } }
+      responses: { '200': { description: 'data {selfie_check_required, in_app_calls_enabled}' } }
   /admin/drivers/{id}/reject:
     post:
       summary: "Reject a captain's documents. Body reason (optional here for older clients, the web requires it, max 500): it is stored on verification_document.rejection_reason, written to the audit log, and sent to the captain as driver_verification_rejected (in-app notification and phone push). Sets status rejected, is_approved false. The captain sees the reason on /driver/profile and can upload again, which puts them back in the queue."

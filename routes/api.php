@@ -7,10 +7,12 @@ use App\Http\Controllers\Api\Admin\AdminIntercityRouteController;
 use App\Http\Controllers\Api\Admin\AdminLoyaltyController;
 use App\Http\Controllers\Api\Admin\AdminPromoCodeController;
 use App\Http\Controllers\Api\Admin\AdminRiderController;
+use App\Http\Controllers\Api\Admin\AdminSafetyController;
 use App\Http\Controllers\Api\Admin\AdminServiceAreaController;
 use App\Http\Controllers\Api\Admin\AdminVehicleController;
 use App\Http\Controllers\Api\Admin\AdminWomenModeController;
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\CallController;
 use App\Http\Controllers\Api\CancellationReasonController;
 use App\Http\Controllers\Api\Chat\ChatController;
 use App\Http\Controllers\Api\ComplianceController;
@@ -160,6 +162,7 @@ Route::prefix('v1')->group(function () {
             Route::get('current', [RideController::class, 'current']);
             Route::get('scheduled', [RideController::class, 'scheduled']);
             Route::get('women-mode/availability', [RideController::class, 'womenModeAvailability']);
+            Route::post('promo/validate', [RideController::class, 'validatePromo'])->middleware('throttle:20,1,promo-validate');
             Route::get('{id}/receipt', [RideController::class, 'receipt']);
             Route::get('track-driver/{driverId}', [RideController::class, 'trackDriver']);
             Route::get('{id}', [RideController::class, 'show']);
@@ -167,6 +170,7 @@ Route::prefix('v1')->group(function () {
             Route::post('{id}/accept-any-driver', [RideController::class, 'acceptAnyDriver']);
             Route::post('{id}/gender-consent', [RideController::class, 'genderConsent']);
             Route::post('{id}/stop-decision', [RideController::class, 'stopDecision']);
+            Route::post('{id}/call', [CallController::class, 'start'])->middleware('throttle:10,1,ride-call');
             Route::get('{id}/bids', [RideBidController::class, 'index']);
             Route::post('{id}/bids/{bidId}/select', [RideBidController::class, 'select'])->middleware('idempotent');
             Route::post('{id}/bids/{bidId}/reject', [RideBidController::class, 'reject']);
@@ -196,6 +200,7 @@ Route::prefix('v1')->group(function () {
             Route::post('{rideId}/pickup-code', [DriverRideController::class, 'pickupCode']);
             Route::post('{rideId}/dropoff-code', [DriverRideController::class, 'dropoffCode']);
             Route::post('{rideId}/request-stop', [DriverRideController::class, 'requestStop']);
+            Route::post('{rideId}/call', [CallController::class, 'start'])->middleware('throttle:10,1,ride-call');
             Route::post('{rideId}/reject', [DriverRideController::class, 'reject']);
             Route::post('{rideId}/bid', [DriverRideController::class, 'bid']);
             Route::post('{rideId}/start', [DriverRideController::class, 'start']);
@@ -204,6 +209,15 @@ Route::prefix('v1')->group(function () {
             Route::post('{rideId}/complete', [DriverRideController::class, 'complete'])->middleware('idempotent');
             Route::get('current', [DriverRideController::class, 'current']);
             Route::get('history', [DriverRideController::class, 'history']);
+        });
+
+        // In-app voice call signaling (rider or captain on the ride)
+        Route::prefix('calls')->group(function () {
+            Route::get('{id}', [CallController::class, 'show']);
+            Route::post('{id}/offer', [CallController::class, 'offer'])->middleware('throttle:60,1,call-signal');
+            Route::post('{id}/answer', [CallController::class, 'answer'])->middleware('throttle:60,1,call-signal');
+            Route::post('{id}/candidate', [CallController::class, 'candidate'])->middleware('throttle:120,1,call-ice');
+            Route::post('{id}/end', [CallController::class, 'end']);
         });
 
         // Driver
@@ -224,6 +238,7 @@ Route::prefix('v1')->group(function () {
             Route::get('ride-history', [DriverController::class, 'rideHistory']);
             Route::get('nearby', [DriverController::class, 'nearby']);
             Route::post('documents', [DriverController::class, 'uploadDocument']);
+            Route::post('selfie', [DriverController::class, 'submitSelfie']);
             Route::post('submit-verification', [DriverController::class, 'submitVerification']);
             Route::get('payout', [DriverController::class, 'payout']);
             Route::post('payout', [DriverController::class, 'updatePayout']);
@@ -350,6 +365,10 @@ Route::prefix('v1')->group(function () {
             Route::post('drivers/{id}/women-mode', [AdminDriverController::class, 'womenMode']);
             Route::get('women-mode/stats', [AdminWomenModeController::class, 'stats']);
             Route::get('child-rides', [AdminWomenModeController::class, 'childRides']);
+            Route::get('selfie-checks', [AdminSafetyController::class, 'selfieChecks']);
+            Route::post('drivers/{id}/selfie/review', [AdminSafetyController::class, 'reviewSelfie']);
+            Route::get('call-sessions', [AdminSafetyController::class, 'callSessions']);
+            Route::post('switches', [AdminSafetyController::class, 'switches']);
 
             // Riders
             Route::get('riders', [AdminRiderController::class, 'index']);

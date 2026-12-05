@@ -36,6 +36,7 @@ class CreateRideRequest extends FormRequest
             'scheduled_at' => 'nullable|date',
             'fare_mode' => 'nullable|in:fixed,negotiated',
             'offered_fare' => 'required_if:fare_mode,negotiated|nullable|numeric|min:1',
+            'promo_code' => 'nullable|string|max:40',
         ];
     }
 }
