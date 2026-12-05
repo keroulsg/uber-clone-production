@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-const BASE = 'http://127.0.0.1:8125'
+const BASE = 'http://127.0.0.1:8127'
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] })
 for (const [name, w, h] of [['desktop', 1440, 1000], ['phone', 390, 900]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 900 })

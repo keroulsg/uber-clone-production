@@ -44,6 +44,9 @@ class DriverService
         app(DriverLocationService::class)
             ->update($driver, (float) $dto->latitude, (float) $dto->longitude);
 
+        // Standing still on an active ride: this resets the clock or lets it run for the safety check.
+        app(RideStationaryService::class)->onFix($driver, (float) $dto->latitude, (float) $dto->longitude);
+
         return true;
     }
 

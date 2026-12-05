@@ -138,6 +138,12 @@ class Ride extends Model
             'rider_completed_dismissed_at' => 'datetime',
             'driver_completed_dismissed_at' => 'datetime',
             'promo_discount' => 'decimal:2',
+            'stationary_since' => 'datetime',
+            'stationary_lat' => 'decimal:7',
+            'stationary_lng' => 'decimal:7',
+            'stationary_prompt_at' => 'datetime',
+            'stationary_ack_at' => 'datetime',
+            'stationary_alert_at' => 'datetime',
         ];
     }
 

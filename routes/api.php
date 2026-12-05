@@ -212,6 +212,7 @@ Route::prefix('v1')->group(function () {
             Route::post('{rideId}/pickup-code', [DriverRideController::class, 'pickupCode']);
             Route::post('{rideId}/dropoff-code', [DriverRideController::class, 'dropoffCode']);
             Route::post('{rideId}/request-stop', [DriverRideController::class, 'requestStop']);
+            Route::post('{rideId}/stationary-ack', [DriverRideController::class, 'stationaryAck'])->middleware('throttle:20,1,ride-stationary-ack');
             Route::post('{rideId}/call', [CallController::class, 'start'])->middleware('throttle:10,1,ride-call');
             Route::post('{rideId}/reject', [DriverRideController::class, 'reject']);
             Route::post('{rideId}/bid', [DriverRideController::class, 'bid']);
@@ -380,6 +381,7 @@ Route::prefix('v1')->group(function () {
             Route::get('selfie-checks', [AdminSafetyController::class, 'selfieChecks']);
             Route::post('drivers/{id}/selfie/review', [AdminSafetyController::class, 'reviewSelfie']);
             Route::get('call-sessions', [AdminSafetyController::class, 'callSessions']);
+            Route::get('safety-alerts', [AdminSafetyController::class, 'safetyAlerts']);
             Route::get('switches', [AdminSafetyController::class, 'switchState']);
             Route::post('switches', [AdminSafetyController::class, 'switches']);
 

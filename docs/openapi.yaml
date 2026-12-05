@@ -592,6 +592,11 @@ paths:
           application/json:
             schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 200 } } }
       responses: { '200': { description: 'The guardian has been asked; data = Ride' }, '403': { description: 'Not your ride' }, '422': { description: 'Not during the trip' } }
+  /driver/rides/{rideId}/stationary-ack:
+    post:
+      summary: "The captain confirms he is still with the rider. The server tracks movement from the location pings: 10 minutes in the same place (any real movement resets it) sends the app a stationary_check notification with sound and requires_answer, and answering here clears it. No answer in 2 minutes and the office plus the rider are alerted (the guardian, with a different type, on a child ride). Active rides only."
+      parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: 'data {enabled, stationarySince, promptedAt, answeredAt, alertedAt, stationaryMinutes, promptAfterMinutes, answerMinutes}' }, '403': { description: 'Not your ride' }, '422': { description: 'Ride is not active' } }
   /driver/rides/{rideId}/start:
     post:
       parameters: [{ name: rideId, in: path, required: true, schema: { type: integer } }]
@@ -946,6 +951,10 @@ paths:
   /admin/call-sessions:
     get:
       summary: "In-app call log. data {enabled, provider, today, total, sessions[]}: ride, who started it, status and times. No phone numbers are stored or returned."
+      responses: { '200': { description: OK } }
+  /admin/safety-alerts:
+    get:
+      summary: "Captains who stood still on an active ride and did not answer the check. data {count, alerts[]}: ride_id, status, child_ride, captain, captain_phone, rider, rider_phone, stationary_since, prompted_at, alerted_at, answered_at, minutes_stationary."
       responses: { '200': { description: OK } }
   /admin/switches:
     get:

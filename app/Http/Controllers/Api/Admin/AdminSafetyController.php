@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CallSession;
 use App\Models\Driver;
 use App\Models\Notification;
+use App\Models\Ride;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\CallService;
@@ -13,6 +14,7 @@ use App\Services\ChildRideService;
 use App\Services\DriverSelfieService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
@@ -73,6 +75,53 @@ class AdminSafetyController extends Controller
         ]);
 
         return response()->json(['success' => true, 'message' => 'Selfie reviewed', 'data' => $this->selfieRow($driver->fresh()->load('user:id,name,phone'))]);
+    }
+
+    /** Captains who stood still on an active ride and did not answer the check. */
+    public function safetyAlerts(): JsonResponse
+    {
+        $alerts = Ride::whereNotNull('stationary_alert_at')
+            ->latest('stationary_alert_at')
+            ->take(50)
+            ->get()
+            ->map(function (Ride $ride) {
+                $captainUserId = $ride->driver_id ? Driver::whereKey($ride->driver_id)->value('user_id') : null;
+                $captain = $captainUserId ? User::find($captainUserId, ['id', 'name', 'phone']) : null;
+                $rider = $ride->rider_id ? User::find($ride->rider_id, ['id', 'name', 'phone']) : null;
+
+                $since = $this->timeOf($ride, 'stationary_since');
+                $alerted = $this->timeOf($ride, 'stationary_alert_at');
+
+                return [
+                    'ride_id' => (string) $ride->id,
+                    'status' => (string) ($ride->getAttributes()['status'] ?? ''),
+                    'child_ride' => (bool) $ride->unaccompanied_child,
+                    'captain' => $captain?->name,
+                    'captain_phone' => $captain?->phone,
+                    'rider' => $rider?->name,
+                    'rider_phone' => $rider?->phone,
+                    'stationary_since' => $since?->toIso8601String(),
+                    'prompted_at' => $this->timeOf($ride, 'stationary_prompt_at')?->toIso8601String(),
+                    'alerted_at' => $alerted?->toIso8601String(),
+                    'answered_at' => $this->timeOf($ride, 'stationary_ack_at')?->toIso8601String(),
+                    'minutes_stationary' => $since ? (int) round($since->diffInSeconds($alerted ?? now()) / 60) : null,
+                ];
+            });
+
+        return response()->json(['success' => true, 'data' => [
+            'count' => $alerts->count(),
+            'alerts' => $alerts,
+        ]]);
+    }
+
+    private function timeOf(Ride $ride, string $column): ?Carbon
+    {
+        $value = $ride->getAttributes()[$column] ?? null;
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return $value instanceof \DateTimeInterface ? Carbon::instance($value) : Carbon::parse((string) $value);
     }
 
     public function callSessions(Request $request): JsonResponse

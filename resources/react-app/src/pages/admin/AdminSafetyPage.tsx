@@ -34,6 +34,7 @@ export default function AdminSafetyPage() {
   const selfies = useQuery({ queryKey: ['admin', 'selfie-checks'], queryFn: () => get('/admin/selfie-checks') })
   const calls = useQuery({ queryKey: ['admin', 'call-sessions'], queryFn: () => get('/admin/call-sessions') })
   const switches = useQuery({ queryKey: ['admin', 'switches'], queryFn: () => get('/admin/switches') })
+  const alerts = useQuery({ queryKey: ['admin', 'safety-alerts'], queryFn: () => get('/admin/safety-alerts') })
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] })
   const fail = (e: any) => toast.error(e?.response?.data?.message ?? 'Something went wrong')
@@ -57,9 +58,9 @@ export default function AdminSafetyPage() {
     onError: fail,
   })
 
-  if (selfies.isLoading || calls.isLoading || switches.isLoading) return <LoadingScreen />
-  if (selfies.isError || calls.isError || switches.isError) {
-    return <ErrorState onRetry={() => { selfies.refetch(); calls.refetch(); switches.refetch() }} />
+  if (selfies.isLoading || calls.isLoading || switches.isLoading || alerts.isLoading) return <LoadingScreen />
+  if (selfies.isError || calls.isError || switches.isError || alerts.isError) {
+    return <ErrorState onRetry={() => { selfies.refetch(); calls.refetch(); switches.refetch(); alerts.refetch() }} />
   }
 
   const s = selfies.data?.data ?? {}
@@ -68,6 +69,8 @@ export default function AdminSafetyPage() {
   const recent = s.recent ?? []
   const sessions = c.sessions ?? []
   const sw = switches.data?.data ?? {}
+  const al = alerts.data?.data ?? {}
+  const alertRows = al.alerts ?? []
   const selfieOn = !!sw.selfie_check_required
   const callsOn = !!sw.in_app_calls_enabled
   const childOn = !!sw.child_rides_enabled
@@ -102,6 +105,38 @@ export default function AdminSafetyPage() {
           onToggle={() => flip.mutate({ child_rides_enabled: !childOn })}
         />
       </div>
+
+      <Card>
+        <CardHeader><CardTitle>Stopped on a ride and did not answer ({al.count ?? 0})</CardTitle></CardHeader>
+        <CardContent className="overflow-x-auto">
+          <p className="mb-3 text-sm text-muted-foreground">
+            A captain who has not moved for 10 minutes on an active ride is asked if he is still with the rider. Any real movement resets that. No answer within 2 minutes and the ride lands here, and the rider (or the guardian on a child ride) is told.
+          </p>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="py-1">Ride</th><th>Captain</th><th>Rider</th><th>Child ride</th><th>Standing</th><th>Alerted</th><th>Answered</th>
+              </tr>
+            </thead>
+            <tbody>
+              {alertRows.map((row: any) => (
+                <tr key={row.ride_id} className="border-t">
+                  <td className="py-1">#{row.ride_id}</td>
+                  <td>{row.captain ?? '-'}<div className="text-xs text-muted-foreground">{row.captain_phone ?? ''}</div></td>
+                  <td>{row.rider ?? '-'}<div className="text-xs text-muted-foreground">{row.rider_phone ?? ''}</div></td>
+                  <td>{row.child_ride ? <Badge variant="secondary">Child</Badge> : '-'}</td>
+                  <td>{row.minutes_stationary ?? '-'} min</td>
+                  <td className="whitespace-nowrap">{when(row.alerted_at)}</td>
+                  <td className="whitespace-nowrap">{row.answered_at ? when(row.answered_at) : <Badge variant="outline">No answer</Badge>}</td>
+                </tr>
+              ))}
+              {!alertRows.length && (
+                <tr><td colSpan={7} className="py-3 text-muted-foreground">Nothing here. A captain standing still is asked before anything reaches this list.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>Selfies waiting for review ({pending.length})</CardTitle></CardHeader>

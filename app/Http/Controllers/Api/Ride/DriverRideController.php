@@ -24,6 +24,7 @@ use App\Services\FareCalculationService;
 use App\Services\NegotiationService;
 use App\Services\PaymentService;
 use App\Services\RideService;
+use App\Services\RideStationaryService;
 use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -385,6 +386,34 @@ class DriverRideController extends Controller
         }
 
         return response()->json(['success' => true, 'message' => 'The guardian has been asked to allow the stop', 'data' => new RideResource($ride)]);
+    }
+
+    /** The captain confirms he is still with the rider after the "are you still there?" check. */
+    public function stationaryAck(int $rideId, Request $request): JsonResponse
+    {
+        $driver = $this->driverRepo->findByUserId($request->user()->id);
+        if (! $driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+
+        $ride = Ride::find($rideId);
+        if (! $ride || (int) $ride->driver_id !== (int) $driver->id) {
+            return response()->json(['success' => false, 'message' => 'This ride is not assigned to you'], 403);
+        }
+
+        $service = app(RideStationaryService::class);
+
+        if (! $service->isActive($ride)) {
+            return response()->json(['success' => false, 'message' => 'This ride is not active'], 422);
+        }
+
+        $ride = $service->ack($ride);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Thanks, the check is cleared',
+            'data' => $service->state($ride),
+        ]);
     }
 
     public function complete(int $rideId, Request $request): JsonResponse
