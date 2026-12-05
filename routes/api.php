@@ -41,6 +41,8 @@ use App\Http\Controllers\Api\Support\TicketController;
 use App\Http\Controllers\Api\TourController;
 use App\Http\Controllers\Api\Vehicle\VehicleController;
 use App\Models\Setting;
+use App\Services\CallService;
+use App\Services\ChildRideService;
 use App\Services\LedgerPostingService;
 use Illuminate\Support\Facades\Route;
 
@@ -67,6 +69,11 @@ Route::prefix('v1')->group(function () {
             'data' => [
                 'default_currency' => $currency,
                 'currency_locale' => $locale,
+                // Switches the apps must respect: hide the child-ride option and the call button when false.
+                'features' => [
+                    'child_rides' => app(ChildRideService::class)->enabled(),
+                    'in_app_calls' => app(CallService::class)->enabled(),
+                ],
             ],
         ]);
     });

@@ -408,4 +408,23 @@ class ChildRideTest extends TestCase
 
         $this->assertNull($ride->fresh()->driver_id);
     }
+
+    public function test_the_public_app_config_carries_the_child_ride_flag(): void
+    {
+        config(['women_mode.child_rides_enabled' => false]);
+
+        $this->getJson('/api/v1/config')
+            ->assertOk()
+            ->assertJsonPath('data.features.child_rides', false);
+
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->roles()->attach(Role::findOrCreate('admin')->id);
+        $this->actingAs($admin)
+            ->postJson('/api/v1/admin/switches', ['child_rides_enabled' => true])
+            ->assertOk();
+
+        $this->getJson('/api/v1/config')
+            ->assertOk()
+            ->assertJsonPath('data.features.child_rides', true);
+    }
 }

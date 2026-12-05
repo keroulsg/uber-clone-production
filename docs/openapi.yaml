@@ -189,6 +189,11 @@ paths:
       responses:
         '200': { description: Password changed }
         '422': { description: Invalid or expired code }
+  /config:
+    get:
+      security: []
+      summary: "Public app config. data {default_currency, currency_locale, features {child_rides, in_app_calls}}. Both flags are false until an admin turns the matching switch on: hide the child-travelling-alone option and the in-app call button while false. Safe to read on every app start."
+      responses: { '200': { description: OK } }
   /vehicle-types:
     get:
       security: []
