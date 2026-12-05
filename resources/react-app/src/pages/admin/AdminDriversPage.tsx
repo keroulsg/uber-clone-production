@@ -244,6 +244,8 @@ export default function AdminDriversPage() {
     },
     {
       header: 'Actions',
+      // Pinned to the right so Approve/Reject stay reachable when the table scrolls on a tablet or phone.
+      className: 'sticky right-0 bg-card',
       accessor: (row) => '',
       cell: (row) => (
         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
