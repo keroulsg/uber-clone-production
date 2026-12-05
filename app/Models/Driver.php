@@ -71,6 +71,15 @@ class Driver extends Model
         ];
     }
 
+    /** The uploaded document set and its review state, as an array even when the column is empty. */
+    public function documentReview(): array
+    {
+        /** @var array<string, mixed>|null $documents */
+        $documents = $this->verification_document;
+
+        return $documents ?? [];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

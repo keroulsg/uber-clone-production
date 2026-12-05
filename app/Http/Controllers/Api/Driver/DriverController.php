@@ -290,6 +290,23 @@ class DriverController extends Controller
 
         $driver->update([$column => $path]);
 
+        // A rejected captain who uploads a new photo is asking for another look, so put the
+        // set back in the review queue. An approved captain's new document is noted but does
+        // not take them offline while the admin looks at it.
+        $documents = $driver->documentReview();
+        $reviewStatus = $documents['status'] ?? null;
+        if ($reviewStatus === 'rejected') {
+            $documents['status'] = 'pending_review';
+            $documents['submitted_at'] = now()->toIso8601String();
+            $documents['rejection_reason'] = null;
+            $documents['reviewed_at'] = null;
+            $documents['reviewed_by'] = null;
+            $driver->update(['verification_document' => $documents]);
+        } elseif ($reviewStatus === 'approved') {
+            $documents['documents_updated_at'] = now()->toIso8601String();
+            $driver->update(['verification_document' => $documents]);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Document uploaded',
@@ -382,7 +399,10 @@ class DriverController extends Controller
         $driver->update([
             'verification_document' => [
                 'status' => 'pending_review',
-                'submitted_at' => now()->toISOString(),
+                'submitted_at' => now()->toIso8601String(),
+                'reviewed_at' => null,
+                'reviewed_by' => null,
+                'rejection_reason' => null,
             ],
         ]);
 

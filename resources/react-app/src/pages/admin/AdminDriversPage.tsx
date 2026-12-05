@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  CheckCircle, XCircle, PauseCircle, Eye, MoreHorizontal, Plus, PlayCircle,
+  CheckCircle, XCircle, PauseCircle, Eye, MoreHorizontal, Plus, PlayCircle, ShieldCheck,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAdminDrivers, useApproveDriver, useRejectDriver, useSuspendDriver, useReactivateDriver, useCreateDriver } from '@/hooks/useAdmin'
@@ -28,6 +28,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import type { Driver } from '@/types'
 
 export default function AdminDriversPage() {
@@ -36,6 +37,9 @@ export default function AdminDriversPage() {
   const [perPage, setPerPage] = useState(10)
   const [statusFilter, setStatusFilter] = useState('')
   const [onlineFilter, setOnlineFilter] = useState('')
+  const [verificationFilter, setVerificationFilter] = useState('')
+  const [rejectTarget, setRejectTarget] = useState<Driver | null>(null)
+  const [rejectReason, setRejectReason] = useState('')
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null)
   const [createDialog, setCreateDialog] = useState(false)
   const [confirmAction, setConfirmAction] = useState<{
@@ -53,8 +57,9 @@ export default function AdminDriversPage() {
   const { data, isLoading, isError, refetch } = useAdminDrivers({
     page,
     per_page: perPage,
-    ...(statusFilter ? { status: statusFilter } : {}),
-    ...(onlineFilter ? { is_online: onlineFilter === 'online' } : {}),
+    ...(statusFilter && statusFilter !== 'all' ? { status: statusFilter } : {}),
+    ...(onlineFilter && onlineFilter !== 'all' ? { is_online: onlineFilter === 'online' } : {}),
+    ...(verificationFilter && verificationFilter !== 'all' ? { verification: verificationFilter } : {}),
   })
 
   const approveDriver = useApproveDriver()
@@ -79,7 +84,7 @@ export default function AdminDriversPage() {
     cash_collected: item.cash_collected ?? 0,
     wallet_earnings: item.wallet_earnings ?? 0,
   })) as any[]
-  const meta = response?.meta ?? { currentPage: 1, lastPage: 1, perPage: 10, total: 0, from: 0, to: 0 }
+  const meta = response?.meta ?? { currentPage: 1, lastPage: 1, perPage: 10, total: 0, from: 0, to: 0, pending_verification: 0 }
 
   const handleConfirm = async () => {
     if (!confirmAction) return
@@ -87,9 +92,6 @@ export default function AdminDriversPage() {
       if (confirmAction.type === 'approve') {
         await approveDriver.mutateAsync(confirmAction.driver.id)
         toast.success('Driver approved')
-      } else if (confirmAction.type === 'reject') {
-        await rejectDriver.mutateAsync({ id: confirmAction.driver.id, reason: 'Rejected by admin' })
-        toast.success('Driver rejected')
       } else if (confirmAction.type === 'suspend') {
         await suspendDriver.mutateAsync(confirmAction.driver.id)
         toast.success('Driver suspended')
@@ -101,6 +103,18 @@ export default function AdminDriversPage() {
       toast.error('Action failed')
     }
     setConfirmAction(null)
+  }
+
+  const handleReject = async () => {
+    if (!rejectTarget) return
+    try {
+      await rejectDriver.mutateAsync({ id: rejectTarget.id, reason: rejectReason.trim() })
+      toast.success('Rejected. The captain sees your reason in the app.')
+      setRejectTarget(null)
+      setRejectReason('')
+    } catch {
+      toast.error('Reject failed')
+    }
   }
 
   const handleCreateDriver = async () => {
@@ -170,6 +184,24 @@ export default function AdminDriversPage() {
       accessor: (row) => row.user?.phone ?? '—',
     },
     {
+      header: 'Documents',
+      accessor: (row) => ((row as any).verificationDocument?.status ?? 'not_submitted'),
+      cell: (row) => {
+        const v = (row as any).verificationDocument as Record<string, any> | undefined
+        const status = v?.status
+        if (status === 'pending_review') return <Badge variant="warning">Waiting for review</Badge>
+        if (status === 'approved') return <Badge variant="success">Approved</Badge>
+        if (status === 'rejected') {
+          return (
+            <span title={v?.rejection_reason ?? undefined}>
+              <Badge variant="destructive">Rejected</Badge>
+            </span>
+          )
+        }
+        return <Badge variant="secondary">Not submitted</Badge>
+      },
+    },
+    {
       header: 'Status',
       accessor: 'status' as keyof Driver,
       cell: (row) => <StatusBadge status={row.status} type="driver" />,
@@ -217,13 +249,13 @@ export default function AdminDriversPage() {
                 <Eye className="h-4 w-4 mr-2" />
                 View Profile
               </DropdownMenuItem>
-              {row.status === 'pending' && (
+              {(row.status === 'pending' || row.status === 'rejected') && (
                 <>
                   <DropdownMenuItem onClick={() => setConfirmAction({ type: 'approve', driver: row })}>
                     <CheckCircle className="h-4 w-4 mr-2 text-emerald-500" />
                     Approve
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setConfirmAction({ type: 'reject', driver: row })}>
+                  <DropdownMenuItem onClick={() => { setRejectReason(''); setRejectTarget(row) }}>
                     <XCircle className="h-4 w-4 mr-2 text-red-500" />
                     Reject
                   </DropdownMenuItem>
@@ -286,6 +318,28 @@ export default function AdminDriversPage() {
                 <SelectItem value="offline">Offline</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={verificationFilter} onValueChange={setVerificationFilter}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Documents" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All documents</SelectItem>
+                <SelectItem value="pending">Waiting for review</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
+                <SelectItem value="approved">Approved</SelectItem>
+                <SelectItem value="none">Not submitted</SelectItem>
+              </SelectContent>
+            </Select>
+            {(meta?.pending_verification ?? 0) > 0 && (
+              <Button
+                size="sm"
+                variant={verificationFilter === 'pending' ? 'default' : 'outline'}
+                onClick={() => setVerificationFilter(verificationFilter === 'pending' ? 'all' : 'pending')}
+              >
+                <ShieldCheck className="h-4 w-4 mr-1" />
+                {meta.pending_verification} waiting for review
+              </Button>
+            )}
           </div>
 
           <DataTable<Driver>
@@ -397,12 +451,39 @@ export default function AdminDriversPage() {
       <ConfirmDialog
         open={!!confirmAction}
         onOpenChange={() => setConfirmAction(null)}
-        title={`${confirmAction?.type === 'approve' ? 'Approve' : confirmAction?.type === 'reject' ? 'Reject' : 'Suspend'} Driver`}
+        title={`${confirmAction?.type === 'approve' ? 'Approve' : 'Suspend'} Driver`}
         description={`Are you sure you want to ${confirmAction?.type} ${confirmAction?.driver?.user?.name}?`}
-        confirmText={confirmAction?.type === 'approve' ? 'Approve' : confirmAction?.type === 'reject' ? 'Reject' : 'Suspend'}
+        confirmText={confirmAction?.type === 'approve' ? 'Approve' : 'Suspend'}
         variant={confirmAction?.type === 'approve' ? 'default' : 'destructive'}
         onConfirm={handleConfirm}
       />
+
+      <Dialog open={!!rejectTarget} onOpenChange={(open) => { if (!open) setRejectTarget(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject documents</DialogTitle>
+            <DialogDescription>
+              {rejectTarget?.user?.name ?? 'This captain'} gets this reason in the app, so say what needs fixing.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Label htmlFor="reject-reason">Reason</Label>
+            <Textarea
+              id="reject-reason"
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="For example: the license photo is blurred, send a clear one."
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setRejectTarget(null)}>Cancel</Button>
+              <Button variant="destructive" onClick={handleReject} disabled={rejectReason.trim().length < 3 || rejectDriver.isPending}>
+                Reject
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

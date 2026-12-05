@@ -551,7 +551,7 @@ paths:
         '403': { description: 'Wallet top-up is not available' }
   /notifications:
     get:
-      summary: Notifications. Types include new_ride_request, debt_warning, debt_locked, debt_unlocked, ride_*.
+      summary: "Notifications (?unread=1, page). Types include new_ride_request, debt_warning, debt_locked, debt_unlocked, ride_*, and the captain document decisions driver_verification_approved / driver_verification_rejected (message carries the admin's rejection reason)."
       responses: { '200': { description: List } }
   /devices:
     post:
@@ -763,3 +763,38 @@ paths:
       summary: "Address for a map pin. ?lat&lng. Returns data{name,address,label (one readable line, show this as the pickup text),lat,lng (matched place),point{lat,lng} (the exact pin)} or null with meta.provider_error=true. Throttled 30/min. Call it when the user stops dragging the pin, not on every move."
       parameters: [{ name: lat, in: query, required: true, schema: { type: number } }, { name: lng, in: query, required: true, schema: { type: number } }]
       responses: { '200': { description: OK } }
+  /driver/documents:
+    post:
+      summary: "Captain uploads one document. Multipart: type (license_front|license_back|identity_front|identity_back|criminal_record) and file (jpg/jpeg/png/webp/pdf, max 5 MB). Stored privately; only the captain and admins can open it through the signed URL in the profile response. Uploading does not submit the set for review: call /driver/submit-verification after all five are in. A captain whose set was rejected goes back to pending_review as soon as they upload again, so the admin queue picks them up. A captain already approved keeps working while the new document waits."
+      requestBody:
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [type, file], properties: { type: { type: string, enum: [license_front, license_back, identity_front, identity_back, criminal_record] }, file: { type: string, format: binary } } }
+      responses: { '200': { description: "Returns the driver profile (data.verificationDocument carries the review state)" }, '404': { description: No captain profile }, '422': { description: Validation } }
+  /driver/submit-verification:
+    post:
+      summary: "Captain asks for review. Requires all five documents uploaded (422 otherwise). Sets data.verificationDocument = {status: pending_review, submitted_at}. The captain stays offline until an admin approves."
+      responses: { '200': { description: OK }, '422': { description: Missing documents } }
+  /driver/profile:
+    get:
+      summary: "Captain profile. data.verificationDocument is the review state the app must show: {status: not submitted (null)|pending_review|approved|rejected, submitted_at, reviewed_at, reviewed_by, rejection_reason, documents_updated_at}. When status is rejected, show rejection_reason and a way to upload again. Going online is refused (403) unless status is approved."
+      responses: { '200': { description: OK }, '404': { description: No captain profile } }
+  /admin/drivers:
+    get:
+      summary: "Captains for the review screen. Filters: status (pending|approved|rejected|suspended, or all), is_online=true|false, verification (pending|approved|rejected|none), q (name, email, phone, license), page, per_page (max 50). Each row is {driver, outstanding_debt, unpaid_commission, ...}; driver.verificationDocument is the review state. meta.pending_verification is the number waiting for review, for the badge on the queue button."
+      parameters: [{ name: status, in: query, schema: { type: string } }, { name: is_online, in: query, schema: { type: boolean } }, { name: verification, in: query, schema: { type: string, enum: [pending, approved, rejected, none] } }, { name: q, in: query, schema: { type: string } }, { name: page, in: query, schema: { type: integer } }, { name: per_page, in: query, schema: { type: integer, maximum: 50 } }]
+      responses: { '200': { description: OK } }
+  /admin/drivers/{id}/approve:
+    post:
+      summary: "Approve a captain. Sets status approved, is_approved and is_verified true, is_active true, and verification_document = {status: approved, reviewed_at, reviewed_by, rejection_reason: null}. Sends the captain an in-app notification (driver_verification_approved) and a phone push. Only now can they go online."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: "data = driver profile" }, '404': { description: Not found } }
+  /admin/drivers/{id}/reject:
+    post:
+      summary: "Reject a captain's documents. Body reason (optional here for older clients, the web requires it, max 500): it is stored on verification_document.rejection_reason, written to the audit log, and sent to the captain as driver_verification_rejected (in-app notification and phone push). Sets status rejected, is_approved false. The captain sees the reason on /driver/profile and can upload again, which puts them back in the queue."
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { reason: { type: string, maxLength: 500 } } }
+      responses: { '200': { description: "data = driver profile" }, '404': { description: Not found }, '422': { description: Validation } }

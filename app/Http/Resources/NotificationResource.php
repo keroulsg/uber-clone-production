@@ -32,6 +32,8 @@ class NotificationResource extends JsonResource
             'ticket_created' => 'Ticket Created',
             'ticket_replied' => 'Ticket Replied',
             'ticket_closed' => 'Ticket Closed',
+            'driver_verification_approved' => 'Documents Approved',
+            'driver_verification_rejected' => 'Documents Rejected',
         ];
 
         return $titles[$this->type] ?? ucfirst(str_replace('_', ' ', $this->type));

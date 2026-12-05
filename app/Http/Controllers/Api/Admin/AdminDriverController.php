@@ -13,6 +13,7 @@ use App\Models\Driver;
 use App\Models\DriverDebt;
 use App\Models\DriverPenalty;
 use App\Models\DriverWarning;
+use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\Ride;
 use App\Models\User;
@@ -22,9 +23,46 @@ use Illuminate\Http\Request;
 
 class AdminDriverController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $paginator = Driver::with('user', 'vehicles.vehicleType', 'debts')->latest()->paginate(20);
+        $query = Driver::with('user', 'vehicles.vehicleType', 'debts')->latest();
+
+        $status = (string) $request->input('status', '');
+        if ($status !== '' && $status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        if ($request->filled('is_online')) {
+            $query->where('is_online', $request->boolean('is_online'));
+        }
+
+        switch ((string) $request->input('verification', '')) {
+            case 'pending':
+                $query->where('verification_document->status', 'pending_review');
+                break;
+            case 'approved':
+                $query->where('verification_document->status', 'approved');
+                break;
+            case 'rejected':
+                $query->where('verification_document->status', 'rejected');
+                break;
+            case 'none':
+                $query->whereNull('verification_document');
+                break;
+        }
+
+        $search = trim((string) $request->input('q', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('user', function ($u) use ($search) {
+                    $u->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                })->orWhere('license_number', 'like', "%{$search}%");
+            });
+        }
+
+        $paginator = $query->paginate(min(50, max(1, $request->integer('per_page', 20))));
         $drivers = $paginator->items();
         $now = now();
 
@@ -53,6 +91,7 @@ class AdminDriverController extends Controller
                     'total' => $paginator->total(),
                     'from' => $paginator->firstItem() ?? 0,
                     'to' => $paginator->lastItem() ?? 0,
+                    'pending_verification' => Driver::where('verification_document->status', 'pending_review')->count(),
                 ],
             ],
         ]);
@@ -201,6 +240,7 @@ class AdminDriverController extends Controller
             'is_verified' => true,
             'status' => 'approved',
             'is_active' => true,
+            'verification_document' => $this->reviewedDocuments($driver->documentReview(), 'approved', $request->user()->id, null),
         ]);
 
         AuditLogService::log(
@@ -213,9 +253,16 @@ class AdminDriverController extends Controller
             ['action' => 'driver_approved']
         );
 
+        $this->notifyCaptain($driver->user_id, 'driver_verification_approved', [
+            'title' => 'Documents approved',
+            'message' => 'Your documents were approved. You can go online and start receiving rides.',
+            'driver_id' => $driver->id,
+        ]);
+
         return response()->json([
             'success' => true,
             'message' => 'Driver approved',
+            'data' => new DriverResource($driver->fresh()),
         ]);
     }
 
@@ -226,9 +273,15 @@ class AdminDriverController extends Controller
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
+        $validated = $request->validate([
+            'reason' => 'nullable|string|min:3|max:500',
+        ]);
+        $reason = isset($validated['reason']) ? trim($validated['reason']) : null;
+
         $driver->update([
             'is_approved' => false,
             'status' => 'rejected',
+            'verification_document' => $this->reviewedDocuments($driver->documentReview(), 'rejected', $request->user()->id, $reason),
         ]);
 
         AuditLogService::log(
@@ -238,12 +291,48 @@ class AdminDriverController extends Controller
             Driver::class,
             $driver->id,
             null,
-            ['action' => 'driver_rejected']
+            ['action' => 'driver_rejected', 'reason' => $reason]
         );
+
+        $this->notifyCaptain($driver->user_id, 'driver_verification_rejected', [
+            'title' => 'Documents need another look',
+            'message' => $reason
+                ? 'Your documents were rejected: '.$reason.' Upload new photos and send them again.'
+                : 'Your documents were rejected. Upload new photos and send them again.',
+            'driver_id' => $driver->id,
+            'reason' => $reason,
+        ]);
 
         return response()->json([
             'success' => true,
             'message' => 'Driver rejected',
+            'data' => new DriverResource($driver->fresh()),
+        ]);
+    }
+
+    /** Keep the uploaded set's review history together with the decision. */
+    private function reviewedDocuments(mixed $current, string $status, int $adminId, ?string $reason): array
+    {
+        return array_merge(is_array($current) ? $current : [], [
+            'status' => $status,
+            'reviewed_at' => now()->toIso8601String(),
+            'reviewed_by' => $adminId,
+            'rejection_reason' => $reason,
+        ]);
+    }
+
+    /** Tell the captain the outcome in the app and on their phone (the Notification model pushes). */
+    private function notifyCaptain(?int $userId, string $type, array $data): void
+    {
+        if (! $userId) {
+            return;
+        }
+
+        Notification::create([
+            'type' => $type,
+            'notifiable_type' => User::class,
+            'notifiable_id' => $userId,
+            'data' => $data,
         ]);
     }
 

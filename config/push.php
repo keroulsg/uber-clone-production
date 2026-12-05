@@ -13,5 +13,5 @@ return [
     ],
 
     // Notification types that must wake a sleeping phone at once (heads-up).
-    'high_priority_types' => ['new_ride_request', 'ride_accepted', 'driver_arrived', 'ride_cancelled', 'sos_alert'],
+    'high_priority_types' => ['new_ride_request', 'ride_accepted', 'driver_arrived', 'ride_cancelled', 'sos_alert', 'driver_verification_approved', 'driver_verification_rejected'],
 ];

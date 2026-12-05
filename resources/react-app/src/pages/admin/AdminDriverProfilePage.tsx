@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import type { Driver, Payment } from '@/types'
 
 export default function AdminDriverProfilePage() {
@@ -43,6 +44,8 @@ export default function AdminDriverProfilePage() {
   const unblockDriver = useUnblockDriver()
 
   const [confirmAction, setConfirmAction] = useState<string | null>(null)
+  const [rejectDialog, setRejectDialog] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
   const [warningDialog, setWarningDialog] = useState(false)
   const [penaltyDialog, setPenaltyDialog] = useState(false)
   const [blockDialog, setBlockDialog] = useState(false)
@@ -83,8 +86,10 @@ export default function AdminDriverProfilePage() {
   }
   const handleReject = async () => {
     if (!driver) return
-    await rejectDriver.mutateAsync({ id: driver.id, reason: 'Rejected by admin' })
-    toast.success('Driver rejected')
+    await rejectDriver.mutateAsync({ id: driver.id, reason: rejectReason.trim() })
+    toast.success('Rejected. The captain sees your reason in the app.')
+    setRejectDialog(false)
+    setRejectReason('')
     refetch()
     setConfirmAction(null)
   }
@@ -157,10 +162,10 @@ export default function AdminDriverProfilePage() {
           <CardTitle className="flex items-center justify-between">
             <span>Personal Information</span>
             <div className="flex gap-2">
-              {driver.status === 'pending' && (
+              {(driver.status === 'pending' || driver.status === 'rejected') && (
                 <>
                   <Button size="sm" onClick={() => setConfirmAction('approve')}><CheckCircle className="h-4 w-4 mr-1" /> Approve</Button>
-                  <Button size="sm" variant="destructive" onClick={() => setConfirmAction('reject')}><XCircle className="h-4 w-4 mr-1" /> Reject</Button>
+                  <Button size="sm" variant="destructive" onClick={() => { setRejectReason(''); setRejectDialog(true) }}><XCircle className="h-4 w-4 mr-1" /> Reject</Button>
                 </>
               )}
               {driver.status === 'approved' && (
@@ -224,8 +229,36 @@ export default function AdminDriverProfilePage() {
 
       {/* Documents */}
       <Card>
-        <CardHeader><CardTitle>Documents</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <span>Documents</span>
+            {(() => {
+              const v = (driver as any).verificationDocument as Record<string, any> | undefined
+              const status = v?.status
+              if (status === 'pending_review') return <Badge variant="warning">Waiting for review</Badge>
+              if (status === 'approved') return <Badge variant="success">Approved</Badge>
+              if (status === 'rejected') return <Badge variant="destructive">Rejected</Badge>
+              return <Badge variant="secondary">Not submitted</Badge>
+            })()}
+          </CardTitle>
+        </CardHeader>
         <CardContent>
+          {(() => {
+            const v = (driver as any).verificationDocument as Record<string, any> | undefined
+            if (!v) return null
+            return (
+              <div className="mb-4 rounded-lg border p-3 text-sm space-y-1">
+                {v.submitted_at && <p><span className="text-muted-foreground">Submitted: </span>{formatDate(v.submitted_at)}</p>}
+                {v.reviewed_at && <p><span className="text-muted-foreground">Reviewed: </span>{formatDate(v.reviewed_at)}</p>}
+                {v.rejection_reason && (
+                  <p className="text-destructive"><span className="text-muted-foreground">Reason sent to the captain: </span>{v.rejection_reason}</p>
+                )}
+                {v.documents_updated_at && (
+                  <p className="text-amber-600"><span className="text-muted-foreground">A document was replaced after approval: </span>{formatDate(v.documents_updated_at)}</p>
+                )}
+              </div>
+            )
+          })()}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
             {[
               { label: 'National ID Front', url: driver.identityFrontImage },
@@ -470,11 +503,38 @@ export default function AdminDriverProfilePage() {
       </Card>
 
       <ConfirmDialog open={!!confirmAction} onOpenChange={() => setConfirmAction(null)}
-        title={`${confirmAction === 'approve' ? 'Approve' : confirmAction === 'reject' ? 'Reject' : confirmAction === 'suspend' ? 'Suspend' : confirmAction === 'unblock' ? 'Unblock' : 'Reactivate'} Driver`}
+        title={`${confirmAction === 'approve' ? 'Approve' : confirmAction === 'suspend' ? 'Suspend' : confirmAction === 'unblock' ? 'Unblock' : 'Reactivate'} Driver`}
         description={`Are you sure you want to ${confirmAction} this driver?`}
         confirmText={confirmAction ?? ''} variant={confirmAction === 'approve' || confirmAction === 'reactivate' || confirmAction === 'unblock' ? 'default' : 'destructive'}
-        onConfirm={confirmAction === 'approve' ? handleApprove : confirmAction === 'reject' ? handleReject : confirmAction === 'suspend' ? handleSuspend : confirmAction === 'unblock' ? handleUnblock : handleReactivate}
+        onConfirm={confirmAction === 'approve' ? handleApprove : confirmAction === 'suspend' ? handleSuspend : confirmAction === 'unblock' ? handleUnblock : handleReactivate}
       />
+
+      <Dialog open={rejectDialog} onOpenChange={setRejectDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject documents</DialogTitle>
+            <DialogDescription>
+              The captain gets this reason in the app, so say what needs fixing.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Label htmlFor="reject-reason">Reason</Label>
+            <Textarea
+              id="reject-reason"
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="For example: the license photo is blurred, send a clear one."
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setRejectDialog(false)}>Cancel</Button>
+              <Button variant="destructive" onClick={handleReject} disabled={rejectReason.trim().length < 3 || rejectDriver.isPending}>
+                Reject and notify
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={warningDialog} onOpenChange={setWarningDialog}>
         <DialogContent>

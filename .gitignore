@@ -19,6 +19,8 @@
 /public/hot
 /public/storage
 /storage/*.key
+# Uploaded captain documents (national IDs, licences) must never enter the repo
+/storage/app/private
 /storage/pail
 /vendor
 _ide_helper.php
