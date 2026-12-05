@@ -87,9 +87,9 @@ export default function AdminRiderProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <span>Personal Information</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {user?.isActive !== false ? (
                 <Button size="sm" variant="outline" onClick={() => setConfirmAction('suspend')}>
                   <PauseCircle className="h-4 w-4 mr-1" /> Suspend

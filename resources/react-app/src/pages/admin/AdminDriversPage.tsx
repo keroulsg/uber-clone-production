@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   CheckCircle, XCircle, PauseCircle, Eye, MoreHorizontal, Plus, PlayCircle, ShieldCheck,
@@ -38,6 +38,8 @@ export default function AdminDriversPage() {
   const [statusFilter, setStatusFilter] = useState('')
   const [onlineFilter, setOnlineFilter] = useState('')
   const [verificationFilter, setVerificationFilter] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [rejectTarget, setRejectTarget] = useState<Driver | null>(null)
   const [rejectReason, setRejectReason] = useState('')
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null)
@@ -60,6 +62,7 @@ export default function AdminDriversPage() {
     ...(statusFilter && statusFilter !== 'all' ? { status: statusFilter } : {}),
     ...(onlineFilter && onlineFilter !== 'all' ? { is_online: onlineFilter === 'online' } : {}),
     ...(verificationFilter && verificationFilter !== 'all' ? { verification: verificationFilter } : {}),
+    ...(searchTerm ? { q: searchTerm } : {}),
   })
 
   const approveDriver = useApproveDriver()
@@ -149,6 +152,7 @@ export default function AdminDriversPage() {
   const columns: Column<Driver>[] = [
     {
       header: 'ID',
+      className: 'hidden sm:table-cell',
       accessor: (row) => row.id ?? (row as any).userId ?? '—',
     },
     {
@@ -169,18 +173,22 @@ export default function AdminDriversPage() {
     },
     {
       header: 'Debt',
+      className: 'hidden xl:table-cell',
       accessor: (row) => formatCurrency(Number((row as any).outstanding_debt ?? 0)),
     },
     {
       header: 'Today',
+      className: 'hidden 2xl:table-cell',
       accessor: (row) => formatCurrency(Number((row as any).today_earnings ?? 0)),
     },
     {
       header: 'Total Earnings',
+      className: 'hidden xl:table-cell',
       accessor: (row) => formatCurrency(Number((row as any).total_earnings ?? 0)),
     },
     {
       header: 'Phone',
+      className: 'hidden md:table-cell',
       accessor: (row) => row.user?.phone ?? '—',
     },
     {
@@ -208,6 +216,7 @@ export default function AdminDriversPage() {
     },
     {
       header: 'Online',
+      className: 'hidden sm:table-cell',
       accessor: (row) => '',
       cell: (row) => (
         <Badge variant={row.isOnline ? 'success' : 'secondary'}>
@@ -217,16 +226,19 @@ export default function AdminDriversPage() {
     },
     {
       header: 'Rating',
+      className: 'hidden lg:table-cell',
       accessor: (row) => (Number((row as any).averageRating ?? (row as any).average_rating ?? 0)).toFixed(1),
       sortable: true,
     },
     {
       header: 'Rides',
+      className: 'hidden lg:table-cell',
       accessor: (row) => Number((row as any).totalRides ?? (row as any).total_rides ?? 0),
       sortable: true,
     },
     {
       header: 'Earnings',
+      className: 'hidden 2xl:table-cell',
       accessor: (row) => formatCurrency(Number((row as any).totalEarnings ?? (row as any).total_earnings ?? 0)),
       sortable: true,
     },
@@ -347,7 +359,15 @@ export default function AdminDriversPage() {
             data={drivers}
             keyExtractor={(d) => d.id}
             searchable
-            searchPlaceholder="Search by name, email..."
+            searchPlaceholder="Search by name, email, phone..."
+            onSearch={(q) => {
+              // Server-side search across every captain, not just this page of ten.
+              if (searchTimer.current) clearTimeout(searchTimer.current)
+              searchTimer.current = setTimeout(() => {
+                setPage(1)
+                setSearchTerm(q.trim())
+              }, 350)
+            }}
             page={page}
             lastPage={meta?.lastPage ?? 1}
             total={meta?.total ?? 0}

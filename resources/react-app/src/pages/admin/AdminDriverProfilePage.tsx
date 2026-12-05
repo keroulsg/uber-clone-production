@@ -159,9 +159,9 @@ export default function AdminDriverProfilePage() {
       {/* Personal Info */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <span>Personal Information</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(driver.status === 'pending' || driver.status === 'rejected') && (
                 <>
                   <Button size="sm" onClick={() => setConfirmAction('approve')}><CheckCircle className="h-4 w-4 mr-1" /> Approve</Button>
@@ -230,7 +230,7 @@ export default function AdminDriverProfilePage() {
       {/* Documents */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <span>Documents</span>
             {(() => {
               const v = (driver as any).verificationDocument as Record<string, any> | undefined
@@ -411,9 +411,9 @@ export default function AdminDriverProfilePage() {
       {/* Warnings and Penalties */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <span>Warnings & Penalties</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => setWarningDialog(true)}>
                 <AlertTriangle className="h-4 w-4 mr-1" /> Add Warning
               </Button>
@@ -474,7 +474,7 @@ export default function AdminDriverProfilePage() {
       {/* Recent Rides */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <span>Recent Rides</span>
             <Button size="sm" variant="outline" onClick={() => navigate(`/admin/rides`)}>View All</Button>
           </CardTitle>

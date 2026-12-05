@@ -122,8 +122,8 @@ export function AdminLayout() {
         </SheetContent>
       </Sheet>
 
-      <div className="flex-1 lg:pl-64">
-        <header className="sticky top-0 z-20 flex items-center h-16 px-6 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="flex-1 min-w-0 lg:pl-64">
+        <header className="sticky top-0 z-20 flex items-center h-16 px-4 sm:px-6 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <Button variant="ghost" size="icon" className="lg:hidden mr-3" onClick={() => setIsSidebarOpen(true)}>
             <Menu className="h-5 w-5" />
           </Button>
