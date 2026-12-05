@@ -7,6 +7,7 @@ use App\Models\HexSurgeOverride;
 use App\Services\FareQuoteService;
 use App\Services\Hex\HexGrid;
 use App\Services\Hex\HexSurgeService;
+use App\Services\Surge\SurgeCap;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -51,7 +52,7 @@ class HexController extends Controller
 
         return response()->json(['success' => true, 'data' => $rows, 'settings' => [
             'edge_km' => config('hex.edge_km'), 'surge_enabled' => (bool) config('hex.surge_enabled'),
-            'max_surge' => (float) config('pricing.max_surge', 3.0), 'steps' => config('hex.steps'), 'min_demand' => config('hex.min_demand'),
+            'max_surge' => SurgeCap::multiplier(), 'steps' => config('hex.steps'), 'min_demand' => config('hex.min_demand'),
         ]]);
     }
 
@@ -60,7 +61,7 @@ class HexController extends Controller
     {
         $d = $request->validate([
             'cell' => 'nullable|string|max:32', 'latitude' => 'nullable|numeric|between:-90,90', 'longitude' => 'nullable|numeric|between:-180,180',
-            'multiplier' => 'required|numeric|min:1|max:'.(float) config('pricing.max_surge', 3.0), 'minutes' => 'nullable|integer|min:5|max:1440',
+            'multiplier' => 'required|numeric|min:1|max:'.SurgeCap::multiplier(), 'minutes' => 'nullable|integer|min:5|max:1440',
         ]);
         $cell = $d['cell'] ?? (isset($d['latitude'], $d['longitude']) ? $this->grid->cell((float) $d['latitude'], (float) $d['longitude']) : null);
         if (! $cell || ! $this->grid->isValid($cell)) {

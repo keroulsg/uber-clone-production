@@ -39,7 +39,7 @@ export default function AdminIntercityPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Intercity routes" description="Whole-car price per route. Captains publish shared-seat and parcel departures on these routes, and a seat can never cost more than the whole car." />
+      <PageHeader title="Intercity routes" description="Riders pay the calculated fare (distance and time, plus demand), not the price stored on the route. The stored price is kept here for reference and for seat departures, and is charged only if the pricing mode is switched to it in Settings." />
       <Card>
         <CardHeader><CardTitle>New route</CardTitle></CardHeader>
         <CardContent className="grid gap-2 md:grid-cols-4">

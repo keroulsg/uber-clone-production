@@ -412,7 +412,7 @@ class RideController extends Controller
             'fare_mode' => 'fixed',
             'trip_type' => 'intercity',
             'intercity_route_id' => $route?->id,
-            'surge_multiplier' => 1,
+            'surge_multiplier' => $quote['surge_multiplier'] ?? 1,
             'estimated_distance' => $quote['distance_km'],
             'estimated_duration' => $quote['duration_min'],
             'pricing_snapshot' => [
@@ -421,6 +421,7 @@ class RideController extends Controller
                 'route_id' => $route?->id,
                 'route_price' => $route ? (float) $route->price : null,
                 'price_source' => $quote['price_source'],
+                'surge_multiplier' => $quote['surge_multiplier'] ?? 1,
                 'route_provider' => $quote['route_provider'],
                 'distance_km' => $quote['distance_km'],
                 'duration_min' => $quote['duration_min'],

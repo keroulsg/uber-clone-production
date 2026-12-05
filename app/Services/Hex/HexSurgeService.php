@@ -6,6 +6,7 @@ use App\Enums\RideStatus;
 use App\Models\Driver;
 use App\Models\HexSurgeOverride;
 use App\Models\Ride;
+use App\Services\Surge\SurgeCap;
 use Illuminate\Support\Facades\Cache;
 
 class HexSurgeService
@@ -74,7 +75,7 @@ class HexSurgeService
     {
         $stats ??= $this->stats();
         $over = $this->overrides();
-        $cap = (float) config('pricing.max_surge', 3.0);
+        $cap = SurgeCap::multiplier();
         $out = [];
         foreach (array_unique(array_merge(array_keys($stats), array_keys($over))) as $cell) {
             $s = $stats[$cell] ?? [];
@@ -102,7 +103,7 @@ class HexSurgeService
             $supply = (int) ($s['supply'] ?? 0);
         }
 
-        return min(max($this->computed($demand, $supply), $over), (float) config('pricing.max_surge', 3.0));
+        return min(max($this->computed($demand, $supply), $over), SurgeCap::multiplier());
     }
 
     /** Hexes near a point, for the captain overlay. Only cells with surge unless $all. */

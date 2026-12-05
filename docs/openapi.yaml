@@ -224,7 +224,7 @@ paths:
     post:
       description: >
         Phase 2 fields. fare_mode negotiated + offered_fare (inside estimate-fare data.negotiation band, else 422 OFFER_OUT_OF_RANGE).
-        trip_type intercity + intercity_route_id (price and destination come from the route; 422 ROUTE_UNAVAILABLE, ROUTE_VEHICLE_MISMATCH, PICKUP_OUTSIDE_ROUTE_ORIGIN; destination and vehicle_type_id then optional).
+        trip_type intercity + intercity_route_id (price and destination come from the route; 422 ROUTE_UNAVAILABLE, ROUTE_VEHICLE_MISMATCH, PICKUP_OUTSIDE_ROUTE_ORIGIN; destination and vehicle_type_id then optional). The intercity fare is calculated from distance and time like a city trip, plus demand pricing at the pickup point, capped by the admin surge cap; the route's stored price is not charged.
         Ride resource adds offeredFare, tripType, intercityRouteId. estimate-fare adds data.negotiation {min,max,suggested}.
       summary: Book a ride (fixed upfront price by default). 5 per minute.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
@@ -717,8 +717,8 @@ paths:
         '422': { description: Amount outside the allowed band }
   /intercity/routes:
     get:
-      summary: Active inter-governorate routes. price is computed from distance with the fare formula (price_source formula; the stored route price only applies when INTERCITY_PRICING is route or max). Optional ?origin_area_id.
-      responses: { '200': { description: "[{id,origin,destination{name,governorate,lat,lng},vehicle_type,distance_km,duration_min,price,price_source,route_provider}] (route_provider route_table = stored road distance, no live routing)" } }
+      summary: Active inter-governorate routes. price is the fare a rider would pay now, computed from distance and time with the fare formula (price_source formula), plus demand pricing at the pickup point. price_is_fixed is true only when an admin switched the pricing mode back to the stored route price. stored_price is the route's own price kept for reference and never charged in formula mode. Optional ?origin_area_id.
+      responses: { '200': { description: "[{id,origin,destination{name,governorate,lat,lng},vehicle_type,distance_km,duration_min,price,price_source,price_is_fixed,stored_price,route_provider}] (route_provider route_table = stored road distance, no live routing). The list has no live demand, so surge is applied when the rider asks for the estimate or books; read surge_multiplier there." } }
   /intercity/estimate:
     post:
       summary: Live intercity quote from the real road distance. Use intercity_route_id, or destination_latitude/longitude plus vehicle_type_id for any place in Egypt. Pickup must be in Cairo or Giza. Distance 30 to 1500 km.
@@ -727,7 +727,7 @@ paths:
           application/json:
             schema: { type: object, required: [pickup_latitude, pickup_longitude], properties: { pickup_latitude: { type: number }, pickup_longitude: { type: number }, intercity_route_id: { type: integer }, destination_latitude: { type: number }, destination_longitude: { type: number }, vehicle_type_id: { type: integer } } }
       responses:
-        '200': { description: "{fare,distance_km,duration_min,route_provider(osrm|straight_line|route_table),approximate,price_source,breakdown,destination,vehicle_type_id}" }
+        '200': { description: "{fare,distance_km,duration_min,route_provider(osrm|straight_line|route_table),approximate,price_source,surge_multiplier,breakdown,destination,vehicle_type_id}. fare already includes demand pricing; surge_multiplier is capped by the admin setting surge_max_multiplier (default 3)." }
         '422': { description: "error_code DESTINATION_OUTSIDE_EGYPT, OUTSIDE_SERVICE_AREA, TRIP_TOO_SHORT_FOR_INTERCITY, TRIP_TOO_LONG, ROUTE_UNAVAILABLE" }
   /intercity/destinations:
     get:

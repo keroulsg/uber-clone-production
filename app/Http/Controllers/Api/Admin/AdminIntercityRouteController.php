@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\IntercityRoute;
+use App\Services\IntercityQuoteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -26,9 +27,16 @@ class AdminIntercityRouteController extends Controller
         ];
     }
 
-    public function index(): JsonResponse
+    public function index(IntercityQuoteService $quotes): JsonResponse
     {
-        return response()->json(['success' => true, 'data' => IntercityRoute::with('originArea', 'vehicleType')->orderBy('destination_name')->get()]);
+        return response()->json([
+            'success' => true,
+            'data' => IntercityRoute::with('originArea', 'vehicleType')->orderBy('destination_name')->get(),
+            'meta' => [
+                'pricing_mode' => $quotes->pricingMode(),
+                'note' => 'With pricing_mode formula (the default) the price stored on a route is a reference only: riders pay the distance and time fare.',
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse

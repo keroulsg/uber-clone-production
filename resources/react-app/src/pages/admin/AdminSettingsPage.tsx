@@ -37,7 +37,7 @@ const settingGroups: SettingGroup[] = [
   {
     title: 'Pricing & Commission',
     description: 'Fare calculation and driver commission settings',
-    keys: ['company_commission_rate', 'driver_commission_percentage', 'platform_fee_percentage', 'cancellation_fee_percentage', 'min_ride_distance_km', 'max_ride_distance_km', 'max_search_radius_km', 'waiting_fee_per_minute', 'waiting_free_minutes', 'long_pickup_threshold_km', 'long_pickup_commission_rate'],
+    keys: ['company_commission_rate', 'driver_commission_percentage', 'platform_fee_percentage', 'cancellation_fee_percentage', 'min_ride_distance_km', 'max_ride_distance_km', 'max_search_radius_km', 'waiting_fee_per_minute', 'waiting_free_minutes', 'long_pickup_threshold_km', 'long_pickup_commission_rate', 'intercity_pricing'],
   },
   {
     title: 'Vehicle Class Pricing',

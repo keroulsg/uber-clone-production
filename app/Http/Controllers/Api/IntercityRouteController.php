@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 class IntercityRouteController extends Controller
 {
-    /** Active routes with their fixed prices. Optional filter: origin_area_id. */
+    /** Active routes with the fare the rider would actually pay. By default that is calculated from distance and time, not the stored price. Optional filter: origin_area_id. */
     public function index(Request $request, IntercityQuoteService $quotes): JsonResponse
     {
         $routes = IntercityRoute::with('originArea:id,name,governorate', 'vehicleType:id,name,slug')
@@ -33,6 +33,8 @@ class IntercityRouteController extends Controller
                     'duration_min' => $est['duration_min'] ?? null,
                     'price' => $est['fare'] ?? (float) $r->price,
                     'price_source' => $est['price_source'] ?? 'route',
+                    'price_is_fixed' => in_array($est['price_source'] ?? 'route', ['route', 'route_minimum'], true),
+                    'stored_price' => (float) $r->price,
                     'route_provider' => $est['route_provider'] ?? null,
                 ];
             });

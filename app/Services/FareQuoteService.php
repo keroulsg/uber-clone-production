@@ -7,6 +7,7 @@ use App\Models\VehicleType;
 use App\Services\Hex\HexSurgeService;
 use App\Services\Routing\RoutingService;
 use App\Services\Routing\StraightLineRouting;
+use App\Services\Surge\SurgeCap;
 use Carbon\Carbon;
 
 /**
@@ -77,7 +78,7 @@ class FareQuoteService
         $multiplier = max($multiplier, app(HexSurgeService::class)->multiplierAt($lat, $lng));
 
         // Hard cap so a bad admin value cannot overcharge riders
-        return min($multiplier, (float) config('pricing.max_surge', 3.0));
+        return min($multiplier, SurgeCap::multiplier());
     }
 
     private function inWindow(Carbon $at, array $window): bool

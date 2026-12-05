@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\HexSurgeOverride;
 use App\Models\IntercityRoute;
 use App\Models\Ride;
 use App\Models\RideDriverOffer;
 use App\Models\ServiceArea;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\VehicleType;
+use App\Services\Hex\HexGrid;
 use App\Services\RideService;
 use Database\Seeders\ServiceAreaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,15 +50,68 @@ class IntercityTest extends TestCase
         ], $over);
     }
 
-    public function test_routes_list_shows_fixed_prices(): void
+    public function test_routes_list_prices_from_the_formula_not_the_stored_price(): void
     {
         $this->route->replicate()->fill(['destination_name' => 'Hidden', 'is_active' => false])->save();
         $rows = $this->actAsRider()->getJson('/api/v1/intercity/routes')->assertOk()->json('data');
         $this->assertCount(1, $rows);
         $this->assertNotEquals(650.0, $rows[0]['price']);
         $this->assertEquals('formula', $rows[0]['price_source']);
+        $this->assertFalse($rows[0]['price_is_fixed']);
+        $this->assertEquals(650.0, $rows[0]['stored_price']);
         $this->assertEquals('route_table', $rows[0]['route_provider']);
         $this->assertEquals('Alexandria', $rows[0]['destination']['name']);
+    }
+
+    public function test_the_switch_brings_the_stored_price_back_and_keeps_the_route_data(): void
+    {
+        Setting::updateOrCreate(['key' => 'intercity_pricing'], ['value' => 'route']);
+
+        $rows = $this->actAsRider()->getJson('/api/v1/intercity/routes')->assertOk()->json('data');
+        $this->assertEquals(650.0, $rows[0]['price']);
+        $this->assertTrue($rows[0]['price_is_fixed']);
+        $this->assertEquals(650.0, (float) IntercityRoute::find($this->route->id)->price);
+    }
+
+    public function test_intercity_prices_follow_demand_and_the_admin_cap(): void
+    {
+        HexSurgeOverride::create([
+            'cell' => app(HexGrid::class)->cell(30.0600, 31.2400),
+            'multiplier' => 2.0,
+            'is_active' => true,
+            'expires_at' => now()->addHour(),
+        ]);
+
+        $quote = $this->actAsRider()->postJson('/api/v1/intercity/estimate', [
+            'intercity_route_id' => $this->route->id, 'pickup_latitude' => 30.06, 'pickup_longitude' => 31.24,
+        ])->assertOk()->json('data');
+        $this->assertEqualsWithDelta(2.0, (float) $quote['surge_multiplier'], 0.001);
+
+        // The admin cap wins over a demand spike.
+        Setting::updateOrCreate(['key' => 'surge_max_multiplier'], ['value' => '1.5']);
+
+        $capped = $this->actAsRider()->postJson('/api/v1/intercity/estimate', [
+            'intercity_route_id' => $this->route->id, 'pickup_latitude' => 30.06, 'pickup_longitude' => 31.24,
+        ])->assertOk()->json('data');
+        $this->assertEqualsWithDelta(1.5, (float) $capped['surge_multiplier'], 0.001);
+        $this->assertLessThan((float) $quote['fare'], (float) $capped['fare']);
+    }
+
+    public function test_an_intercity_booking_carries_the_demand_multiplier(): void
+    {
+        HexSurgeOverride::create([
+            'cell' => app(HexGrid::class)->cell(30.0600, 31.2400),
+            'multiplier' => 2.0,
+            'is_active' => true,
+            'expires_at' => now()->addHour(),
+        ]);
+        $this->driver->update(['accepts_intercity' => true]);
+
+        $this->actAsRider()->postJson('/api/v1/rides', $this->body())->assertStatus(201);
+
+        $ride = Ride::latest('id')->first();
+        $this->assertEqualsWithDelta(2.0, (float) $ride->surge_multiplier, 0.001);
+        $this->assertEqualsWithDelta(2.0, (float) $ride->pricing_snapshot['surge_multiplier'], 0.001);
     }
 
     public function test_intercity_booking_uses_the_route_price_and_destination_not_the_client(): void
