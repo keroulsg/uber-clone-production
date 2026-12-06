@@ -112,7 +112,7 @@ export default function AdminSafetyPage() {
           <p className="mb-3 text-sm text-muted-foreground">
             A captain who has not moved for 10 minutes on an active ride is asked if he is still with the rider. Any real movement resets that. No answer within 2 minutes and the ride lands here, and the rider (or the guardian on a child ride) is told.
           </p>
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:pr-4 [&_th]:pr-4">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="py-1">Ride</th><th>Captain</th><th>Rider</th><th>Child ride</th><th>Standing</th><th>Alerted</th><th>Answered</th>
@@ -179,7 +179,7 @@ export default function AdminSafetyPage() {
       <Card>
         <CardHeader><CardTitle>Recently reviewed ({recent.length})</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:pr-4 [&_th]:pr-4">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="py-1">Captain</th><th>Phone</th><th>Result</th><th>Reason</th><th>Reviewed</th><th>Valid until</th>
@@ -212,7 +212,7 @@ export default function AdminSafetyPage() {
           <p className="mb-3 text-sm text-muted-foreground">
             Every call is logged here with the ride, who started it and how long it stayed open. Audio goes straight between the two phones, never through our server, and the log holds no phone numbers.
           </p>
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:pr-4 [&_th]:pr-4">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="py-1">Ride</th><th>Started by</th><th>Status</th><th>Opened</th><th>Expires</th>

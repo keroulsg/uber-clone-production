@@ -60,7 +60,7 @@ export default function AdminIntercityPage() {
       </Card>
       <Card>
         <CardContent className="overflow-x-auto pt-4">
-          <table className="w-full text-sm"><thead><tr className="text-left text-muted-foreground"><th>From</th><th>To</th><th>Class</th><th>Km</th><th>Price</th><th>Active</th><th /></tr></thead>
+          <table className="w-full min-w-[620px] text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:pr-4 [&_th]:pr-4"><thead><tr className="text-left text-muted-foreground"><th>From</th><th>To</th><th>Class</th><th>Km</th><th>Price</th><th>Active</th><th /></tr></thead>
             <tbody>{list.map((r) => (
               <tr key={r.id} className="border-t"><td className="py-1">{r.origin_area?.name ?? r.originArea?.name}</td><td>{r.destination_name}</td><td>{r.vehicle_type?.name ?? r.vehicleType?.name}</td>
                 <td>{r.distance_km ?? '-'}</td><td>{r.price} EGP</td>

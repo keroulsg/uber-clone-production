@@ -86,7 +86,7 @@ export default function AdminReportsPage() {
         ]}
       />
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Tabs value={period} onValueChange={setPeriod}>
           <div className="flex items-center gap-3">
             <TabsList>
@@ -113,7 +113,7 @@ export default function AdminReportsPage() {
             </Button>
           </div>
         )}
-        {summary.from && <Badge variant="outline" className="ml-auto">{summary.from} — {summary.to}</Badge>}
+        {summary.from && <Badge variant="outline" className="ml-auto whitespace-nowrap text-[11px]">{summary.from} — {summary.to}</Badge>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

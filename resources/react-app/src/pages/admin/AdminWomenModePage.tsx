@@ -89,7 +89,7 @@ export default function AdminWomenModePage() {
       <Card>
         <CardHeader><CardTitle>Captains approved for women's mode ({captains.length})</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:pr-4 [&_th]:pr-4">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="py-1">Captain</th><th>Phone</th><th>Child seat</th><th>Approved</th><th />
@@ -133,7 +133,7 @@ export default function AdminWomenModePage() {
           </p>
           <Input placeholder="Search by name, phone or email" value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:pr-4 [&_th]:pr-4">
               <thead>
                 <tr className="text-left text-muted-foreground">
                   <th className="py-1">Captain</th><th>Phone</th><th>Gender</th><th>Child seat</th><th />
@@ -190,7 +190,7 @@ export default function AdminWomenModePage() {
       <Card>
         <CardHeader><CardTitle>Children travelling alone ({child.count})</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:pr-4 [&_th]:pr-4">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="py-1">Child</th><th>Parent</th><th>Captain</th><th>Status</th><th>Handover</th><th>Stop</th><th>When</th>

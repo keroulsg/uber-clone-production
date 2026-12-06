@@ -65,14 +65,16 @@ export function DataTable<T>({
   page = 1,
   lastPage = 1,
   total = 0,
-  from = 0,
-  to = 0,
+  from: fromProp = 0,
+  to: toProp = 0,
   perPage = PAGINATION.DEFAULT_PER_PAGE,
   onPageChange,
   onPerPageChange,
   onRowClick,
   keyExtractor,
 }: DataTableProps<T>) {
+  const from = fromProp || (total > 0 ? (page - 1) * perPage + 1 : 0)
+  const to = toProp || (total > 0 ? Math.min(page * perPage, total) : 0)
   const [sortColumn, setSortColumn] = useState<string | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const [searchQuery, setSearchQuery] = useState('')
@@ -139,7 +141,7 @@ export function DataTable<T>({
 
       <div className="rounded-md border overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full caption-bottom text-sm">
+          <table className="w-full caption-bottom text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
             <thead className="bg-muted/50">
               <tr>
                 {columns.map((col) => (

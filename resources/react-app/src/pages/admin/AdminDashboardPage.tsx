@@ -245,12 +245,12 @@ export default function AdminDashboardPage() {
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-lg flex items-center gap-2">
             <MapPin className="h-5 w-5 text-primary" />
             Live Drivers Map
           </CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">
               {(liveDriversData?.data as any[] | undefined)?.length ?? 0} online
             </Badge>
