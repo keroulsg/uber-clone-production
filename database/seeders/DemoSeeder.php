@@ -18,14 +18,14 @@ use Spatie\Permission\Models\Role;
 /**
  * Local test data: an admin, a rider, drivers near Zamalek (Cairo) and Dokki (Giza), plus a few intercity routes.
  * Run on purpose with `php artisan db:seed --class=DemoSeeder`. Refuses to run outside APP_ENV=local.
- * Every account uses the password "password123".
+ * Every account uses the password "password123", or DEMO_PASSWORD when that env var is set.
  */
 class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (! app()->environment('local')) {
-            throw new \RuntimeException('DemoSeeder only runs when APP_ENV=local.');
+        if (! app()->environment('local') && ! env('DEMO_SEED_ALLOWED')) {
+            throw new \RuntimeException('DemoSeeder only runs when APP_ENV=local, or when DEMO_SEED_ALLOWED is set (test servers).');
         }
 
         $this->call([
@@ -95,7 +95,7 @@ class DemoSeeder extends Seeder
     private function user(string $email, string $name, string $phone): User
     {
         $u = User::firstOrNew(['email' => $email]);
-        $u->forceFill(['name' => $name, 'phone' => $phone, 'password' => Hash::make('password123'), 'is_active' => true,
+        $u->forceFill(['name' => $name, 'phone' => $phone, 'password' => Hash::make(env('DEMO_PASSWORD') ?: 'password123'), 'is_active' => true,
             'email_verified_at' => now(), 'phone_verified_at' => now()])->save();
         Wallet::firstOrCreate(['user_id' => $u->id], ['balance' => 0, 'currency' => 'EGP', 'is_active' => true]);
 

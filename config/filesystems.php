@@ -30,7 +30,22 @@ return [
 
     'disks' => [
 
-        'local' => [
+        // Test servers (Render, Railway, Fly) have no persistent disk. With UPLOADS_DRIVER=s3 the
+        // private and public upload disks point at one S3-compatible bucket instead
+        // (Neon Object Storage, Cloudflare R2, Backblaze B2, ...). Unset, nothing changes.
+        'local' => env('UPLOADS_DRIVER') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION', 'auto'),
+            'bucket' => env('AWS_BUCKET'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'root' => 'private',
+            'visibility' => 'private',
+            'use_path_style_endpoint' => (bool) env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+            'throw' => false,
+            'report' => false,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/private'),
             'serve' => true,
@@ -38,7 +53,20 @@ return [
             'report' => false,
         ],
 
-        'public' => [
+        'public' => env('UPLOADS_DRIVER') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION', 'auto'),
+            'bucket' => env('AWS_BUCKET'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'url' => env('AWS_URL'),
+            'root' => 'public',
+            'visibility' => 'public',
+            'use_path_style_endpoint' => (bool) env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+            'throw' => false,
+            'report' => false,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
