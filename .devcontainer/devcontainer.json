@@ -6,8 +6,9 @@
   "postStartCommand": "bash .devcontainer/serve.sh",
   "portsAttributes": {
     "8000": {
-      "label": "Go API",
-      "onAutoForward": "notify"
+      "label": "Go API + apps",
+      "visibility": "public",
+      "onAutoForward": "openPreview"
     }
   },
   "hostRequirements": { "cpus": 2 }
