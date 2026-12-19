@@ -50,6 +50,9 @@ class DriverRideController extends Controller
             return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
         }
 
+        // No queue worker on shared hosting: the captain's poll drives dispatch, expiry and retries
+        app(\App\Services\DispatchTick::class)->run();
+
         $pendingOffers = RideDriverOffer::where('driver_id', $driver->id)
             ->where('status', 'pending')
             ->where('created_at', '<', now()->subSeconds(60))

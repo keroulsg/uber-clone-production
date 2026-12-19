@@ -119,6 +119,11 @@ class DriverController extends Controller
 
         $isOnline = $this->driverService->toggleOnline($user->id);
 
+        if ($isOnline) {
+            // Rides booked while nobody was online are waiting: offer them now
+            app(\App\Services\DispatchTick::class)->run();
+        }
+
         return response()->json([
             'success' => true,
             'message' => $isOnline ? 'You are now online' : 'You are now offline',

@@ -487,6 +487,9 @@ class RideController extends Controller
 
     public function current(Request $request): JsonResponse
     {
+        // The rider app polls this: keep dispatch moving without a queue worker
+        app(\App\Services\DispatchTick::class)->run();
+
         $ride = $this->rideRepo->findActiveByRider($request->user()->id);
 
         if (! $ride) {
