@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs on every codespace start: make sure the API and the apps are listening
-# on 0.0.0.0:8000, then print the public URL to open.
+# on 0.0.0.0:8000, make the port public, then print the URL to open.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -14,6 +14,14 @@ else
 fi
 
 curl -s -o /dev/null -w "[go] GET /up -> %{http_code}\n" http://127.0.0.1:8000/up || true
+
+# A codespace created before the devcontainer asked for a public port keeps it
+# private; this flips it back. Harmless if gh is not signed in for codespaces.
+if command -v gh >/dev/null 2>&1 && [ -n "${CODESPACE_NAME:-}" ]; then
+  gh codespace ports visibility 8000:public -c "$CODESPACE_NAME" >/dev/null 2>&1 \
+    && echo "[go] port 8000 is public" \
+    || echo "[go] could not set port visibility with gh; set it in the Ports tab"
+fi
 
 if [ -n "${CODESPACE_NAME:-}" ] && [ -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]; then
   echo ""
