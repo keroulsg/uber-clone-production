@@ -23,7 +23,7 @@ class CoreDataSeeder extends Seeder
             ['name' => 'Economy', 'slug' => 'economy', 'description' => 'Affordable everyday rides', 'icon' => 'car', 'base_fare' => 15.00, 'per_km_rate' => 8.00, 'per_minute_rate' => 1.00, 'minimum_fare' => 35.00, 'commission_rate' => 10, 'cancellation_fee' => 10.00, 'seating_capacity' => 4, 'is_active' => true],
             ['name' => 'Comfort', 'slug' => 'comfort', 'description' => 'Spacious comfortable rides', 'icon' => 'car', 'base_fare' => 20.00, 'per_km_rate' => 10.00, 'per_minute_rate' => 1.25, 'minimum_fare' => 45.00, 'commission_rate' => 10, 'cancellation_fee' => 10.00, 'seating_capacity' => 4, 'is_active' => true],
             ['name' => 'Premium', 'slug' => 'premium', 'description' => 'Luxury premium experience', 'icon' => 'car', 'base_fare' => 35.00, 'per_km_rate' => 14.00, 'per_minute_rate' => 2.00, 'minimum_fare' => 70.00, 'commission_rate' => 10, 'cancellation_fee' => 15.00, 'seating_capacity' => 4, 'is_active' => true],
-            ['name' => 'موتوسيكل', 'slug' => 'motorcycle', 'description' => 'Fast and agile motorcycle rides', 'icon' => 'motorcycle', 'base_fare' => 10.00, 'per_km_rate' => 5.00, 'per_minute_rate' => 0.75, 'minimum_fare' => 25.00, 'commission_rate' => 10, 'cancellation_fee' => 5.00, 'seating_capacity' => 1, 'is_active' => true],
+            ['name' => 'Motorcycle', 'slug' => 'motorcycle', 'description' => 'Fast and agile motorcycle rides', 'icon' => 'motorcycle', 'base_fare' => 10.00, 'per_km_rate' => 5.00, 'per_minute_rate' => 0.75, 'minimum_fare' => 25.00, 'commission_rate' => 10, 'cancellation_fee' => 5.00, 'seating_capacity' => 1, 'is_active' => true],
         ];
 
         foreach ($types as $type) {
