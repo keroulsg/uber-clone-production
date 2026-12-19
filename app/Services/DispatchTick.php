@@ -16,7 +16,8 @@ class DispatchTick
 {
     public function run(bool $force = false): void
     {
-        if (! Cache::add('dispatch:tick:window', 1, now()->addSeconds(2))) {
+        // Polls are throttled; a captain going online is a one-off and runs straight away
+        if (! $force && ! Cache::add('dispatch:tick:window', 1, now()->addSeconds(2))) {
             return;
         }
 
