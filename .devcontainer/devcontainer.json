@@ -1,0 +1,14 @@
+{
+  "name": "Go backend (trial)",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/serve.sh",
+  "portsAttributes": {
+    "8000": {
+      "label": "Go API",
+      "onAutoForward": "notify"
+    }
+  },
+  "hostRequirements": { "cpus": 2 }
+}
