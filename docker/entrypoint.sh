@@ -72,5 +72,17 @@ stderr_logfile_maxbytes=0
 CONF
 fi
 
+# --- Workers: queue + scheduler ---------------------------------------------
+# A memory-tight host can run the API alone: with RUN_WORKERS=false supervisor
+# starts Apache only. Booked rides then wait at "searching" and scheduled rides
+# are not released, because nothing is consuming the "dispatch" queue.
+if [ "${RUN_WORKERS:-true}" != "true" ]; then
+    echo "[go] RUN_WORKERS=${RUN_WORKERS}: queue worker and scheduler are off (API only)"
+    for prog in queue scheduler; do
+        sed -ri "/^\[program:${prog}\]/,/^$/{s/^autostart=true/autostart=false/}" \
+            /etc/supervisor/conf.d/go.conf
+    done
+fi
+
 # --- Run: Apache + queue worker + scheduler (+ Reverb) ----------------------
 exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf
