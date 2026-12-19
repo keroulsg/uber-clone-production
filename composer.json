@@ -23,7 +23,7 @@
         "php": "^8.3",
         "predis/predis": "^3.5",
         "pusher/pusher-php-server": "^7.2",
-        "spatie/laravel-activitylog": "^5.0",
+        "spatie/laravel-activitylog": "^4.9",
         "spatie/laravel-permission": "^8.0",
         "twilio/sdk": "^8.11"
     },
@@ -96,6 +96,9 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.3.0"
         }
     },
     "minimum-stability": "stable",
