@@ -121,7 +121,7 @@ class DriverController extends Controller
 
         if ($isOnline) {
             // Rides booked while nobody was online are waiting: offer them now
-            app(\App\Services\DispatchTick::class)->run();
+            app(\App\Services\DispatchTick::class)->run(true);
         }
 
         return response()->json([

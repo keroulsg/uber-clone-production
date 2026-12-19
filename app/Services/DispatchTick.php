@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class DispatchTick
 {
-    public function run(): void
+    public function run(bool $force = false): void
     {
         if (! Cache::add('dispatch:tick:window', 1, now()->addSeconds(2))) {
             return;
@@ -22,7 +22,7 @@ class DispatchTick
 
         try {
             $this->expireOffers();
-            $this->retrySearching();
+            $this->retrySearching($force);
         } catch (\Throwable $e) {
             report($e);
         }
@@ -62,7 +62,7 @@ class DispatchTick
     }
 
     /** A ride booked while no captain was online: offer it again now that one is. */
-    private function retrySearching(): void
+    private function retrySearching(bool $force = false): void
     {
         $rides = app(RideService::class);
         $retry = (int) config('dispatch.retry_interval_seconds', 15);
@@ -70,7 +70,7 @@ class DispatchTick
 
         $candidates = Ride::where('status', RideStatus::SearchingDriver)
             ->where('created_at', '>', now()->subSeconds($window + 120))
-            ->where('created_at', '<', now()->subSeconds($retry))
+            ->when(! $force, fn ($q) => $q->where('created_at', '<', now()->subSeconds($retry)))
             ->whereDoesntHave('offers', fn ($q) => $q->where('status', 'pending'))
             ->limit(10)
             ->get();
