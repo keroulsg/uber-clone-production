@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs on every codespace start: make sure the API is listening on 0.0.0.0:8000.
+# Runs on every codespace start: make sure the API and the apps are listening
+# on 0.0.0.0:8000, then print the public URL to open.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -13,3 +14,16 @@ else
 fi
 
 curl -s -o /dev/null -w "[go] GET /up -> %{http_code}\n" http://127.0.0.1:8000/up || true
+
+if [ -n "${CODESPACE_NAME:-}" ] && [ -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]; then
+  echo ""
+  echo "=============================================================="
+  echo "  افتح اللينك ده:"
+  echo "  https://${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/"
+  echo ""
+  echo "  الراكب:  .../rider/"
+  echo "  الكابتن: .../driver/"
+  echo "  الدخول:  rider@test.com / password123"
+  echo "=============================================================="
+  echo ""
+fi
