@@ -46,8 +46,16 @@ class ReportService
         $walletRevenue = (float) (clone $completedPayments)->where('payment_method', 'wallet')->sum('amount');
         $commissions = (float) (clone $completedPayments)->sum('company_commission');
 
+        // Month bucketing has to be written per driver: SQLite has strftime, Postgres has to_char,
+        // MySQL has DATE_FORMAT. The tests run on SQLite and Postgres, the trial server on Postgres.
+        $monthExpression = match (DB::connection()->getDriverName()) {
+            'pgsql' => "to_char(paid_at, 'YYYY-MM')",
+            'mysql', 'mariadb' => "DATE_FORMAT(paid_at, '%Y-%m')",
+            default => "strftime('%Y-%m', paid_at)",
+        };
+
         $byMonth = (clone $completedPayments)
-            ->select(DB::raw("strftime('%Y-%m', paid_at) as month"), DB::raw('sum(amount) as revenue'))
+            ->select(DB::raw($monthExpression.' as month'), DB::raw('sum(amount) as revenue'))
             ->whereNotNull('paid_at')
             ->groupBy('month')
             ->orderBy('month')

@@ -2,6 +2,54 @@
 
 Status: the files in `deploy/` were written but **not built or run** (no Docker in the development sandbox). The application itself is tested (suite on SQLite and Postgres). Expect to fix small things on the first `docker compose build`.
 
+## Render, free, for a trial on a phone
+
+The root `Dockerfile` and `render.yaml` are for a host that swaps containers. One image serves the API, the admin page, the queue worker and the scheduler.
+
+**What was verified here** (PHP 8.4.23, real Postgres 16.2, the same commands the image runs): `composer install --no-dev`, `npm ci && npm run build` for the admin page, `config:cache`, all 70 migrations on Postgres, `storage:link`, the demo seeder with two finished rides, `GET /up` 200, login for the three roles, the captain's earnings (97 EGP, 1 trip, 10.78 commission debt) and the admin revenue report (237.05 EGP, 23.71 commission).
+
+**Not verified**: an actual `docker build` / `docker run` of this image, Render itself, and the free-tier limits in practice. Nobody has deployed this yet.
+
+### What the server needs
+
+| Item | Value | Why |
+|---|---|---|
+| PHP | 8.4 (8.3 works, 8.4 is what the tests use) | `composer.json` asks for `^8.3`, the framework for `^13.8` |
+| PHP extensions | `pdo_pgsql`, `mbstring`, `openssl`, `curl`, `fileinfo`, `gd` (freetype + jpeg), `zip`, `intl`, `bcmath`, `pcntl`, `exif`, `opcache` | `pcntl` is for the queue worker, `gd` for image uploads and the PDF report, `intl`/`bcmath` for money and dates. The image installs all of them |
+| Database | Postgres 15 or newer, 1 GB is plenty for a trial | The app is tested on Postgres and SQLite. **MySQL is not tested**: the migrations use no MySQL syntax, but nothing has run against MySQL |
+| RAM | 512 MB minimum, 1 GB comfortable | Apache + PHP + a queue worker + the scheduler in one container |
+| Disk | none needed beyond the image | The container disk is wiped on every deploy, so uploads (captain documents, avatars, InstaPay receipts) do not survive a redeploy |
+| Redis | not needed | Session, cache, queue and driver positions all work in the database |
+
+### Steps on Render
+
+1. Push `phase2`. Render reads `render.yaml` (New > Blueprint) or set up New > Web Service > Docker with `./Dockerfile`.
+2. Fill the three values left blank in the blueprint: `APP_KEY` (`php artisan key:generate --show`), `APP_URL` (`https://<service>.onrender.com`) and `SANCTUM_STATEFUL_DOMAINS` (the same host without `https://`).
+3. First boot runs the migrations and, with `SEED_DEMO=true`, the demo data: `admin@test.com`, `rider@test.com`, `driver@test.com`, `driver2@test.com`, `driver3@test.com`, password `password123`, plus two finished cash rides.
+4. Check `https://<service>.onrender.com/up` returns 200, then the admin page on `/`.
+
+### What the container does on boot
+
+`docker/entrypoint.sh`: Apache listens on `$PORT`; `storage:link`; `config:cache`; `migrate --force` (retries for 30 s while the database wakes); the demo seeder when `SEED_DEMO=true`; then supervisor starts Apache, `queue:work --queue=dispatch,default` and `schedule:work`, plus `reverb:start` when `REVERB_ENABLED=true`.
+
+`route:cache` is skipped on purpose: `routes/web.php` serves the admin page through a closure, and Laravel cannot cache closure routes.
+
+### Addresses to give the apps
+
+- API base: `https://<service>.onrender.com/api/v1`
+- Health: `https://<service>.onrender.com/up`
+- Admin page: `https://<service>.onrender.com/`
+- WebSockets, only when Reverb is on: `wss://<service>.onrender.com`, path `/app`, port 443
+
+### Free tier limits that will be noticed
+
+- The service sleeps after 15 minutes without traffic; the first request after that takes about a minute. While it sleeps the queue worker and the scheduler are stopped too, so a booked ride waits and a scheduled ride is not released on time.
+- Render's free Postgres is deleted 30 days after creation. The data is disposable by design; move to a paid database or another provider before then.
+- Live push is off (`BROADCAST_CONNECTION=log`): the API answers, the apps have to poll for the ride stage. To turn Reverb on set `REVERB_ENABLED=true` and `BROADCAST_CONNECTION=reverb`, fill `REVERB_APP_ID/KEY/SECRET`, and give the container 1 GB.
+- Uploads are lost on redeploy (no persistent disk on the free plan, and the S3 adapter is not installed).
+
+## One server with Docker (the `deploy/` stack)
+
 ## What you need
 - A VPS (2 vCPU, 4 GB RAM is a sane start for a pilot) with Docker, a domain, and its DNS A record pointing at the server. Caddy gets the HTTPS certificate by itself.
 - No payment gateway is involved: cash and the captain's InstaPay number only.
