@@ -8,6 +8,7 @@ use App\Models\Notification;
 use App\Models\Ride;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Settings\PlatformSettings;
 
 /**
  * In-app voice call between the rider and the captain. The audio goes straight between the two
@@ -84,10 +85,10 @@ class CallService
             'callee_user_id' => $calleeId,
             'caller_role' => $isRider ? 'rider' : 'driver',
             'kind' => 'webrtc_voice',
-            'provider' => 'webrtc',
+            'provider' => PlatformSettings::string('calls_provider') === 'phone' ? 'phone' : 'webrtc',
             'status' => 'ringing',
             'started_at' => now(),
-            'expires_at' => now()->addMinutes((int) config('calls.ttl_minutes', 30)),
+            'expires_at' => now()->addMinutes(max(1, PlatformSettings::int('calls_ttl_minutes'))),
         ]);
 
         Notification::create([

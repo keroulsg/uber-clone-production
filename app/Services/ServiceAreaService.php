@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ServiceArea;
 use App\Services\Routing\StraightLineRouting;
+use App\Services\Settings\PlatformSettings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -44,7 +45,7 @@ class ServiceAreaService
      */
     public function enforced(): bool
     {
-        return $this->activeAreas()->isNotEmpty() || (bool) config('service_area.enforce_when_empty', false);
+        return $this->activeAreas()->isNotEmpty() || PlatformSettings::bool('service_area_enforce_when_empty');
     }
 
     public function contains(float $lat, float $lng): bool

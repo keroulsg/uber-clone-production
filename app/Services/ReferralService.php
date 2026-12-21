@@ -6,6 +6,7 @@ use App\Models\Notification;
 use App\Models\Referral;
 use App\Models\Ride;
 use App\Models\User;
+use App\Services\Settings\PlatformSettings;
 
 class ReferralService
 {
@@ -42,7 +43,7 @@ class ReferralService
     public function qualify(int $userId, Ride $ride): void
     {
         $fare = (float) ($ride->actual_fare ?? $ride->agreed_fare ?? 0);
-        if ($fare < (float) config('referrals.min_fare', 50)) {
+        if ($fare < PlatformSettings::float('referral_min_fare')) {
             return;
         }
         $ref = Referral::where('referred_id', $userId)->where('status', 'pending')->first();
@@ -68,8 +69,8 @@ class ReferralService
             'invited' => (clone $q)->count(),
             'qualified' => (clone $q)->whereIn('status', ['qualified', 'rewarded'])->count(),
             'rewarded' => (clone $q)->where('status', 'rewarded')->count(),
-            'reward_amount' => (float) config('referrals.reward_amount', 0),
-            'qualify_min_fare' => (float) config('referrals.min_fare', 50),
+            'reward_amount' => PlatformSettings::float('referral_reward'),
+            'qualify_min_fare' => PlatformSettings::float('referral_min_fare'),
         ];
     }
 }

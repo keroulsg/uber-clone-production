@@ -6,6 +6,7 @@ use App\Enums\RideStatus;
 use App\Http\Controllers\Controller;
 use App\Models\RecurringRide;
 use App\Models\Ride;
+use App\Services\Payments\PaymentMethods;
 use App\Services\RecurringRideService;
 use App\Services\ServiceAreaService;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,7 @@ class RecurringRideController extends Controller
             'pickup_latitude' => 'required|numeric|between:-90,90', 'pickup_longitude' => 'required|numeric|between:-180,180', 'pickup_address' => 'required|string|max:500',
             'destination_latitude' => 'required|numeric|between:-90,90', 'destination_longitude' => 'required|numeric|between:-180,180', 'destination_address' => 'required|string|max:500',
             'vehicle_type_id' => 'required|exists:vehicle_types,id',
-            'payment_method' => ['nullable', 'in:'.implode(',', config('payments.methods', ['cash', 'instapay']))],
+            'payment_method' => ['nullable', 'in:'.implode(',', PaymentMethods::available() ?: [PaymentMethods::CASH])],
             'frequency' => 'required|in:daily,weekly',
             'weekdays' => 'required_if:frequency,weekly|nullable|array|min:1',
             'weekdays.*' => 'integer|between:0,6',

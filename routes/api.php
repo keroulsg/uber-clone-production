@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Admin\AdminIntercityRouteController;
 use App\Http\Controllers\Api\Admin\AdminLoyaltyController;
 use App\Http\Controllers\Api\Admin\AdminPromoCodeController;
 use App\Http\Controllers\Api\Admin\AdminRiderController;
+use App\Http\Controllers\Api\Admin\AdminRiderCreditController;
 use App\Http\Controllers\Api\Admin\AdminSafetyController;
 use App\Http\Controllers\Api\Admin\AdminServiceAreaController;
 use App\Http\Controllers\Api\Admin\AdminVehicleController;
@@ -251,6 +252,7 @@ Route::prefix('v1')->group(function () {
             Route::get('ride-history', [DriverController::class, 'rideHistory']);
             Route::get('nearby', [DriverController::class, 'nearby']);
             Route::post('documents', [DriverController::class, 'uploadDocument']);
+            Route::get('selfie-status', [DriverController::class, 'selfieStatus']);
             Route::post('selfie', [DriverController::class, 'submitSelfie']);
             Route::post('submit-verification', [DriverController::class, 'submitVerification']);
             Route::get('payout', [DriverController::class, 'payout']);
@@ -274,6 +276,8 @@ Route::prefix('v1')->group(function () {
 
         // Payments (authenticated, role-agnostic — scoped by user context)
         Route::prefix('payments')->group(function () {
+            // What the rider app may show on the payment sheet (cash, InstaPay, and later wallet/card)
+            Route::get('methods', [PaymentController::class, 'methods']);
             Route::get('/', [PaymentController::class, 'index']);
             Route::get('wallet', [PaymentController::class, 'wallet']);
             Route::post('wallet/fund', [PaymentController::class, 'addFunds'])->middleware('throttle:10,1,wallet-fund');
@@ -424,6 +428,10 @@ Route::prefix('v1')->group(function () {
             Route::delete('intercity-routes/{id}', [AdminIntercityRouteController::class, 'destroy']);
 
             Route::get('rider-penalties', [ComplianceController::class, 'adminPenalties']);
+            // The platform's half of cancellation fees, and the owner's gift action
+            Route::get('cancellation-fees', [AdminRiderCreditController::class, 'index']);
+            Route::post('rider-credits', [AdminRiderCreditController::class, 'store']);
+            Route::get('rider-credits/{userId}', [AdminRiderCreditController::class, 'riderCredits']);
             Route::post('rider-penalties/{id}/settle', [ComplianceController::class, 'adminSettlePenalty']);
             Route::get('driver-documents/expiring', [ComplianceController::class, 'adminExpiring']);
             // Hex zones and tourism packages

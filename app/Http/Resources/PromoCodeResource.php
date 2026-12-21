@@ -20,6 +20,8 @@ class PromoCodeResource extends JsonResource
             'usedCount' => $this->used_count,
             'expiresAt' => $this->expires_at?->toISOString(),
             'isActive' => $this->is_active,
+            'createdBy' => $this->created_by,
+            'createdByName' => $this->whenLoaded('creator', fn () => $this->creator?->name),
             'createdAt' => $this->created_at?->toISOString(),
         ];
     }

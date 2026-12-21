@@ -346,7 +346,12 @@ class RideService
             throw new \RuntimeException('Invalid state transition');
         }
 
-        $ride->update(['status' => RideStatus::DriverArrived]);
+        // The waiting clock starts the moment the captain reaches the pickup: the cancellation
+        // fee (10% after the free waiting minutes) is measured from here.
+        $ride->update([
+            'status' => RideStatus::DriverArrived,
+            'waiting_started_at' => $ride->waiting_started_at ?? now(),
+        ]);
         RideStatusHistory::create([
             'ride_id' => $ride->id,
             'status' => RideStatus::DriverArrived->value,

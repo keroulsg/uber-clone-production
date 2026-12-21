@@ -45,7 +45,7 @@ class CoreDataSeeder extends Seeder
             ['key' => 'minimum_fare', 'value' => '15', 'group' => 'pricing', 'type' => 'decimal', 'description' => 'Minimum fare amount'],
             ['key' => 'waiting_free_minutes', 'value' => '5', 'group' => 'pricing', 'type' => 'integer', 'description' => 'Free waiting time in minutes before fee starts'],
             ['key' => 'waiting_fee_per_minute', 'value' => '1', 'group' => 'pricing', 'type' => 'decimal', 'description' => 'Waiting fee per minute after free wait time'],
-            ['key' => 'company_commission_rate', 'value' => '10', 'group' => 'commission', 'type' => 'decimal', 'description' => 'Company commission rate (10%)'],
+            ['key' => 'company_commission_rate', 'value' => '10', 'group' => 'commission', 'type' => 'decimal', 'description' => 'Fallback commission rate; default_commission_rate wins when it is set'],
             ['key' => 'long_pickup_threshold_km', 'value' => '2', 'group' => 'commission', 'type' => 'decimal', 'description' => 'Distance threshold for long pickup commission adjustment'],
             ['key' => 'long_pickup_commission_rate', 'value' => '8', 'group' => 'commission', 'type' => 'decimal', 'description' => 'Reduced commission rate for long pickups (8%)'],
             ['key' => 'default_fuel_price', 'value' => '20', 'group' => 'fuel', 'type' => 'decimal', 'description' => 'Default fuel price per liter in EGP'],
@@ -66,6 +66,9 @@ class CoreDataSeeder extends Seeder
                 $setting
             );
         }
+
+        // Every setting the admin can change from the settings page gets a row with its default.
+        $this->call(PlatformSettingsSeeder::class);
     }
 
     private function seedWallets(): void

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Go — جرّب من موبايلك</title>
+<meta name="description" content="نسخة تجريبية من Go للراكب والكابتن. افتحها من المتصفح وأضفها للشاشة الرئيسية.">
+<meta name="theme-color" content="#8A1424">
+<link rel="icon" href="favicon.png">
+<style>
+  :root { --brand:#8A1424; --primary:#A71B2E; --ink:#0B0B0F; --surface:#FAF7F7; --muted:#6C5F61; --line:#E9DEDF; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--surface); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif; line-height:1.65; }
+  header { background:var(--brand); color:#fff; padding:28px 20px 34px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:28px; }
+  header p { margin:0; opacity:.9; font-size:15px; }
+  main { padding:22px 20px 40px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .card h2 { margin:0 0 4px; font-size:20px; }
+  .card .sub { color:var(--muted); font-size:14px; margin:0 0 14px; }
+  a.btn { display:inline-block; text-decoration:none; border-radius:12px; padding:13px 18px; font-weight:700; font-size:16px; background:var(--primary); color:#fff; }
+  .note { background:#FBE7EA; color:#6B101C; border-radius:14px; padding:12px 14px; font-size:14px; margin:0 0 16px; }
+  .hint { color:var(--muted); font-size:13px; margin:10px 0 0; }
+  .soon { color:var(--muted); font-size:13px; margin:10px 0 0; }
+  ol { margin:8px 0 0; padding-inline-start:20px; font-size:14px; color:var(--muted); }
+  footer { color:var(--muted); font-size:13px; text-align:center; padding:0 20px 40px; }
+  code { background:#fff; border:1px solid var(--line); border-radius:6px; padding:1px 6px; font-size:13px; direction:ltr; unicode-bidi:isolate; display:inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Go</h1>
+    <p>نسخة تجريبية. تفتح من المتصفح على طول، وتتضاف للشاشة الرئيسية زي أي تطبيق.</p>
+  </div>
+</header>
+<main class="wrap">
+
+  <div class="note">
+    مش محتاج تنزّل حاجة: افتح اللينك من موبايلك، وبعدين «إضافة إلى الشاشة الرئيسية» هتلاقيها في قائمة المتصفح.
+    <ol>
+      <li>أندرويد (كروم): القائمة (⋮) ← «إضافة إلى الشاشة الرئيسية» ← تثبيت.</li>
+      <li>آيفون (سفاري): زرار المشاركة ← «إضافة إلى الشاشة الرئيسية».</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>تطبيق الراكب</h2>
+    <p class="sub">اطلب مشوارك، تابع الكابتن، ادفع كاش أو إنستاباي.</p>
+    <a class="btn" href="rider/">افتح نسخة الويب</a>
+    <p class="soon">نسخة APK للأندرويد هتتاح بعدين.</p>
+  </div>
+
+  <div class="card">
+    <h2>تطبيق الكابتن</h2>
+    <p class="sub">استقبل الرحلات، شغّل الاتصال، وتابع أرباحك.</p>
+    <a class="btn" href="driver/">افتح نسخة الويب</a>
+    <p class="soon">نسخة APK للأندرويد هتتاح بعدين.</p>
+  </div>
+
+  <div class="card">
+    <h2>قبل ما تجرب</h2>
+    <p class="sub" style="margin-bottom:6px">التطبيق محتاج عنوان السيرفر. لو النسخة دي مبنية بعنوان جاهز هتلاقيه مضبوط، ولو لأ اكتبه من زرار السيرفر في شاشة الدخول (شكل سيرفر صغير فوق). أمثلة:</p>
+    <p class="hint" style="margin:0 0 8px"><code dir="ltr">192.168.1.5:8000</code><br><code dir="ltr">https://api.example.com</code></p>
+    <p class="hint">المكالمة الصوتية جوه التطبيق ممكن متتصلش على شبكات موبايل صعبة (من غير سيرفر وسيط مدفوع). الشات شغال في كل الحالات.</p>
+  </div>
+
+</main>
+<footer>Go — تجريبي. الأسعار بتتحسب من السيرفر، والدفع كاش أو إنستاباي.</footer>
+</body>
+</html>

@@ -14,6 +14,8 @@ use App\Models\Wallet;
 use App\Repositories\PaymentRepository;
 use App\Repositories\WalletRepository;
 use App\Services\AuditLogService;
+use App\Services\Payments\PaymentMethods;
+use App\Services\Settings\PlatformSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,21 @@ class PaymentController extends Controller
         private PaymentRepository $paymentRepo,
         private WalletRepository $walletRepo,
     ) {}
+
+    /**
+     * The payment sheet for the apps: what is on, what is off, and what a missing method needs.
+     * Cash and InstaPay at launch; wallet and card stay listed but unavailable until they exist.
+     */
+    public function methods(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'default' => PaymentMethods::available()[0] ?? PaymentMethods::CASH,
+                'methods' => PaymentMethods::forApps(),
+            ],
+        ]);
+    }
 
     public function index(Request $request): JsonResponse
     {
@@ -121,7 +138,7 @@ class PaymentController extends Controller
     public function addFunds(Request $request): JsonResponse
     {
         // Wallet top-up has no payment step behind it: it would credit any amount for free.
-        if (! config('payments.wallet_enabled')) {
+        if (! PlatformSettings::bool('payments_wallet_enabled')) {
             return response()->json([
                 'success' => false,
                 'message' => 'Wallet top-up is not available. Pay the driver by cash or InstaPay.',

@@ -7,6 +7,7 @@ use App\Models\Driver;
 use App\Models\IntercityRoute;
 use App\Models\VehicleType;
 use App\Services\IntercityQuoteService;
+use App\Services\IntercitySeatPricing;
 use App\Services\Routing\StraightLineRouting;
 use App\Services\ServiceAreaService;
 use Illuminate\Http\JsonResponse;
@@ -15,14 +16,15 @@ use Illuminate\Http\Request;
 class IntercityRouteController extends Controller
 {
     /** Active routes with the fare the rider would actually pay. By default that is calculated from distance and time, not the stored price. Optional filter: origin_area_id. */
-    public function index(Request $request, IntercityQuoteService $quotes): JsonResponse
+    public function index(Request $request, IntercityQuoteService $quotes, IntercitySeatPricing $seatPricing): JsonResponse
     {
         $routes = IntercityRoute::with('originArea:id,name,governorate', 'vehicleType:id,name,slug')
             ->where('is_active', true)
             ->when($request->filled('origin_area_id'), fn ($q) => $q->where('origin_area_id', $request->integer('origin_area_id')))
             ->orderBy('destination_name')->get()
-            ->map(function (IntercityRoute $r) use ($quotes) {
+            ->map(function (IntercityRoute $r) use ($quotes, $seatPricing) {
                 $est = $r->distance_km && $r->vehicleType ? $quotes->priceStored($r->vehicleType, $r) : [];
+                $carFare = (float) ($est['fare'] ?? $r->price);
 
                 return [
                     'id' => $r->id,
@@ -36,6 +38,10 @@ class IntercityRouteController extends Controller
                     'price_is_fixed' => in_array($est['price_source'] ?? 'route', ['route', 'route_minimum'], true),
                     'stored_price' => (float) $r->price,
                     'route_provider' => $est['route_provider'] ?? null,
+                    // What one shared seat would cost on this route, from the admin's seat pricing method
+                    'suggested_seat_price' => $seatPricing->suggest($carFare),
+                    'seat_pricing' => 'split_by_seats',
+                    'max_seats' => $seatPricing->maxSeats(),
                 ];
             });
 

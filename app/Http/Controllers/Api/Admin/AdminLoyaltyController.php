@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\BonusRuleRequest;
 use App\Http\Requests\UpdateLoyaltyConfigRequest;
 use App\Models\BonusRule;
+use App\Models\Driver;
 use App\Models\DriverBonusAward;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\Loyalty\LoyaltyConfig;
 use Illuminate\Http\JsonResponse;
@@ -82,7 +84,18 @@ class AdminLoyaltyController extends Controller
 
     public function awards(): JsonResponse
     {
-        $rows = DriverBonusAward::with('rule:id,name')->orderByDesc('id')->paginate(30);
+        $rows = DriverBonusAward::with('rule:id,name,name_ar')->orderByDesc('id')->paginate(30);
+
+        // The owner wants to see WHO got the bonus, not a number, so the captain's name rides along.
+        $userIds = Driver::whereIn('id', $rows->pluck('driver_id')->all())->pluck('user_id', 'id')->all();
+        $people = User::whereIn('id', array_values($userIds))->get(['id', 'name', 'phone'])->keyBy('id');
+        $rows->getCollection()->transform(function (DriverBonusAward $a) use ($userIds, $people) {
+            $person = $people->get($userIds[$a->driver_id] ?? 0);
+            $a->setAttribute('driver_name', $person?->name);
+            $a->setAttribute('driver_phone', $person?->phone);
+
+            return $a;
+        });
 
         return response()->json(['success' => true, 'data' => $rows->items(), 'meta' => ['page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'total' => $rows->total(), 'total_paid' => (float) DriverBonusAward::sum('amount')]]);
     }

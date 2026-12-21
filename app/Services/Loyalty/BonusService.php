@@ -119,9 +119,8 @@ class BonusService
     /** Pays every reached, eligible, not yet awarded rule. Safe to call as often as you like. */
     public function evaluate(Driver $driver, ?Carbon $now = null): int
     {
-        if (! LoyaltyConfig::programsEnabled()) {
-            return 0;
-        }
+        // Trip bonuses are an admin-managed program of their own: they do not need the
+        // points and tiers switch. A rule that exists is a rule the owner wants paid.
         $paid = 0;
         foreach ($this->progress($driver, $now) as $p) {
             if ($p['reached'] && $p['eligible'] && ! $p['awarded']) {

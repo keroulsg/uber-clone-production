@@ -7,6 +7,7 @@ use App\Models\DriverDebt;
 use App\Models\Notification;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Settings\PlatformSettings;
 use Illuminate\Database\Eloquent\Collection;
 
 class DriverDebtService
@@ -81,7 +82,7 @@ class DriverDebtService
             'locked' => $limit > 0 && $outstanding >= $limit,
             'warning' => $limit > 0 && $outstanding >= $this->warningThreshold() && $outstanding < $limit,
             'remaining_before_lock' => round(max(0, $limit - $outstanding), 2),
-            'platform_instapay_address' => config('payments.platform_instapay_address'),
+            'platform_instapay_address' => PlatformSettings::string('platform_instapay_address') ?: null,
         ];
     }
 

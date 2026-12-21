@@ -25,11 +25,13 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Repositories\RideRepository;
 use App\Services\AdminService;
+use App\Services\Settings\PlatformSettings;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
 {
@@ -152,24 +154,56 @@ class AdminController extends Controller
 
     public function settings(): JsonResponse
     {
+        $groups = PlatformSettings::forAdmin();
+
+        $values = [];
+        foreach ($groups as $group) {
+            foreach ($group['settings'] as $setting) {
+                $values[$setting['key']] = $setting['value'];
+            }
+        }
+
         return response()->json([
             'success' => true,
-            'data' => $this->adminService->getSettings(),
+            'data' => [
+                'groups' => $groups,
+                'values' => $values,
+            ],
         ]);
     }
 
+    /**
+     * Save one setting ({key, value}) or several at once ({settings: {key: value, ...}}).
+     * Values are validated against the definition in config/platform_settings.php.
+     */
     public function updateSetting(Request $request): JsonResponse
     {
         $request->validate([
-            'key' => 'required|string',
-            'value' => 'required|string',
+            'key' => 'required_without:settings|string',
+            'value' => 'required_without:settings',
+            'settings' => 'required_without:key|array',
         ]);
 
-        $this->adminService->updateSetting($request->input('key'), $request->input('value'));
+        $payload = $request->has('settings')
+            ? (array) $request->input('settings')
+            : [(string) $request->input('key') => $request->input('value')];
+
+        $saved = [];
+        foreach ($payload as $key => $value) {
+            if (! PlatformSettings::has((string) $key)) {
+                throw ValidationException::withMessages(['key' => "Unknown setting: {$key}"]);
+            }
+            try {
+                $saved[(string) $key] = PlatformSettings::set((string) $key, $value, $request->user()?->id);
+            } catch (\InvalidArgumentException $e) {
+                throw ValidationException::withMessages([(string) $key => $e->getMessage()]);
+            }
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'Setting updated',
+            'message' => count($saved) === 1 ? 'Setting updated' : 'Settings updated',
+            'data' => ['values' => $saved],
         ]);
     }
 

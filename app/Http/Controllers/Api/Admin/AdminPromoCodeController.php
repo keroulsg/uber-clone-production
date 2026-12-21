@@ -12,7 +12,7 @@ class AdminPromoCodeController extends Controller
 {
     public function index(): JsonResponse
     {
-        $paginator = PromoCode::latest()->paginate(20);
+        $paginator = PromoCode::with('creator')->latest()->paginate(20);
 
         return response()->json([
             'success' => true,
@@ -43,18 +43,24 @@ class AdminPromoCodeController extends Controller
             'is_active' => 'boolean',
         ]);
 
+        // Codes are stored uppercase so "go10" and "GO10" are the same coupon
+        $validated['code'] = strtoupper(trim((string) $validated['code']));
+        $validated['is_active'] = $validated['is_active'] ?? true;
+        $validated['used_count'] = 0;
+        $validated['created_by'] = $request->user()?->id;
+
         $promo = PromoCode::create($validated);
 
         return response()->json([
             'success' => true,
             'message' => 'Promo code created',
-            'data' => new PromoCodeResource($promo),
+            'data' => new PromoCodeResource($promo->load('creator')),
         ], 201);
     }
 
     public function show(int $id): JsonResponse
     {
-        $promo = PromoCode::find($id);
+        $promo = PromoCode::with('creator')->find($id);
         if (! $promo) {
             return response()->json(['success' => false, 'message' => 'Promo code not found'], 404);
         }
@@ -83,12 +89,16 @@ class AdminPromoCodeController extends Controller
             'is_active' => 'boolean',
         ]);
 
+        if (isset($validated['code'])) {
+            $validated['code'] = strtoupper(trim((string) $validated['code']));
+        }
+
         $promo->update($validated);
 
         return response()->json([
             'success' => true,
             'message' => 'Promo code updated',
-            'data' => new PromoCodeResource($promo->fresh()),
+            'data' => new PromoCodeResource($promo->fresh()->load('creator')),
         ]);
     }
 

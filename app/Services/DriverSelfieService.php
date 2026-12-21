@@ -4,10 +4,13 @@ namespace App\Services;
 
 use App\Models\Driver;
 use App\Models\Setting;
+use App\Services\Settings\PlatformSettings;
 
 /**
  * The captain sends a selfie and an admin looks at it: proof the account holder is the one
- * driving. When the check is switched on, a captain with no fresh approved selfie cannot go online.
+ * driving. The owner's rule: the selfie is asked when the app opens, once per validity period,
+ * not once per ride. Whether a missing selfie also blocks going online is its own switch
+ * (selfie_blocks_online), off by default so no captain is locked out on the first day.
  */
 class DriverSelfieService
 {
@@ -44,7 +47,7 @@ class DriverSelfieService
 
     public function review(Driver $driver, bool $approved, ?string $reason, int $adminId): Driver
     {
-        $days = (int) config('selfie.valid_days', 30);
+        $days = max(1, PlatformSettings::int('selfie_valid_days'));
 
         $driver->update([
             'selfie_status' => $approved ? 'approved' : 'rejected',
@@ -60,6 +63,11 @@ class DriverSelfieService
     public function blocksGoingOnline(Driver $driver): bool
     {
         if (! $this->required()) {
+            return false;
+        }
+
+        // Asked at app open, not enforced as a lockout unless the owner turns that on.
+        if (! PlatformSettings::bool('selfie_blocks_online')) {
             return false;
         }
 

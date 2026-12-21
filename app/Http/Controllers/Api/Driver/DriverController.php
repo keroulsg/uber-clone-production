@@ -12,6 +12,7 @@ use App\Http\Resources\DriverResource;
 use App\Http\Resources\RideBriefResource;
 use App\Http\Resources\WalletResource;
 use App\Models\Driver;
+use App\Models\DriverBonusAward;
 use App\Models\DriverDebt;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
@@ -23,9 +24,11 @@ use App\Services\AuditLogService;
 use App\Services\DriverDebtService;
 use App\Services\DriverSelfieService;
 use App\Services\DriverService;
+use App\Services\Settings\PlatformSettings;
 use App\Support\InstaPayNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -119,11 +122,6 @@ class DriverController extends Controller
 
         $isOnline = $this->driverService->toggleOnline($user->id);
 
-        if ($isOnline) {
-            // Rides booked while nobody was online are waiting: offer them now
-            app(\App\Services\DispatchTick::class)->run(true);
-        }
-
         return response()->json([
             'success' => true,
             'message' => $isOnline ? 'You are now online' : 'You are now offline',
@@ -132,6 +130,37 @@ class DriverController extends Controller
     }
 
     /** The selfie an admin looks at to confirm the account holder is the one driving. */
+    /**
+     * What the captain app asks when it opens: is a selfie needed now, and what is on file.
+     * The photo is asked once per validity period, not on every ride.
+     */
+    public function selfieStatus(Request $request): JsonResponse
+    {
+        $driver = $this->driverRepo->findByUserId($request->user()->id);
+        if (! $driver) {
+            return response()->json(['success' => false, 'message' => 'Driver not found'], 404);
+        }
+
+        $required = app(DriverSelfieService::class)->required();
+        $status = (string) ($driver->selfie_status ?: 'none');
+        $expiresAt = $driver->selfie_expires_at ? Carbon::parse($driver->selfie_expires_at) : null;
+        $submittedAt = $driver->selfie_submitted_at ? Carbon::parse($driver->selfie_submitted_at) : null;
+        $reviewedAt = $driver->selfie_reviewed_at ? Carbon::parse($driver->selfie_reviewed_at) : null;
+        $expired = $expiresAt !== null && $expiresAt->isPast();
+        $approvedAndFresh = $status === 'approved' && ! $expired;
+
+        return response()->json(['success' => true, 'data' => [
+            'required' => $required,
+            'needs_selfie' => $required && ! $approvedAndFresh && $status !== 'pending',
+            'status' => $expired && $status === 'approved' ? 'expired' : $status,
+            'submitted_at' => $submittedAt?->toIso8601String(),
+            'reviewed_at' => $reviewedAt?->toIso8601String(),
+            'expires_at' => $expiresAt?->toIso8601String(),
+            'valid_days' => PlatformSettings::int('selfie_valid_days'),
+            'rejection_reason' => $driver->selfie_rejection_reason,
+        ]]);
+    }
+
     public function submitSelfie(Request $request): JsonResponse
     {
         $driver = $this->driverRepo->findByUserId($request->user()->id);
@@ -237,7 +266,8 @@ class DriverController extends Controller
                 'breakdown' => [
                     'baseFare' => $totalEarnings,
                     'tips' => 0,
-                    'bonuses' => 0,
+                    // Trip bonuses the owner set: real money credited to the captain, so it shows here.
+                    'bonuses' => (float) DriverBonusAward::where('driver_id', $driver->id)->sum('amount'),
                 ],
                 'chartData' => $chartData,
                 'recentTransactions' => $recentTransactions,

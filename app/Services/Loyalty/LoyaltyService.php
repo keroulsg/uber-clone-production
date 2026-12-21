@@ -139,9 +139,14 @@ class LoyaltyService
                 $this->refreshCaptainTier($driver);
             }
 
+            // A trip-count bonus is an admin-managed program of its own: it is awarded whenever a
+            // rule exists, without the points and tiers switch.
+            if ($driver) {
+                app(BonusService::class)->evaluate($driver);
+            }
+
             if (LoyaltyConfig::programsEnabled() && $driver) {
                 $this->creditRiderDiscount($ride, $driver);
-                app(BonusService::class)->evaluate($driver);
             }
         } catch (\Throwable $e) {
             Log::error('Loyalty hook failed', ['ride_id' => $ride->id, 'error' => $e->getMessage()]);

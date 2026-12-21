@@ -10,6 +10,8 @@ use App\Models\IntercityRoute;
 use App\Models\IntercityTrip;
 use App\Models\Setting;
 use App\Services\DriverDebtService;
+use App\Services\IntercityQuoteService;
+use App\Services\IntercitySeatPricing;
 use App\Services\LedgerPostingService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -166,19 +168,36 @@ class IntercityTripController extends Controller
         if (! $driver || ! $driver->accepts_intercity) {
             return response()->json(['success' => false, 'message' => 'Turn on intercity trips first'], 422);
         }
+        $seatPricing = app(IntercitySeatPricing::class);
         $d = $request->validate([
             'intercity_route_id' => 'required|exists:intercity_routes,id', 'departs_at' => 'required|date|after:+1 hour',
-            'seats_total' => 'required|integer|between:1,8', 'price_per_seat' => 'required|numeric|min:1|max:5000',
+            'seats_total' => 'required|integer|between:1,'.$seatPricing->maxSeats(),
+            'price_per_seat' => 'nullable|numeric|min:1|max:5000',
             'parcel_slots' => 'nullable|integer|between:0,20', 'parcel_price' => 'nullable|numeric|min:0|max:2000',
         ]);
-        $route = IntercityRoute::findOrFail($d['intercity_route_id']);
-        // A seat cannot cost more than the whole car on that route
-        if ((float) $d['price_per_seat'] > (float) $route->price) {
-            return response()->json(['success' => false, 'message' => 'Seat price cannot exceed the whole-car price for the route'], 422);
+        $route = IntercityRoute::with('vehicleType')->findOrFail($d['intercity_route_id']);
+
+        // The whole-car fare is what a seat is compared against, and what a seat share is taken from.
+        $carFare = (float) $route->price;
+        if ($route->vehicleType && $route->distance_km) {
+            $quote = app(IntercityQuoteService::class)->priceStored($route->vehicleType, $route);
+            $carFare = (float) ($quote['fare'] ?? $carFare);
         }
+
+        // The owner's rule: the fare is split across the seats sold, so the captain collects the full fare.
+        $resolved = $seatPricing->resolve($carFare, (int) $d['seats_total']);
+        if ($resolved['error'] !== null) {
+            return response()->json(['success' => false, 'message' => $resolved['error']], 422);
+        }
+        $d['price_per_seat'] = $resolved['price'];
+
         $t = IntercityTrip::create($d + ['driver_id' => $driver->id])->refresh();
 
-        return response()->json(['success' => true, 'data' => $this->fmt($t->load('route.originArea', 'driver.user'))], 201);
+        return response()->json(['success' => true, 'data' => $this->fmt($t->load('route.originArea', 'driver.user')) + [
+            'whole_car_price' => round($carFare, 2),
+            'seat_pricing' => 'split_by_seats',
+            'seat_split' => $seatPricing->split($carFare, (int) $d['seats_total']),
+        ]], 201);
     }
 
     public function driverIndex(Request $request): JsonResponse

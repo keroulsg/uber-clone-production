@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Payments\PaymentMethods;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateRideRequest extends FormRequest
@@ -21,7 +22,7 @@ class CreateRideRequest extends FormRequest
             'destination_longitude' => 'required_unless:trip_type,intercity|required_without:intercity_route_id|nullable|numeric|between:-180,180',
             'destination_address' => 'required_unless:trip_type,intercity|nullable|string|max:500',
             'vehicle_type_id' => 'required_unless:trip_type,intercity|required_without:intercity_route_id|nullable|exists:vehicle_types,id',
-            'payment_method' => ['nullable', 'string', 'in:'.implode(',', array_filter(array_merge(config('payments.methods', ['cash', 'instapay']), config('payments.wallet_enabled') ? ['wallet'] : [])))],
+            'payment_method' => ['nullable', 'string', 'in:'.implode(',', PaymentMethods::available() ?: [PaymentMethods::CASH])],
             'female_driver_preferred' => 'nullable|boolean',
             'women_mode' => 'nullable|boolean',
             'male_captain_consent' => 'nullable|boolean',

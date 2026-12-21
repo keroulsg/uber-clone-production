@@ -16,20 +16,18 @@ use App\Jobs\DispatchRide;
 use App\Models\Driver;
 use App\Models\InstapayConfirmation;
 use App\Models\IntercityRoute;
-use App\Models\LedgerEntry;
 use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\Ride;
 use App\Models\Rider;
-use App\Models\RiderPenalty;
+use App\Models\RiderCredit;
 use App\Models\RideStatusHistory;
 use App\Models\User;
 use App\Models\VehicleType;
-use App\Models\Wallet;
 use App\Repositories\DriverRepository;
 use App\Repositories\RideRepository;
 use App\Repositories\VehicleTypeRepository;
-use App\Services\AuditLogService;
+use App\Services\CancellationFeeService;
 use App\Services\ChildRideService;
 use App\Services\EtaService;
 use App\Services\FareCalculationService;
@@ -42,13 +40,13 @@ use App\Services\NegotiationService;
 use App\Services\PromoService;
 use App\Services\RideService;
 use App\Services\ServiceAreaService;
+use App\Services\Settings\PlatformSettings;
 use App\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class RideController extends Controller
@@ -160,10 +158,10 @@ class RideController extends Controller
 
         $paymentMethod = $dto->paymentMethod ?? config('payments.default_method', 'cash');
         $featureService = app(FeatureFlagService::class);
-        if ($paymentMethod === 'cash' && ! $featureService->isEnabled('cash_payments')) {
+        if ($paymentMethod === 'cash' && (! PlatformSettings::bool('payments_cash_enabled') || ! $featureService->isEnabled('cash_payments'))) {
             return response()->json(['success' => false, 'message' => 'Cash payments are currently disabled'], 403);
         }
-        if ($paymentMethod === 'wallet' && (! config('payments.wallet_enabled') || ! $featureService->isEnabled('wallet_payments'))) {
+        if ($paymentMethod === 'wallet' && (! PlatformSettings::bool('payments_wallet_enabled') || ! $featureService->isEnabled('wallet_payments'))) {
             return response()->json(['success' => false, 'message' => 'Wallet payments are currently disabled'], 403);
         }
 
@@ -239,6 +237,12 @@ class RideController extends Controller
         $promoDiscount = $promo['valid'] ? (float) $promo['discount'] : 0.0;
         $netFare = round((float) $fare['total_fare'] - $promoDiscount, 2);
 
+        // Credit earned from a cancellation fee is spent before anything else is charged, in piastres.
+        $creditAvailable = RiderCredit::availablePiastres((int) $request->user()->id);
+        $netFarePiastres = (int) round($netFare * 100);
+        $creditUsedPiastres = min($creditAvailable, $netFarePiastres);
+        $netFare = round(($netFarePiastres - $creditUsedPiastres) / 100, 2);
+
         $ride = Ride::create([
             'booking_id' => 'RIDE-'.strtoupper(Str::random(10)),
             'rider_id' => $request->user()->id,
@@ -281,6 +285,8 @@ class RideController extends Controller
                 'distance_km' => $distance,
                 'duration_min' => $duration,
                 'surge_multiplier' => $quote['surge_multiplier'],
+                'credit_applied' => round($creditUsedPiastres / 100, 2),
+                'promo_discount' => $promoDiscount,
                 'vehicle_type' => $vehicleType->only(['id', 'slug', 'base_fare', 'per_km_rate', 'per_minute_rate', 'minimum_fare', 'commission_rate']),
                 'fare_mode' => $negotiated ? 'negotiated' : 'fixed',
                 'offered_fare' => $offered,
@@ -294,8 +300,21 @@ class RideController extends Controller
             'created_at' => now(),
         ]);
 
+        if ($creditUsedPiastres > 0) {
+            RiderCredit::spend((int) $request->user()->id, $creditUsedPiastres, (int) $ride->id);
+        }
+
         if ($promo['valid']) {
-            app(PromoService::class)->consume((string) $promo['code']);
+            // Counted once, atomically. If the last use went to another rider between the quote and
+            // this line, the discount is taken back off the ride instead of being given twice.
+            if (! app(PromoService::class)->consume((string) $promo['code'])) {
+                $ride->update([
+                    'promo_code' => null,
+                    'promo_discount' => null,
+                    'estimated_fare' => round($netFare + $promoDiscount, 2),
+                    'agreed_fare' => $negotiated ? null : round($netFare + $promoDiscount, 2),
+                ]);
+            }
         }
 
         // A child travelling alone: the handover codes and the guardian's live link exist before anyone is offered the ride
@@ -487,9 +506,6 @@ class RideController extends Controller
 
     public function current(Request $request): JsonResponse
     {
-        // The rider app polls this: keep dispatch moving without a queue worker
-        app(\App\Services\DispatchTick::class)->run();
-
         $ride = $this->rideRepo->findActiveByRider($request->user()->id);
 
         if (! $ride) {
@@ -704,89 +720,12 @@ class RideController extends Controller
                 $reasonText = $request->input('cancellation_reason');
                 $comment = $request->input('cancellation_comment');
 
-                // Penalty: if driver is assigned and within 150m of pickup, apply penalty
-                if ($lockedRide->driver_id && $lockedRide->driver) {
-                    $driverLat = $lockedRide->driver->latitude;
-                    $driverLng = $lockedRide->driver->longitude;
-
-                    if ($driverLat && $driverLng) {
-                        $distanceToPickup = $this->calculateDistance(
-                            (float) $driverLat,
-                            (float) $driverLng,
-                            (float) $lockedRide->pickup_latitude,
-                            (float) $lockedRide->pickup_longitude
-                        );
-
-                        if ($distanceToPickup <= 0.15) {
-                            // Apply cancellation penalty
-                            $penaltyAmount = $lockedRide->vehicleType?->cancellation_fee ?? 5.00;
-                            Log::info('Rider cancellation penalty triggered', [
-                                'ride_id' => $lockedRide->id,
-                                'distance_km' => $distanceToPickup,
-                                'penalty' => $penaltyAmount,
-                            ]);
-
-                            // Record penalty via wallet/ledger
-                            if (! config('payments.wallet_enabled')) {
-                                // Cash and InstaPay launch: no wallet to charge. Record the fee as owed, never trap the rider in the ride.
-                                RiderPenalty::create([
-                                    'rider_id' => $request->user()->id, 'ride_id' => $lockedRide->id,
-                                    'amount' => $penaltyAmount, 'reason' => 'Late cancellation, captain at pickup',
-                                ]);
-                                $penaltyApplied = true;
-                                Notification::create([
-                                    'type' => 'cancellation_fee', 'notifiable_type' => User::class, 'notifiable_id' => $request->user()->id,
-                                    'data' => ['ride_id' => $lockedRide->id, 'amount' => $penaltyAmount, 'message' => "A cancellation fee of {$penaltyAmount} EGP is owed for ride #{$lockedRide->booking_id}."],
-                                ]);
-                                goto cancel_now;
-                            }
-                            $wallet = Wallet::where('user_id', $request->user()->id)->lockForUpdate()->first();
-                            if (! $wallet || $wallet->balance < $penaltyAmount) {
-                                throw new \RuntimeException('Insufficient wallet balance to cover the cancellation fee.', 422);
-                            }
-
-                            $balanceBefore = (float) $wallet->balance;
-                            $wallet->balance = $balanceBefore - $penaltyAmount;
-                            $wallet->save();
-                            $balanceAfter = (float) $wallet->balance;
-
-                            LedgerEntry::create([
-                                'user_id' => $request->user()->id,
-                                'type' => 'debit',
-                                'amount' => $penaltyAmount,
-                                'balance_before' => $balanceBefore,
-                                'balance_after' => $balanceAfter,
-                                'description' => 'Cancellation penalty — ride #'.$lockedRide->booking_id,
-                            ]);
-
-                            AuditLogService::log(
-                                'wallet_debit',
-                                $request->user()->id,
-                                null,
-                                Wallet::class,
-                                $wallet->id,
-                                $penaltyAmount,
-                                ['ride_id' => $lockedRide->id, 'description' => 'Cancellation penalty — ride #'.$lockedRide->booking_id]
-                            );
-
-                            $penaltyApplied = true;
-
-                            Notification::create([
-                                'type' => 'wallet_debit',
-                                'notifiable_type' => User::class,
-                                'notifiable_id' => $request->user()->id,
-                                'data' => [
-                                    'ride_id' => $lockedRide->id,
-                                    'amount' => $penaltyAmount,
-                                    'message' => "Cancellation penalty of {$penaltyAmount} applied for ride #{$lockedRide->booking_id}.",
-                                ],
-                            ]);
-                        }
-                    } else {
-                        Log::info('Cannot calculate cancellation penalty — driver location unknown', [
-                            'ride_id' => $lockedRide->id,
-                        ]);
-                    }
+                // The owner's rule: the captain reached the pickup and waited long enough, so the
+                // rider owes a percent of the original fare. Half to the captain, half back as credit.
+                $feeQuote = app(CancellationFeeService::class)->apply($lockedRide, (int) $request->user()->id);
+                if ($feeQuote !== null) {
+                    $penaltyApplied = true;
+                    $penaltyAmount = (float) $feeQuote['fee'];
                 }
 
                 cancel_now:
@@ -959,7 +898,7 @@ class RideController extends Controller
             'vehicle_type_id' => 'required|exists:vehicle_types,id',
         ]);
 
-        $enabled = (bool) config('women_mode.enabled', true);
+        $enabled = PlatformSettings::bool('women_mode_enabled');
         $count = $enabled
             ? app(DriverRepository::class)->findEligibleForRide(
                 (float) $data['latitude'],
@@ -1055,18 +994,5 @@ class RideController extends Controller
             'message' => 'Ride dismissed',
             'data' => new RideResource($ride->fresh()),
         ]);
-    }
-
-    private function calculateDistance(float $lat1, float $lng1, float $lat2, float $lng2): float
-    {
-        $earthRadius = 6371;
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLng = deg2rad($lng2 - $lng1);
-        $a = sin($dLat / 2) * sin($dLat / 2) +
-            cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
-            sin($dLng / 2) * sin($dLng / 2);
-        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
-
-        return round($earthRadius * $c, 2);
     }
 }
