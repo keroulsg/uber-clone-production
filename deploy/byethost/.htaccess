@@ -1,0 +1,11 @@
+Options -Indexes
+DirectoryIndex index.php
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+RedirectMatch 404 ^/\.(env|git)
+RedirectMatch 404 ^/(app|bootstrap|config|database|resources|routes|storage|tests|vendor)/
+RewriteRule ^(rider|driver|admin)/?$ public/$1/index.html [L]
+RewriteRule ^(rider|driver|admin)/(.+)$ public/$1/$2 [L]
+RewriteRule ^(terms|privacy|cancellation|join)/?$ public/$1/index.html [L]
+RewriteRule ^(.*)$ public/$1 [L]
