@@ -15,10 +15,23 @@ class AdminFeatureController extends Controller
 
     public function index(): JsonResponse
     {
+        // The database keeps the English name and description. The Arabic labels come from
+        // config/arabic_labels.php keyed by the feature code, so nothing is renamed in the table.
+        $features = array_map(function (array $feature) {
+            $labels = config('arabic_labels.features.'.($feature['code'] ?? ''), []);
+
+            $feature['name_ar'] = $labels['name'] ?? null;
+            $feature['description_ar'] = $labels['description'] ?? null;
+            $feature['category_ar'] = config('arabic_labels.feature_categories.'.($feature['category'] ?? '')) ?? null;
+
+            return $feature;
+        }, $this->featureService->all());
+
         return response()->json([
             'success' => true,
             'data' => [
-                'features' => $this->featureService->all(),
+                'features' => $features,
+                // Kept as plain strings: the screen filters the feature list by these values.
                 'categories' => $this->featureService->categories(),
             ],
         ]);
