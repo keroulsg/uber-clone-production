@@ -11,7 +11,12 @@ class AdminServiceAreaController extends Controller
 {
     public function index(): JsonResponse
     {
-        $areas = ServiceArea::orderBy('name')->get();
+        // name_ar is a label only; the row keeps its English name in the database.
+        $areas = ServiceArea::orderBy('name')->get()->map(function (ServiceArea $area) {
+            $area->setAttribute('name_ar', \App\Http\Controllers\Api\IntercityRouteController::areaLabelAr($area->name));
+
+            return $area;
+        });
 
         return response()->json([
             'success' => true,
