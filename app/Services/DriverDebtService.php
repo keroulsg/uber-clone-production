@@ -41,8 +41,15 @@ class DriverDebtService
             : (float) config('driver.debt_limit', 500.00);
     }
 
+    /** Warning threshold in EGP. The `driver_debt_warning` setting wins; otherwise 70% of the limit. */
     public function warningThreshold(): float
     {
+        $setting = Setting::where('key', 'driver_debt_warning')->value('value');
+
+        if ($setting !== null && is_numeric($setting)) {
+            return (float) $setting;
+        }
+
         return round($this->limit() * (float) config('driver.debt_warning_ratio', 0.7), 2);
     }
 

@@ -74,6 +74,8 @@ Route::prefix('v1')->group(function () {
                 'features' => [
                     'child_rides' => app(ChildRideService::class)->enabled(),
                     'in_app_calls' => app(CallService::class)->enabled(),
+                    // Women's mode can be switched off from the panel; the apps hide the option when it is.
+                    'women_mode' => (bool) (Setting::where('key', 'women_mode_enabled')->value('value') ?? true),
                 ],
             ],
         ]);
