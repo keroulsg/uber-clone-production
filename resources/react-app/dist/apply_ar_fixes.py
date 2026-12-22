@@ -272,3 +272,23 @@ print('payment method column:', S7.count(_pm_old))
 S7 = S7.replace(_pm_old, _pm_new)
 open(DST, 'w', encoding='utf-8').write(S7)
 print('bytes', len(S7.encode()))
+
+# --- eighth batch: the $ icon in the KPI cards becomes a wallet ---
+S8 = open(DST, encoding='utf-8').read()
+_wallet = ('const PlWallet=nr("Wallet",[["path",{d:"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1",key:"w1"}],'
+           '["path",{d:"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4",key:"w2"}]]);')
+_anchor = 'const Pl=nr("DollarSign"'
+print('anchor found:', S8.count(_anchor))
+S8 = S8.replace(_anchor, _wallet + _anchor, 1)
+_pairs = [
+ ('i.jsx(Pl,{className:"h-5 w-5 text-emerald-500"})', 'i.jsx(PlWallet,{className:"h-5 w-5 text-emerald-500"})'),
+ ('icon:Pl,variant:"green"', 'icon:PlWallet,variant:"green"'),
+ ('icon:Pl,variant:"blue"', 'icon:PlWallet,variant:"blue"'),
+ ('i.jsx(Pl,{className:"h-5 w-5"}),"Financial Sum', 'i.jsx(PlWallet,{className:"h-5 w-5"}),"Financial Sum'),
+ ('i.jsx(Pl,{className:"h-4 w-4 text-amber-600"})', 'i.jsx(PlWallet,{className:"h-4 w-4 text-amber-600"})'),
+]
+for a, b in _pairs:
+    print(' ', S8.count(a), a[:50])
+    S8 = S8.replace(a, b)
+open(DST, 'w', encoding='utf-8').write(S8)
+print('bytes', len(S8.encode()))
