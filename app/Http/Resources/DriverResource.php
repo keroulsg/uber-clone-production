@@ -50,6 +50,15 @@ class DriverResource extends JsonResource
             'latitude' => $this->latitude ? (float) $this->latitude : null,
             'longitude' => $this->longitude ? (float) $this->longitude : null,
             'createdAt' => $this->created_at?->toISOString(),
+            // When his weekly settlement is due and whether he is late. Read only.
+            'settlement' => $this->when(
+                $this->resource instanceof \App\Models\Driver,
+                fn () => app(\App\Services\SettlementSchedule::class)->statusFromAmount(
+                    $this->relationLoaded('debts')
+                        ? (float) $this->debts->whereNull('paid_at')->sum('amount')
+                        : app(\App\Services\DriverDebtService::class)->getTotalOutstanding((int) $this->id)
+                )
+            ),
         ];
     }
 }
