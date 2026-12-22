@@ -64,12 +64,17 @@ class SettlementSchedule
      */
     public function dueAt(?Carbon $now = null): Carbon
     {
+        $now = ($now ?? now())->copy()->timezone(self::TIMEZONE);
         $day = max(0, min(6, PlatformSettings::int('settlement_due_day')));
         [$hour, $minute] = $this->dueTime();
 
-        $due = $this->periodEnd($now)->copy()->startOfDay()->next($day)->setTime($hour, $minute);
-        if ($due->lt($this->periodEnd($now))) {
-            $due->addWeek();
+        // The period that has already closed: what the captain owes now is the period before this one.
+        $closedAt = $this->periodStart($now)->copy()->subSecond();
+
+        $due = $closedAt->copy()->startOfDay()->setTime($hour, $minute);
+        $due->addDays(($day - $due->dayOfWeek + 7) % 7);
+        if ($due->lt($closedAt)) {
+            $due->addDays(7);
         }
 
         return $due;
@@ -89,8 +94,16 @@ class SettlementSchedule
      */
     public function status(int $driverId, ?Carbon $now = null): array
     {
+        return $this->statusFromAmount(
+            app(DriverDebtService::class)->getTotalOutstanding($driverId),
+            $now
+        );
+    }
+
+    /** The same answer when the caller already holds the outstanding amount (a list, for example). */
+    public function statusFromAmount(float $outstanding, ?Carbon $now = null): array
+    {
         $now = ($now ?? now())->copy()->timezone(self::TIMEZONE);
-        $outstanding = app(DriverDebtService::class)->getTotalOutstanding($driverId);
         $dueAt = $this->dueAt($now);
         $lateAfter = $dueAt->copy()->addDays($this->graceDays());
 

@@ -92,6 +92,11 @@ class AdminDriverController extends Controller
             'total_earnings' => (float) Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->sum('driver_amount'),
             'cash_collected' => (float) Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->where('payment_method', 'cash')->sum('amount'),
             'wallet_earnings' => (float) Payment::whereHas('ride', fn ($q) => $q->where('driver_id', $d->id))->where('status', PaymentStatus::Completed)->where('payment_method', 'wallet')->sum('driver_amount'),
+            // Read only: when his weekly settlement is due and whether he is late. Nothing is charged here.
+            'settlement' => app(\App\Services\SettlementSchedule::class)->statusFromAmount(
+                (float) $d->debts->whereNull('paid_at')->sum('amount'),
+                $now
+            ),
         ], $drivers);
 
         return response()->json([
