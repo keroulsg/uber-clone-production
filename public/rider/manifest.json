@@ -1,7 +1,7 @@
 {
-  "name": "Go — راكب",
-  "short_name": "Go راكب",
-  "id": "/rider/",
+  "name": "Go — كابتن",
+  "short_name": "Go كابتن",
+  "id": "/driver/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -14,7 +14,7 @@
   "theme_color": "#8A1424",
   "lang": "ar",
   "dir": "rtl",
-  "description": "اطلب مشوارك في القاهرة والجيزة. Order a ride in Cairo and Giza.",
+  "description": "استقبل الرحلات واشتغل كابتن. Accept trips and drive with Go.",
   "categories": [
     "travel",
     "navigation"
