@@ -172,7 +172,8 @@ class IntercityTripController extends Controller
         $d = $request->validate([
             'intercity_route_id' => 'required|exists:intercity_routes,id', 'departs_at' => 'required|date|after:+1 hour',
             'seats_total' => 'required|integer|between:1,'.$seatPricing->maxSeats(),
-            'price_per_seat' => 'nullable|numeric|min:1|max:5000',
+            // price_per_seat is accepted from older app builds but never used: the server sets it below.
+            'price_per_seat' => 'nullable|numeric',
             'parcel_slots' => 'nullable|integer|between:0,20', 'parcel_price' => 'nullable|numeric|min:0|max:2000',
         ]);
         $route = IntercityRoute::with('vehicleType')->findOrFail($d['intercity_route_id']);
@@ -185,6 +186,9 @@ class IntercityTripController extends Controller
         }
 
         // The owner's rule: the fare is split across the seats sold, so the captain collects the full fare.
+        // The captain does not price seats. Anything he sends is dropped here, and the price in the
+        // response is the one the server worked out, so the app can show it back to him.
+        $clientPrice = $request->filled('price_per_seat') ? (float) $request->input('price_per_seat') : null;
         $resolved = $seatPricing->resolve($carFare, (int) $d['seats_total']);
         if ($resolved['error'] !== null) {
             return response()->json(['success' => false, 'message' => $resolved['error']], 422);
@@ -196,6 +200,8 @@ class IntercityTripController extends Controller
         return response()->json(['success' => true, 'data' => $this->fmt($t->load('route.originArea', 'driver.user')) + [
             'whole_car_price' => round($carFare, 2),
             'seat_pricing' => 'split_by_seats',
+            'seat_price_set_by' => 'server',
+            'client_price_ignored' => $clientPrice !== null && abs($clientPrice - (float) $resolved['price']) > 0.009,
             'seat_split' => $seatPricing->split($carFare, (int) $d['seats_total']),
         ]], 201);
     }
