@@ -29,9 +29,20 @@ class AdminIntercityRouteController extends Controller
 
     public function index(IntercityQuoteService $quotes): JsonResponse
     {
+        // The database keeps the English names. These three labels ride along for the admin
+        // panel, which shows Arabic; nothing is renamed and nothing is written back.
+        $routes = IntercityRoute::with('originArea', 'vehicleType')->orderBy('destination_name')->get()
+            ->map(function (IntercityRoute $route) {
+                $route->setAttribute('origin_name_ar', \App\Http\Controllers\Api\IntercityRouteController::areaLabelAr($route->originArea?->name));
+                $route->setAttribute('destination_name_ar', \App\Http\Controllers\Api\IntercityRouteController::areaLabelAr($route->destination_name));
+                $route->setAttribute('vehicle_type_name_ar', \App\Http\Controllers\Api\IntercityRouteController::vehicleClassAr($route->vehicleType?->name));
+
+                return $route;
+            });
+
         return response()->json([
             'success' => true,
-            'data' => IntercityRoute::with('originArea', 'vehicleType')->orderBy('destination_name')->get(),
+            'data' => $routes,
             'meta' => [
                 'pricing_mode' => $quotes->pricingMode(),
                 'note' => 'With pricing_mode formula (the default) the price stored on a route is a reference only: riders pay the distance and time fare.',
