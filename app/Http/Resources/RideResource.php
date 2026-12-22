@@ -38,6 +38,10 @@ class RideResource extends JsonResource
             'estimatedDuration' => $this->estimated_duration,
             'estimatedFare' => (float) ($this->estimated_fare ?? 0),
             'agreedFare' => $this->agreed_fare !== null ? (float) $this->agreed_fare : null,
+            // The coupon the rider typed, and what it took off the fare, so the app can say what was saved
+            // and the admin can see which code paid for a ride.
+            'promoCode' => $this->promo_code,
+            'promoDiscount' => $this->promo_discount !== null ? (float) $this->promo_discount : null,
             'offeredFare' => $this->offered_fare !== null ? (float) $this->offered_fare : null,
             'driverEtaMin' => $this->when(
                 $this->relationLoaded('driver') && $this->driver && $this->driver->latitude !== null
