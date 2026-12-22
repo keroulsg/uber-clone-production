@@ -637,5 +637,12 @@
  "Payments exported": "تم تصدير المدفوعات",
  "No completed payments yet.": "مفيش مدفوعات مكتملة لسه.",
  "No saved places": "مفيش أماكن محفوظة",
- "Saved Places": "الأماكن المحفوظة"
+ "Saved Places": "الأماكن المحفوظة",
+ "Searching": "بيدور على كابتن",
+ "Driver Assigned": "تم إسناد كابتن",
+ "Driver Arrived": "الكابتن وصل",
+ "Suspended": "موقوف",
+ "Maintenance": "صيانة",
+ "Waiting for review": "مستني المراجعة",
+ "Under Review": "تحت المراجعة"
 }

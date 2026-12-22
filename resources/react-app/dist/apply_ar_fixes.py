@@ -240,3 +240,35 @@ S4 = S4.replace('["disputed","rider_paid","confirmed","all"].map(O=>i.jsx(nt,{si
 S4 = S4.replace('description:`تحليلات وتقارير — ${O}`', 'description:`تحليلات وتقارير — ${({weekly:"أسبوعي",daily:"يومي",monthly:"شهري",custom:"مخصص"})[e]||O}`')
 open(DST, "w", encoding="utf-8").write(S4)
 print("fixes4 bytes", len(S4.encode()))
+
+# --- fifth batch: Arabic dates everywhere and the last status chips ---
+import re as _re2
+S5 = open(DST, encoding='utf-8').read()
+S5, n_date = _re2.subn(r'new Date\(([A-Za-z0-9_.$]+)\)\.toLocaleString\(\)',
+                      r'new Date(\1).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})', S5)
+S5 = S5.replace('jEe={ride:', 'jEe={ride:')
+open(DST, 'w', encoding='utf-8').write(S5)
+print('dates localized:', n_date, 'bytes', len(S5.encode()))
+
+# --- sixth batch: the capitalize() helper that turns raw statuses into chip text ---
+S6 = open(DST, encoding='utf-8').read()
+_old = 'const KM=e=>(e??"-").replace(/_/g," ").replace(/^\\w/,t=>t.toUpperCase())'
+_new = ('const KM=e=>({approved:"معتمد",pending_review:"مستني المراجعة",rejected:"مرفوض",'
+        'pending:"مستني",completed:"مكتملة",failed:"فشل",refunded:"مسترد",cancelled:"ملغي",'
+        'suspended:"موقوف",active:"شغال",open:"مفتوحة",closed:"مقفولة",resolved:"اتحلت",'
+        'in_progress:"جارية",paid:"مدفوع",unpaid:"غير مدفوع",disputed:"متنازع عليه",'
+        'confirmed:"مؤكد",rider_paid:"الراكب دفع"}[e]??(e??"-").replace(/_/g," ").replace(/^\\w/,t=>t.toUpperCase()))')
+print('KM replaced:', S6.count(_old))
+S6 = S6.replace(_old, _new)
+open(DST, 'w', encoding='utf-8').write(S6)
+print('bytes', len(S6.encode()))
+
+# --- seventh batch: payment method shown raw (cash / wallet / instapay) ---
+S7 = open(DST, encoding='utf-8').read()
+_pm_old = '{header:"طريقة الدفع",accessor:W=>W.paymentMethod??"—"}'
+_pm_new = ('{header:"طريقة الدفع",accessor:W=>W.paymentMethod??"—",cell:W=>i.jsx("span",{children:'
+           '({cash:"كاش",wallet:"محفظة",instapay:"إنستاباي",card:"كارت"})[W.paymentMethod]??W.paymentMethod??"—"})}')
+print('payment method column:', S7.count(_pm_old))
+S7 = S7.replace(_pm_old, _pm_new)
+open(DST, 'w', encoding='utf-8').write(S7)
+print('bytes', len(S7.encode()))
