@@ -28,9 +28,24 @@ class IntercityRouteController extends Controller
 
                 return [
                     'id' => $r->id,
-                    'origin' => ['area_id' => $r->origin_area_id, 'name' => $r->originArea?->name],
-                    'destination' => ['name' => $r->destination_name, 'governorate' => $r->destination_governorate, 'lat' => (float) $r->destination_latitude, 'lng' => (float) $r->destination_longitude],
-                    'vehicle_type' => ['id' => $r->vehicle_type_id, 'name' => $r->vehicleType?->name, 'slug' => $r->vehicleType?->slug],
+                    'origin' => [
+                        'area_id' => $r->origin_area_id,
+                        'name' => $r->originArea?->name,
+                        'name_ar' => self::areaLabelAr($r->originArea?->name),
+                    ],
+                    'destination' => [
+                        'name' => $r->destination_name,
+                        'name_ar' => self::areaLabelAr($r->destination_name),
+                        'governorate' => $r->destination_governorate,
+                        'lat' => (float) $r->destination_latitude,
+                        'lng' => (float) $r->destination_longitude,
+                    ],
+                    'vehicle_type' => [
+                        'id' => $r->vehicle_type_id,
+                        'name' => $r->vehicleType?->name,
+                        'name_ar' => self::vehicleClassAr($r->vehicleType?->name),
+                        'slug' => $r->vehicleType?->slug,
+                    ],
                     'distance_km' => $r->distance_km !== null ? (float) $r->distance_km : null,
                     'duration_min' => $est['duration_min'] ?? null,
                     'price' => $est['fare'] ?? (float) $r->price,
@@ -49,6 +64,34 @@ class IntercityRouteController extends Controller
     }
 
     /** Live quote from the real road distance: a listed route (intercity_route_id) or any destination in Egypt. */
+    /**
+     * The Arabic name of a city or area. The database keeps the English name; this only
+     * labels it. Destinations carry their own name_ar; anything else comes from the labels map.
+     */
+    public static function areaLabelAr(?string $name): ?string
+    {
+        if ($name === null || $name === '') {
+            return null;
+        }
+
+        foreach (config('intercity_destinations', []) as $city) {
+            if (($city['name'] ?? null) === $name && ! empty($city['name_ar'])) {
+                return $city['name_ar'];
+            }
+        }
+
+        return config('arabic_labels.areas.'.$name) ?? null;
+    }
+
+    public static function vehicleClassAr(?string $name): ?string
+    {
+        if ($name === null || $name === '') {
+            return null;
+        }
+
+        return config('arabic_labels.vehicle_classes.'.$name) ?? null;
+    }
+
     public function estimate(Request $request, IntercityQuoteService $quotes): JsonResponse
     {
         $data = $request->validate([
