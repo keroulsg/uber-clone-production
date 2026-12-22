@@ -51,9 +51,9 @@ return [
                     'label' => "Commission for a female captain on a women's mode ride",
                     'label_ar' => 'عمولة الكابتن الأنثى في رحلة وضع النساء',
                     'type' => 'decimal', 'unit' => '%',
-                    'default' => 12, 'min' => 0, 'max' => 40, 'step' => 0.5,
-                    'description' => 'A lower rate is the incentive to keep female captains available for women\'s mode rides.',
-                    'description_ar' => 'نسبة أقل تشجّع الكباتن الإناث يفضلوا متاحين لرحلات وضع النساء.',
+                    'default' => 10, 'min' => 0, 'max' => 40, 'step' => 0.5,
+                    'description' => 'Same rate as a normal ride. Women\'s mode is gated by captain verification, not by commission.',
+                    'description_ar' => 'نفس نسبة الرحلة العادية. وضع النساء بيتحسب بنفس العمولة، والتحقق من الكابتنة هو اللي بيفرق.',
                     'read_by' => 'FareCalculationService::calculateEstimatedFare()',
                 ],
                 [
@@ -316,8 +316,8 @@ return [
                     'label_ar' => 'خصم الإلغاء بعد ما الكابتن يستنى',
                     'type' => 'decimal', 'unit' => '%',
                     'default' => 10, 'min' => 0, 'max' => 50, 'step' => 1,
-                    'description' => 'A percent of the original ride fare, charged when the rider cancels after the captain arrived and waited. Half goes to the captain, half comes back to the rider as credit.',
-                    'description_ar' => 'نسبة من أصل أجرة الرحلة، بتتخصم لو الراكب لغى بعد ما الكابتن وصل واستنى. نصها للكابتن ونصها بيرجع للراكب رصيد.',
+                    'description' => 'A percent of the original ride fare, charged when the rider cancels after the captain arrived and waited. Half goes to the captain and half stays with the platform. The platform share is never credited to the rider automatically.',
+                    'description_ar' => 'نسبة من أصل أجرة الرحلة، بتتخصم لو الراكب لغى بعد ما الكابتن وصل واستنى. نصها للكابتن ونصها للمنصة. نصيب المنصة مبيرجعش للراكب أوتوماتيك؛ لو المنصة قررت تتنازل عنه بيتضاف كرصيد يدوي من صفحة الحسابات.',
                     'read_by' => 'CancellationFeeService',
                 ],
                 [
