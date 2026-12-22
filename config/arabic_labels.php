@@ -90,4 +90,25 @@ return [
         'Ride Features' => 'خصائص الرحلات',
         'Safety Features' => 'خصائص الأمان',
     ],
+
+    // ledger_accounts.type and the code prefix in the trial balance
+    'ledger_types' => [
+        'asset' => 'أصول',
+        'liability' => 'التزامات',
+        'revenue' => 'إيراد',
+        'equity' => 'حقوق ملكية',
+        'expense' => 'مصروف',
+    ],
+
+    'ledger_accounts' => [
+        'cash_held_by_driver' => 'كاش مع الكابتن',
+        'driver_earnings' => 'أرباح الكابتن',
+        'platform_cancellation_pool' => 'حصيلة إلغاءات المنصة',
+        'platform_commission' => 'عمولة المنصة',
+        'rider_receivable' => 'مستحق على الراكب',
+        'rider_credit' => 'رصيد الراكب',
+        'driver_receivable' => 'مستحق على الكابتن',
+        'cash' => 'الكاش',
+        'revenue' => 'الإيراد',
+    ],
 ];

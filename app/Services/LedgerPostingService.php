@@ -74,7 +74,25 @@ class LedgerPostingService
         }
 
         return [
-            'accounts' => $rows->map(fn ($r) => ['code' => $r->code, 'type' => $r->type, 'debit' => (float) $r->debit, 'credit' => (float) $r->credit])->all(),
+            'accounts' => $rows->map(function ($r) {
+                $types = config('arabic_labels.ledger_types', []);
+                $accounts = config('arabic_labels.ledger_accounts', []);
+                $parts = explode(':', (string) $r->code);
+                $label = $accounts[$parts[0]] ?? null;
+                if ($label !== null && isset($parts[1])) {
+                    $label .= ':'.$parts[1];
+                }
+
+                return [
+                    'code' => $r->code,
+                    'type' => $r->type,
+                    // Arabic labels for the admin screen; the code and type above are untouched.
+                    'label_ar' => $label,
+                    'type_ar' => $types[$r->type] ?? null,
+                    'debit' => (float) $r->debit,
+                    'credit' => (float) $r->credit,
+                ];
+            })->all(),
             'total_debit' => (float) $d, 'total_credit' => (float) $c, 'balanced' => bccomp($d, $c, 2) === 0,
         ];
     }
