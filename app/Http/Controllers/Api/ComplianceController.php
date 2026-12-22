@@ -24,7 +24,16 @@ class ComplianceController extends Controller
 
     public function adminPenalties(Request $request): JsonResponse
     {
-        $rows = RiderPenalty::when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))->orderByDesc('id')->limit(200)->get();
+        $rows = RiderPenalty::when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))->orderByDesc('id')->limit(200)->get()
+            ->map(function (RiderPenalty $penalty) {
+                // reason_ar is a label for the admin screen; the stored reason is untouched.
+                $penalty->setAttribute(
+                    'reason_ar',
+                    config('arabic_labels.cancellation_reasons.'.$penalty->reason)
+                );
+
+                return $penalty;
+            });
 
         return response()->json(['success' => true, 'data' => $rows]);
     }

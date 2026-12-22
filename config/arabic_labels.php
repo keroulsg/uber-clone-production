@@ -111,4 +111,13 @@ return [
         'cash' => 'الكاش',
         'revenue' => 'الإيراد',
     ],
+
+    // The exact text stored in rider_penalties.reason. The stored text is never changed;
+    // the API returns this Arabic label next to it.
+    'cancellation_reasons' => [
+        'Late cancellation after the captain waited at the pickup' => 'إلغاء متأخر بعد ما الكابتن استنى عند نقطة التحميل',
+        'Late cancellation, captain at pickup' => 'إلغاء متأخر والكابتن عند نقطة التحميل',
+        'Late cancellation' => 'إلغاء متأخر',
+        'Rider did not show up' => 'الراكب مجاش',
+    ],
 ];
