@@ -134,6 +134,20 @@ return [
                     'read_by' => 'DriverSelfieService::required()',
                 ],
                 [
+                    'key' => 'selfie_validity',
+                    'label' => 'How long a selfie counts',
+                    'label_ar' => 'السيلفي بيعدي لمدة قد إيه',
+                    'type' => 'enum',
+                    'default' => 'daily',
+                    'options' => [
+                        ['value' => 'daily', 'label' => 'The rest of the day (a new one every day)', 'label_ar' => 'باقي اليوم (سيلفي جديد كل يوم)'],
+                        ['value' => 'days', 'label' => 'A number of days', 'label_ar' => 'عدد أيام'],
+                    ],
+                    'description' => 'Daily is the owner\'s rule: the first time the captain opens the app on a new day he sends a selfie, and he cannot start a shift before it is approved.',
+                    'description_ar' => 'اليومي هو قرار صاحب المشروع: أول ما الكابتن يفتح التطبيق في يوم جديد بيبعت سيلفي، ومش بيقدر يبدأ شيفت قبل ما يتقبل.',
+                    'read_by' => 'DriverSelfieService::expiryFromNow()',
+                ],
+                [
                     'key' => 'selfie_valid_days',
                     'label' => 'A selfie stays valid for',
                     'label_ar' => 'السيلفي يفضل صالح لمدة',

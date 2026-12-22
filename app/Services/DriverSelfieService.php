@@ -14,6 +14,8 @@ use App\Services\Settings\PlatformSettings;
  */
 class DriverSelfieService
 {
+    public const TIMEZONE = 'Africa/Cairo';
+
     public function required(): bool
     {
         $setting = Setting::cached('selfie_check_required');
@@ -47,17 +49,31 @@ class DriverSelfieService
 
     public function review(Driver $driver, bool $approved, ?string $reason, int $adminId): Driver
     {
-        $days = max(1, PlatformSettings::int('selfie_valid_days'));
-
         $driver->update([
             'selfie_status' => $approved ? 'approved' : 'rejected',
             'selfie_reviewed_at' => now(),
             'selfie_reviewed_by' => $adminId,
             'selfie_rejection_reason' => $approved ? null : $reason,
-            'selfie_expires_at' => $approved ? now()->addDays($days) : null,
+            'selfie_expires_at' => $approved ? $this->expiryFromNow() : null,
         ]);
 
         return $driver->fresh();
+    }
+
+    /**
+     * When an approved selfie stops counting.
+     *
+     * Daily (the default): it is good for the rest of the calendar day in Cairo, so a captain who
+     * sent one at 23:00 is asked again after midnight, not 24 hours later. Otherwise the old
+     * rolling window of selfie_valid_days applies.
+     */
+    public function expiryFromNow(): \Illuminate\Support\Carbon
+    {
+        if (PlatformSettings::string('selfie_validity') !== 'days') {
+            return now(self::TIMEZONE)->endOfDay();
+        }
+
+        return now()->addDays(max(1, PlatformSettings::int('selfie_valid_days')));
     }
 
     public function blocksGoingOnline(Driver $driver): bool
@@ -73,6 +89,15 @@ class DriverSelfieService
 
         if ($driver->selfie_status !== 'approved') {
             return true;
+        }
+
+        // The owner's rule is a calendar day in Cairo, not a rolling 24 hours: a selfie sent at
+        // 23:00 is good until midnight, and the next day the captain sends a new one.
+        if (PlatformSettings::string('selfie_validity') !== 'days') {
+            $sentOn = $driver->selfie_reviewed_at ?? $driver->selfie_submitted_at;
+
+            return $sentOn === null
+                || $sentOn->timezone(self::TIMEZONE)->toDateString() !== now(self::TIMEZONE)->toDateString();
         }
 
         return $driver->selfie_expires_at !== null && $driver->selfie_expires_at->isPast();
