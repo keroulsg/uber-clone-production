@@ -35,6 +35,17 @@ use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
 {
+    /** Arabic month names, so a chart axis reads 21 ديسمبر instead of Dec 21. */
+    private const AR_MONTHS = [
+        1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل', 5 => 'مايو', 6 => 'يونيو',
+        7 => 'يوليو', 8 => 'أغسطس', 9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+    ];
+
+    private static function dayLabel(\Illuminate\Support\Carbon $date): string
+    {
+        return $date->day.' '.(self::AR_MONTHS[(int) $date->month] ?? $date->format('M'));
+    }
+
     public function __construct(
         private AdminService $adminService,
         private RideRepository $rideRepo,
@@ -97,7 +108,7 @@ class AdminController extends Controller
 
         for ($date = $start->copy(); $date->lte($end); $date->addDay()) {
             $dateStr = $date->toDateString();
-            $labels[] = $date->format('M d');
+            $labels[] = self::dayLabel($date);
             $revenue[] = (float) Payment::whereDate('paid_at', $dateStr)
                 ->where('status', PaymentStatus::Completed)
                 ->sum('amount');
@@ -564,7 +575,7 @@ class AdminController extends Controller
         for ($d = $start->copy(); $d->lte($end); $d->addDay()) {
             $ds = $d->toDateString();
             $days[] = [
-                'date' => $d->format('M d'),
+                'date' => self::dayLabel($d),
                 'revenue' => $completedPayments->filter(fn ($p) => Carbon::parse($p->paid_at)->toDateString() === $ds)->sum('amount'),
                 'cash' => $completedPayments->filter(fn ($p) => Carbon::parse($p->paid_at)->toDateString() === $ds && $p->payment_method === 'cash')->sum('amount'),
                 'wallet' => $completedPayments->filter(fn ($p) => Carbon::parse($p->paid_at)->toDateString() === $ds && $p->payment_method === 'wallet')->sum('amount'),
