@@ -7,6 +7,7 @@ use App\Models\DriverDebt;
 use App\Models\Notification;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Settings\PlatformSettings;
 use Illuminate\Database\Eloquent\Collection;
 
 class DriverDebtService
@@ -40,8 +41,15 @@ class DriverDebtService
             : (float) config('driver.debt_limit', 500.00);
     }
 
+    /** Warning threshold in EGP. The `driver_debt_warning` setting wins; otherwise 70% of the limit. */
     public function warningThreshold(): float
     {
+        $setting = Setting::where('key', 'driver_debt_warning')->value('value');
+
+        if ($setting !== null && is_numeric($setting)) {
+            return (float) $setting;
+        }
+
         return round($this->limit() * (float) config('driver.debt_warning_ratio', 0.7), 2);
     }
 
@@ -81,7 +89,7 @@ class DriverDebtService
             'locked' => $limit > 0 && $outstanding >= $limit,
             'warning' => $limit > 0 && $outstanding >= $this->warningThreshold() && $outstanding < $limit,
             'remaining_before_lock' => round(max(0, $limit - $outstanding), 2),
-            'platform_instapay_address' => config('payments.platform_instapay_address'),
+            'platform_instapay_address' => PlatformSettings::string('platform_instapay_address') ?: null,
         ];
     }
 

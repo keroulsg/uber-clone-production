@@ -290,6 +290,17 @@ return [
                     'read_by' => 'DriverDebtService::limit()',
                 ],
                 [
+                    'key' => 'driver_debt_warning',
+                    'label' => 'Debt at which the captain is warned',
+                    'label_ar' => 'المديونية اللي عندها بيوصل تنبيه للكابتن',
+                    'type' => 'decimal',
+                    'unit' => 'EGP',
+                    'default' => 350, 'min' => 0, 'max' => 5000, 'step' => 50,
+                    'description' => 'When unpaid commission passes this, the captain gets one warning and the app shows it. The stop at the limit above stays as it is.',
+                    'description_ar' => 'لما العمولة المستحقة تعدي الرقم ده، الكابتن بيوصله تنبيه مرة واحدة والتطبيق بيعرضه. التوقف عند الحد اللي فوق بيفضل زي ما هو.',
+                    'read_by' => 'DriverDebtService::warningThreshold()',
+                ],
+                [
                     'key' => 'waiting_free_minutes',
                     'label' => 'Free waiting time at the pickup',
                     'label_ar' => 'وقت الانتظار المجاني عند الراكب',
