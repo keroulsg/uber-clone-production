@@ -53,3 +53,14 @@
   .grid.xl\:grid-cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid.xl\:grid-cols-6 > * { overflow: visible; }
 }
+
+/* Arabic admin: the shell pads the content on the left for a left-hand sidebar (lg:pl-64).
+   In RTL the sidebar sits on the right, so that padding has to move with it, or every
+   page runs under the sidebar. */
+@media (min-width: 1024px) {
+  .lg\:pl-64 { padding-left: 0 !important; padding-right: 16rem !important; }
+}
+
+/* The shell flips to LTR on some pages because the app writes dir on <html> at runtime.
+   The admin is Arabic only, so pin the direction here instead of trusting that attribute. */
+html, body { direction: rtl; }
