@@ -39,3 +39,17 @@
   }
   .overflow-x-auto > table > thead > tr > th:first-child { z-index: 4; }
 }
+
+/* Arabic admin: grid children must be allowed to shrink, or a long number pushes the
+   last card past the container edge on desktop. */
+.grid > * { min-width: 0; }
+
+/* Arabic admin: six revenue cards on one row leave ~148px each; the money figure at
+   text-2xl is wider than that, so it spilled past the card. Shrink the figure, keep it on
+   one line, and let the card clip instead of the page. */
+@media (min-width: 1280px) {
+  /* Six cards on one row leaves ~148px each and the figures do not fit. Three per row
+     gives every card room for its title, figure and caption without clipping. */
+  .grid.xl\:grid-cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid.xl\:grid-cols-6 > * { overflow: visible; }
+}
