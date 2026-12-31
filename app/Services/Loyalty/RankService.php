@@ -8,14 +8,15 @@ use App\Models\Referral;
 use App\Models\Ride;
 
 /**
- * The five KHEDIVE ranks per side (concept boards 03 and 04).
+ * The six KHEDIVE ranks per side, with the thresholds the owner set.
  *
  * A rank is identity, not money: it is decided by completed trips over the whole
  * life of the account, so it never drops, and it carries no discount. Points and
  * the four point tiers keep doing the money side of loyalty exactly as before.
  *
- * Only what the database can prove is enforced: completed trips, the captain's
- * rating, and the rider's qualified referrals. The rest of what the boards print
+ * Only what the database can prove is enforced: completed trips. The rating and
+ * referral gates the boards printed are off in the ladder, so the app shows the
+ * same one condition the server checks. The rest of what the boards print
  * (complaints, the safety course, the quality sign-off) is shown to the person as
  * text and checked by hand in the admin panel.
  */

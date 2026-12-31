@@ -17,7 +17,7 @@ use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
 
 /**
- * The five ranks per side, straight from concept boards 03 and 04.
+ * The six ranks per side, with the thresholds the owner set.
  *
  * Ranks are lifetime and identity-only: they are decided by completed trips and
  * never take anything off the point tier that owns the discounts.
@@ -58,27 +58,33 @@ class RanksTest extends TestCase
     {
         $ranks = config('loyalty.rider.ranks');
 
-        $this->assertSame(['mosafer', 'andy', 'bek', 'pasha', 'saheb_seraya'], array_column($ranks, 'code'));
-        $this->assertSame([1, 5, 20, 50, 120], array_map('intval', array_column($ranks, 'min_trips')));
+        $this->assertSame(['mosafer', 'andy', 'bek', 'pasha', 'saheb_seraya', 'khedive'], array_column($ranks, 'code'));
+        $this->assertSame([0, 5, 20, 50, 120, 250], array_map('intval', array_column($ranks, 'min_trips')));
+        // Trips are the only gate: the app shows no referral condition, so the server checks none.
+        $this->assertSame([0, 0, 0, 0, 0, 0], array_map('intval', array_column($ranks, 'min_referrals')));
     }
 
     public function test_the_captain_ladder_is_the_board_ladder(): void
     {
         $ranks = config('loyalty.captain.ranks');
 
-        $this->assertSame(['arabgy', 'hantourgy', 'moallem_taqa', 'sheikh_hanata', 'captain_diwan'], array_column($ranks, 'code'));
-        $this->assertSame([25, 100, 300, 700, 1500], array_map('intval', array_column($ranks, 'min_trips')));
+        $this->assertSame(['arabgy', 'hantourgy', 'moallem_tafa', 'sheikh_hanatra', 'diwan', 'khedive'], array_column($ranks, 'code'));
+        $this->assertSame([0, 1000, 2000, 4000, 7000, 10000], array_map('intval', array_column($ranks, 'min_trips')));
+        $this->assertSame([0, 0, 0, 0, 0, 0], array_map('intval', array_column($ranks, 'min_rating')));
+        $this->assertSame('الخديوي', end($ranks)['name_ar']);
     }
 
-    public function test_a_new_rider_has_no_rank_until_the_first_completed_trip(): void
+    public function test_a_new_rider_starts_on_the_first_rung(): void
     {
         $rider = $this->rider();
         $rank = app(RankService::class)->riderRank($rider->id);
 
+        // The first rung asks for zero trips, so it is reached, not a placeholder.
         $this->assertSame('mosafer', $rank['code']);
         $this->assertSame(0, $rank['trips']);
-        $this->assertFalse($rank['reached']);
-        $this->assertSame(1, $rank['remaining_trips']);
+        $this->assertTrue($rank['reached']);
+        $this->assertSame('andy', $rank['next']['code']);
+        $this->assertSame(5, $rank['remaining_trips']);
     }
 
     public function test_the_rider_rank_climbs_with_lifetime_trips(): void
@@ -89,10 +95,15 @@ class RanksTest extends TestCase
 
         $this->trips($rider, 15); // 20 in total
         $rank = app(RankService::class)->riderRank($rider->id);
-        // Bek asks for 2 qualified referrals on top of the 20 trips.
-        $this->assertSame('andy', $rank['code']);
-        $this->assertSame('bek', $rank['next']['code']);
-        $this->assertSame(0, $rank['remaining_trips']);
+        // 20 trips is exactly Bek: no referral gate on top of it.
+        $this->assertSame('bek', $rank['code']);
+        $this->assertSame('pasha', $rank['next']['code']);
+        $this->assertSame(30, $rank['remaining_trips']);
+
+        $this->trips($rider, 230); // 250 in total
+        $rank = app(RankService::class)->riderRank($rider->id);
+        $this->assertSame('khedive', $rank['code']);
+        $this->assertTrue($rank['next'] === null);
     }
 
     public function test_a_rank_never_drops_when_trips_stop(): void
@@ -106,10 +117,16 @@ class RanksTest extends TestCase
         $this->assertSame('pasha', app(RankService::class)->riderRank($rider->id)['code']);
     }
 
-    public function test_the_captain_rank_needs_trips_and_the_board_rating(): void
+    public function test_the_captain_rank_climbs_with_lifetime_trips(): void
     {
-        $this->driver->update(['average_rating' => 4.2]);
-        for ($i = 0; $i < 25; $i++) {
+        // The captain's first rung asks for zero trips: it is reached from day one.
+        $rank = app(RankService::class)->captainRank($this->driver->fresh());
+        $this->assertSame('arabgy', $rank['code']);
+        $this->assertTrue($rank['reached']);
+        $this->assertSame('hantourgy', $rank['next']['code']);
+        $this->assertSame(1000, $rank['remaining_trips']);
+
+        for ($i = 0; $i < 1000; $i++) {
             Ride::factory()->create([
                 'rider_id' => $this->riderUser->id, 'driver_id' => $this->driver->id,
                 'vehicle_type_id' => $this->vehicleType->id, 'vehicle_id' => $this->vehicle->id,
@@ -119,15 +136,12 @@ class RanksTest extends TestCase
             ]);
         }
 
-        // 25 trips but a 4.2 rating: Arabgy asks for 4.3, so no rank is reached yet.
         $rank = app(RankService::class)->captainRank($this->driver->fresh());
-        $this->assertFalse($rank['reached']);
-        $this->assertSame('arabgy', $rank['next']['code']);
-
-        $this->driver->update(['average_rating' => 4.5]);
-        $rank = app(RankService::class)->captainRank($this->driver->fresh());
-        $this->assertTrue($rank['reached']);
-        $this->assertSame('arabgy', $rank['code']);
+        $this->assertSame('hantourgy', $rank['code']);
+        $this->assertSame('moallem_tafa', $rank['next']['code']);
+        // A rating no longer holds a captain back: trips are the only gate.
+        $this->driver->update(['average_rating' => 3.1]);
+        $this->assertSame('hantourgy', app(RankService::class)->captainRank($this->driver->fresh())['code']);
     }
 
     public function test_the_completion_hook_stores_the_rank(): void
@@ -144,9 +158,9 @@ class RanksTest extends TestCase
         app(LoyaltyService::class)->onRideCompleted($ride);
 
         // One trip earns the rider the first rung; the captain's first rung asks
-        // for 25, so the column stays null rather than naming a rank he has not earned.
+        // for zero trips, so the hook stores it too.
         $this->assertSame('mosafer', $rider->fresh()->rank_code);
-        $this->assertNull($this->driver->fresh()->rank_code);
+        $this->assertSame('arabgy', $this->driver->fresh()->rank_code);
     }
 
     public function test_the_api_returns_the_rank_next_to_the_point_tier(): void

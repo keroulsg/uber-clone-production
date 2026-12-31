@@ -36,14 +36,15 @@ Two ladders live side by side and never touch each other's numbers:
 
 - Ranks never drop. `RankService` counts every completed trip the account ever
   had, so a quiet month cannot take a rank away.
-- The five ranks are printed on the concept boards: rider `mosafer` (first trip),
-  `andy` 5, `bek` 20 + 2 qualified referrals, `pasha` 50, `saheb_seraya` 120 +
-  5 qualified referrals; captain `arabgy` 25 + 4.3, `hantourgy` 100 + 4.7,
-  `moallem_taqa` 300 + 4.7, `sheikh_hanata` 700 + 4.8, `captain_diwan` 1500 + 4.9.
-- Only what the database can prove is enforced: trips, the captain's rating, and
-  the rider's *qualified* referrals. Complaints, the safety course and the
-  quality sign-off are printed to the captain as text and checked by hand in the
-  admin panel; there is no table behind them yet.
+- The six ranks are the owner's ladder, identical in the app and on the server:
+  rider `mosafer` 0, `andy` 5, `bek` 20, `pasha` 50, `saheb_seraya` 120,
+  `khedive` 250; captain `arabgy` 0, `hantourgy` 1000, `moallem_tafa` 2000,
+  `sheikh_hanatra` 4000, `diwan` 7000, `khedive` 10000.
+- Trips are the only gate. The referral and rating conditions the concept boards
+  printed are off in `config/loyalty.php`, because the app shows the trip count
+  alone and a hidden gate would hold someone back with nothing on screen to
+  explain it. Complaints, the safety course and the quality sign-off are still
+  printed to the captain as text and checked by hand in the admin panel.
 - The answer is stored on `users.rank_code` / `drivers.rank_code` every time a
   trip completes, and recomputed on read, so the column can always be rebuilt
   from the `rides` table.
