@@ -30,6 +30,8 @@ class LoyaltyController extends Controller
             'tier' => $s['tier'], 'next_tier' => $s['next'], 'points_earned_12m' => $s['points'], 'points_balance' => $s['balance'],
             'points_to_next' => $s['to_next'], 'progress' => $s['progress'],
             'tiers' => LoyaltyConfig::get()['rider']['tiers'],
+            'rank' => $this->loyalty->riderRank($request->user()->id),
+            'ranks' => LoyaltyConfig::get()['rider']['ranks'] ?? [],
             'benefits_active' => LoyaltyConfig::programsEnabled(),
         ]]);
     }
@@ -45,7 +47,8 @@ class LoyaltyController extends Controller
         return response()->json(['success' => true, 'data' => [
             'tier' => $s['tier'], 'next_tier' => $s['next'], 'trips_90d' => $s['trips'], 'rating' => $s['rating'], 'acceptance_rate' => $s['acceptance'],
             'progress' => $s['progress'], 'points_balance' => (int) LoyaltyPoint::where('user_id', $request->user()->id)->where('role', 'captain')->sum('points'),
-            'tiers' => LoyaltyConfig::get()['captain']['tiers'], 'benefits_active' => LoyaltyConfig::programsEnabled(),
+            'tiers' => LoyaltyConfig::get()['captain']['tiers'], 'rank' => $this->loyalty->captainRank($driver),
+            'ranks' => LoyaltyConfig::get()['captain']['ranks'] ?? [], 'benefits_active' => LoyaltyConfig::programsEnabled(),
         ]]);
     }
 

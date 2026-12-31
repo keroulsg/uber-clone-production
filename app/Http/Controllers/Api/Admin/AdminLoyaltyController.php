@@ -30,6 +30,9 @@ class AdminLoyaltyController extends Controller
             if (isset($data[$side]['tiers'])) {
                 $new[$side]['tiers'] = $data[$side]['tiers']; // tier lists are replaced whole
             }
+            if (isset($data[$side]['ranks'])) {
+                $new[$side]['ranks'] = $data[$side]['ranks']; // rank lists too
+            }
         }
         Setting::updateOrCreate(['key' => 'loyalty_config'], ['value' => json_encode($new), 'group' => 'loyalty', 'type' => 'json']);
         AuditLogService::log('loyalty_config_updated', $request->user()->id, 'admin', null, null, null, ['keys' => array_keys($data)]);

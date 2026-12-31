@@ -97,6 +97,37 @@ class LoyaltyService
         ];
     }
 
+    // ---- Ranks (concept boards 03 and 04) ----
+    //
+    // A rank is lifetime and identity-only; the point tier above keeps owning the
+    // discounts and the commission cut. See RankService for the ladder itself.
+
+    /** @return array<string, mixed> */
+    public function riderRank(int $userId): array
+    {
+        return app(RankService::class)->riderRank($userId);
+    }
+
+    /** @return array<string, mixed> */
+    public function captainRank(Driver $driver): array
+    {
+        return app(RankService::class)->captainRank($driver);
+    }
+
+    /** Stores the rank code on the account so reports and the admin panel can read it without recomputing. */
+    public function refreshRanks(?Ride $ride, ?Driver $driver): void
+    {
+        $ranks = app(RankService::class);
+        if ($ride?->rider_id) {
+            $code = $ranks->riderRank((int) $ride->rider_id)['code'];
+            DB::table('users')->where('id', $ride->rider_id)->update(['rank_code' => $code, 'rank_updated_at' => now()]);
+        }
+        if ($driver) {
+            $code = $ranks->captainRank($driver)['code'];
+            DB::table('drivers')->where('id', $driver->id)->update(['rank_code' => $code, 'rank_updated_at' => now()]);
+        }
+    }
+
     public function refreshCaptainTier(Driver $driver): int
     {
         $rank = $this->captainStatus($driver)['rank'];
@@ -138,6 +169,7 @@ class LoyaltyService
             if ($driver) {
                 $this->refreshCaptainTier($driver);
             }
+            $this->refreshRanks($ride, $driver);
 
             if (LoyaltyConfig::programsEnabled() && $driver) {
                 $this->creditRiderDiscount($ride, $driver);

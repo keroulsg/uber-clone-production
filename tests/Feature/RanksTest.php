@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\RideStatus;
+use App\Models\Ride;
+use App\Models\Rider;
+use App\Models\User;
+use App\Services\Loyalty\LoyaltyService;
+use App\Services\Loyalty\RankService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\MakesRideActors;
+use Tests\TestCase;
+
+/**
+ * The five ranks per side, straight from concept boards 03 and 04.
+ *
+ * Ranks are lifetime and identity-only: they are decided by completed trips and
+ * never take anything off the point tier that owns the discounts.
+ */
+class RanksTest extends TestCase
+{
+    use MakesRideActors, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->makeActors();
+        $this->driver->update(['average_rating' => 4.9, 'acceptance_rate' => 95]);
+    }
+
+    private function rider(): User
+    {
+        $user = User::factory()->create();
+        Rider::factory()->create(['user_id' => $user->id]);
+
+        return $user;
+    }
+
+    private function trips(User $rider, int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            Ride::factory()->create([
+                'rider_id' => $rider->id, 'driver_id' => $this->driver->id,
+                'vehicle_type_id' => $this->vehicleType->id, 'vehicle_id' => $this->vehicle->id,
+                'status' => RideStatus::RideCompleted, 'payment_method' => 'cash',
+                'agreed_fare' => 80, 'actual_distance' => 5.0, 'actual_duration' => 15,
+                'completed_at' => now(), 'picked_up_at' => now()->subMinutes(15),
+            ]);
+        }
+    }
+
+    public function test_the_rider_ladder_is_the_board_ladder(): void
+    {
+        $ranks = config('loyalty.rider.ranks');
+
+        $this->assertSame(['mosafer', 'andy', 'bek', 'pasha', 'saheb_seraya'], array_column($ranks, 'code'));
+        $this->assertSame([1, 5, 20, 50, 120], array_map('intval', array_column($ranks, 'min_trips')));
+    }
+
+    public function test_the_captain_ladder_is_the_board_ladder(): void
+    {
+        $ranks = config('loyalty.captain.ranks');
+
+        $this->assertSame(['arabgy', 'hantourgy', 'moallem_taqa', 'sheikh_hanata', 'captain_diwan'], array_column($ranks, 'code'));
+        $this->assertSame([25, 100, 300, 700, 1500], array_map('intval', array_column($ranks, 'min_trips')));
+    }
+
+    public function test_a_new_rider_has_no_rank_until_the_first_completed_trip(): void
+    {
+        $rider = $this->rider();
+        $rank = app(RankService::class)->riderRank($rider->id);
+
+        $this->assertSame('mosafer', $rank['code']);
+        $this->assertSame(0, $rank['trips']);
+        $this->assertFalse($rank['reached']);
+        $this->assertSame(1, $rank['remaining_trips']);
+    }
+
+    public function test_the_rider_rank_climbs_with_lifetime_trips(): void
+    {
+        $rider = $this->rider();
+        $this->trips($rider, 5);
+        $this->assertSame('andy', app(RankService::class)->riderRank($rider->id)['code']);
+
+        $this->trips($rider, 15); // 20 in total
+        $rank = app(RankService::class)->riderRank($rider->id);
+        // Bek asks for 2 qualified referrals on top of the 20 trips.
+        $this->assertSame('andy', $rank['code']);
+        $this->assertSame('bek', $rank['next']['code']);
+        $this->assertSame(0, $rank['remaining_trips']);
+    }
+
+    public function test_a_rank_never_drops_when_trips_stop(): void
+    {
+        $rider = $this->rider();
+        $this->trips($rider, 50); // Pasha
+        $this->assertSame('pasha', app(RankService::class)->riderRank($rider->id)['code']);
+
+        Ride::query()->update(['completed_at' => now()->subYears(2)]);
+
+        $this->assertSame('pasha', app(RankService::class)->riderRank($rider->id)['code']);
+    }
+
+    public function test_the_captain_rank_needs_trips_and_the_board_rating(): void
+    {
+        $this->driver->update(['average_rating' => 4.2]);
+        for ($i = 0; $i < 25; $i++) {
+            Ride::factory()->create([
+                'rider_id' => $this->riderUser->id, 'driver_id' => $this->driver->id,
+                'vehicle_type_id' => $this->vehicleType->id, 'vehicle_id' => $this->vehicle->id,
+                'status' => RideStatus::RideCompleted, 'payment_method' => 'cash',
+                'agreed_fare' => 80, 'actual_distance' => 5.0, 'actual_duration' => 15,
+                'completed_at' => now(), 'picked_up_at' => now()->subMinutes(15),
+            ]);
+        }
+
+        // 25 trips but a 4.2 rating: Arabgy asks for 4.3, so no rank is reached yet.
+        $rank = app(RankService::class)->captainRank($this->driver->fresh());
+        $this->assertFalse($rank['reached']);
+        $this->assertSame('arabgy', $rank['next']['code']);
+
+        $this->driver->update(['average_rating' => 4.5]);
+        $rank = app(RankService::class)->captainRank($this->driver->fresh());
+        $this->assertTrue($rank['reached']);
+        $this->assertSame('arabgy', $rank['code']);
+    }
+
+    public function test_the_completion_hook_stores_the_rank(): void
+    {
+        $rider = $this->rider();
+        $ride = Ride::factory()->create([
+            'rider_id' => $rider->id, 'driver_id' => $this->driver->id,
+            'vehicle_type_id' => $this->vehicleType->id, 'vehicle_id' => $this->vehicle->id,
+            'status' => RideStatus::RideCompleted, 'payment_method' => 'cash',
+            'agreed_fare' => 80, 'actual_distance' => 5.0, 'actual_duration' => 15,
+            'completed_at' => now(), 'picked_up_at' => now()->subMinutes(15),
+        ]);
+
+        app(LoyaltyService::class)->onRideCompleted($ride);
+
+        $this->assertSame('mosafer', $rider->fresh()->rank_code);
+        $this->assertSame('mosafer', $this->driver->fresh()->rank_code);
+    }
+
+    public function test_the_api_returns_the_rank_next_to_the_point_tier(): void
+    {
+        $rider = $this->rider();
+        $this->trips($rider, 5);
+        Sanctum::actingAs($rider);
+
+        $res = $this->getJson('/api/v1/loyalty/me')->assertOk();
+        $res->assertJsonPath('data.rank.code', 'andy');
+        $res->assertJsonPath('data.rank.trips', 5);
+        // The point tier is untouched: still there, still the discount owner.
+        $this->assertNotNull($res->json('data.tier'));
+        $this->assertCount(4, $res->json('data.tiers'));
+    }
+}

@@ -23,3 +23,30 @@ Payout: no wallet, no gateway. The reward is a negative `driver_debts` row (type
 ## API
 Rider and captain: `GET /loyalty/me`, `GET /loyalty/history`, `GET /driver/loyalty`, `GET /driver/bonuses/progress` (rules with current, target, percent, next), `GET /driver/bonuses/history`. Ride payload gets `loyalty {discount, discountPct}` when a discount applies.
 Admin: `GET/PUT /admin/loyalty/config`, `GET/POST/PUT/DELETE /admin/bonus-rules`, `GET /admin/bonus-awards`. A rule that already paid is deactivated instead of deleted.
+
+
+## Ranks (concept boards 03 and 04)
+
+Two ladders live side by side and never touch each other's numbers:
+
+| | decides | source |
+|---|---|---|
+| **Tier** (4 per side) | money: the rider's discount, the captain's commission cut | rider: points in the last 12 months; captain: trips in the last 90 days + rating + acceptance |
+| **Rank** (5 per side) | identity only: the badge, the name, the avatar | completed trips, for the life of the account |
+
+- Ranks never drop. `RankService` counts every completed trip the account ever
+  had, so a quiet month cannot take a rank away.
+- The five ranks are printed on the concept boards: rider `mosafer` (first trip),
+  `andy` 5, `bek` 20 + 2 qualified referrals, `pasha` 50, `saheb_seraya` 120 +
+  5 qualified referrals; captain `arabgy` 25 + 4.3, `hantourgy` 100 + 4.7,
+  `moallem_taqa` 300 + 4.7, `sheikh_hanata` 700 + 4.8, `captain_diwan` 1500 + 4.9.
+- Only what the database can prove is enforced: trips, the captain's rating, and
+  the rider's *qualified* referrals. Complaints, the safety course and the
+  quality sign-off are printed to the captain as text and checked by hand in the
+  admin panel; there is no table behind them yet.
+- The answer is stored on `users.rank_code` / `drivers.rank_code` every time a
+  trip completes, and recomputed on read, so the column can always be rebuilt
+  from the `rides` table.
+- `GET loyalty/me` and `GET driver/loyalty` return `rank` next to `tier`; both
+  are additive, and the admin can edit the rank list under `loyalty_config` the
+  same way as the tier list.
