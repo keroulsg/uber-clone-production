@@ -14,6 +14,9 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name',
+        'name_parts',
+        'national_id',
+        'national_id_verified_at',
         'email',
         'phone',
         'address',
@@ -38,6 +41,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
+            'national_id_verified_at' => 'datetime',
+            'name_parts' => 'array',
             'password' => 'hashed',
             'is_active' => 'boolean',
             'preferences' => 'array',

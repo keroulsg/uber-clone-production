@@ -38,6 +38,10 @@ class UserResource extends JsonResource
             'address' => $this->address,
             'city' => $this->city,
             'gender' => $this->gender,
+            // The owner's own number, so the profile can show what identity the
+            // account is tied to. It is never printed on anything another user sees.
+            'nationalId' => $this->national_id,
+            'nameParts' => $this->name_parts,
             'avatarUrl' => $avatarUrl,
             'isActive' => $this->is_active,
             'roles' => $roles,

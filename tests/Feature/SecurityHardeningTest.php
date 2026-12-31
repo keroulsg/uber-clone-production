@@ -413,6 +413,8 @@ class SecurityHardeningTest extends TestCase
         AuditLog::truncate();
         $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'John Doe',
+            'name_parts' => ['John', 'Doe', 'Ali', 'Hassan'],
+            'national_id' => $this->nationalId(3),
             'email' => 'john.doe@example.com',
             'phone' => '+201111111111',
             'password' => 'password_secret_val',

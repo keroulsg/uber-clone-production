@@ -14,6 +14,8 @@ class AuthTest extends TestCase
     {
         $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Test User',
+            'name_parts' => ['Test', 'User', 'Ali', 'Hassan'],
+            'national_id' => $this->nationalId(1),
             'email' => 'test@example.com',
             'phone' => '+1234567890',
             'password' => 'Password123!',

@@ -33,6 +33,9 @@ class AuthService
             'phone' => $dto->phone,
             'password' => Hash::make($dto->password),
             'gender' => $dto->gender,
+            'national_id' => $dto->nationalId,
+            'national_id_verified_at' => null,
+            'name_parts' => $dto->nameParts,
         ]);
 
         $role = Role::findOrCreate($dto->role);

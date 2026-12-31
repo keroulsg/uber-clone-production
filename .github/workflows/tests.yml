@@ -27,5 +27,5 @@ jobs:
       - name: app key
         run: php artisan key:generate
 
-      - name: ranks
-        run: php artisan test --filter=RanksTest
+      - name: ranks and identity
+        run: php artisan test --filter='RanksTest|NationalIdTest|AuthTest|ReferralTest|RiderRegisterSecurityTest|SecurityHardeningTest'

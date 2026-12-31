@@ -26,7 +26,9 @@ class ReferralTest extends TestCase
     private function register(array $over = [])
     {
         return $this->postJson('/api/v1/auth/register', array_merge([
-            'name' => 'New Rider', 'email' => 'new@example.com', 'phone' => '01055555555',
+            'name' => 'New Rider', 'name_parts' => ['New', 'Rider', 'Ali', 'Hassan'],
+            'national_id' => $this->freshNationalId(),
+            'email' => 'new@example.com', 'phone' => '01055555555',
             'password' => 'password123', 'password_confirmation' => 'password123', 'role' => 'rider',
         ], $over));
     }
