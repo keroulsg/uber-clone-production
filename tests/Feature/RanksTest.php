@@ -140,8 +140,10 @@ class RanksTest extends TestCase
 
         app(LoyaltyService::class)->onRideCompleted($ride);
 
+        // One trip earns the rider the first rung; the captain's first rung asks
+        // for 25, so the column stays null rather than naming a rank he has not earned.
         $this->assertSame('mosafer', $rider->fresh()->rank_code);
-        $this->assertSame('mosafer', $this->driver->fresh()->rank_code);
+        $this->assertNull($this->driver->fresh()->rank_code);
     }
 
     public function test_the_api_returns_the_rank_next_to_the_point_tier(): void

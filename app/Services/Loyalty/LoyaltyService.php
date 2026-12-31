@@ -119,12 +119,18 @@ class LoyaltyService
     {
         $ranks = app(RankService::class);
         if ($ride?->rider_id) {
-            $code = $ranks->riderRank((int) $ride->rider_id)['code'];
-            DB::table('users')->where('id', $ride->rider_id)->update(['rank_code' => $code, 'rank_updated_at' => now()]);
+            $rank = $ranks->riderRank((int) $ride->rider_id);
+            // A rank that has not been earned is stored as null, never as the
+            // bottom rung: the column means "the rank this account holds".
+            DB::table('users')->where('id', $ride->rider_id)->update([
+                'rank_code' => $rank['reached'] ? $rank['code'] : null, 'rank_updated_at' => now(),
+            ]);
         }
         if ($driver) {
-            $code = $ranks->captainRank($driver)['code'];
-            DB::table('drivers')->where('id', $driver->id)->update(['rank_code' => $code, 'rank_updated_at' => now()]);
+            $rank = $ranks->captainRank($driver);
+            DB::table('drivers')->where('id', $driver->id)->update([
+                'rank_code' => $rank['reached'] ? $rank['code'] : null, 'rank_updated_at' => now(),
+            ]);
         }
     }
 
