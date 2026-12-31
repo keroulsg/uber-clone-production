@@ -175,11 +175,19 @@ class LoyaltyService
             if ($driver) {
                 $this->refreshCaptainTier($driver);
             }
-            $this->refreshRanks($ride, $driver);
 
             if (LoyaltyConfig::programsEnabled() && $driver) {
                 $this->creditRiderDiscount($ride, $driver);
                 app(BonusService::class)->evaluate($driver);
+            }
+
+            // Ranks last, and on their own: a rank is identity, so a problem
+            // storing it may never cost the trip its points, its discount or its
+            // bonus. Missing rank columns are the case this guards.
+            try {
+                $this->refreshRanks($ride, $driver);
+            } catch (\Throwable $e) {
+                Log::warning('Rank refresh failed', ['ride_id' => $ride->id, 'error' => $e->getMessage()]);
             }
         } catch (\Throwable $e) {
             Log::error('Loyalty hook failed', ['ride_id' => $ride->id, 'error' => $e->getMessage()]);

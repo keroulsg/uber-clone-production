@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Enums\RideStatus;
 use App\Models\Ride;
 use App\Models\Rider;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Loyalty\LoyaltyService;
 use App\Services\Loyalty\RankService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\MakesRideActors;
 use Tests\TestCase;
@@ -158,5 +161,29 @@ class RanksTest extends TestCase
         // The point tier is untouched: still there, still the discount owner.
         $this->assertNotNull($res->json('data.tier'));
         $this->assertCount(4, $res->json('data.tiers'));
+    }
+
+    public function test_a_missing_rank_column_never_costs_the_trip_its_points(): void
+    {
+        // The code can reach the server before the migration does. The rank write
+        // then fails on an unknown column - and that must cost the rank only, never
+        // the points, the discount or the bonus of the trip.
+        Setting::updateOrCreate(['key' => 'loyalty_config'], ['value' => json_encode(['programs_enabled' => true]), 'group' => 'loyalty', 'type' => 'json']);
+        $rider = $this->rider();
+        $ride = Ride::factory()->create([
+            'rider_id' => $rider->id, 'driver_id' => $this->driver->id,
+            'vehicle_type_id' => $this->vehicleType->id, 'vehicle_id' => $this->vehicle->id,
+            'status' => RideStatus::RideCompleted, 'payment_method' => 'cash',
+            'agreed_fare' => 80, 'actual_distance' => 5.0, 'actual_duration' => 15,
+            'completed_at' => now(), 'picked_up_at' => now()->subMinutes(15),
+        ]);
+
+        Schema::table('users', fn (Blueprint $t) => $t->dropColumn(['rank_code', 'rank_updated_at']));
+        Schema::table('drivers', fn (Blueprint $t) => $t->dropColumn(['rank_code', 'rank_updated_at']));
+
+        app(LoyaltyService::class)->onRideCompleted($ride);
+
+        $this->assertDatabaseHas('loyalty_points', ['ride_id' => $ride->id, 'role' => 'rider']);
+        $this->assertDatabaseHas('loyalty_points', ['ride_id' => $ride->id, 'role' => 'captain']);
     }
 }
