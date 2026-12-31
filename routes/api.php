@@ -76,10 +76,6 @@ Route::prefix('v1')->group(function () {
                     'in_app_calls' => app(CallService::class)->enabled(),
                     // Women's mode can be switched off from the panel; the apps hide the option when it is.
                     'women_mode' => (bool) (Setting::where('key', 'women_mode_enabled')->value('value') ?? true),
-                    // Whether the captain is asked for a selfie at all. Off by the owner's
-                    // decision: a captain works without being photographed. The app hides
-                    // the card when this is false; the screen stays in the app for later.
-                    'selfie' => app(\App\Services\DriverSelfieService::class)->required(),
                 ],
             ],
         ]);
