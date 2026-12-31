@@ -128,7 +128,7 @@ return [
                     'label_ar' => 'اطلب سيلفي من الكابتن قبل ما ينزل',
                     'type' => 'bool',
                     'config' => 'selfie.required',
-                    'default' => true,
+                    'default' => false,
                     'description' => 'On: the captain is asked for a selfie the first time he opens the app, then once every validity period. It stops a borrowed account.',
                     'description_ar' => 'مفتوح: الكابتن بيتطلب منه سيلفي أول ما يفتح التطبيق، وبعدها كل مدة الصلاحية. بيمنع إن حد يشغّل حساب غيره.',
                     'read_by' => 'DriverSelfieService::required()',
